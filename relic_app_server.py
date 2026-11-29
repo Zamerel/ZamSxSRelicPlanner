@@ -487,8 +487,19 @@ class Handler(SimpleHTTPRequestHandler):
         morsel = self.cookies().get(name)
         return morsel.value if morsel is not None else None
 
+    def bearer_token(self) -> str | None:
+        header = self.headers.get("Authorization", "")
+        if header.startswith("Bearer "):
+            return header[7:].strip() or None
+        return None
+
+    def session_token(self) -> str | None:
+        # Bearer first: the public page may send it when cross-site cookies are
+        # blocked. Same-origin local usage keeps working with the cookie.
+        return self.bearer_token() or self.cookie_value(SESSION_COOKIE)
+
     def current_user(self) -> dict[str, str] | None:
-        return session_user(self.cookie_value(SESSION_COOKIE))
+        return session_user(self.session_token())
 
     def query_params(self) -> dict[str, list[str]]:
         return urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query, keep_blank_values=True)
@@ -662,7 +673,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path == "/api/auth/logout":
             try:
-                delete_session(self.cookie_value(SESSION_COOKIE))
+                delete_session(self.session_token())
                 headers = self.send_set_cookies([make_cookie(SESSION_COOKIE, "", 0, clear=True)])
                 self.send_json(HTTPStatus.OK, {"ok": True}, headers)
             except Exception as error:

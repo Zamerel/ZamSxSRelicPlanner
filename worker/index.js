@@ -132,13 +132,17 @@ function sessionTtl(env) {
   return Number.isFinite(value) && value > 0 ? Math.trunc(value) : 2592000;
 }
 
-async function currentUser(request, env) {
+function sessionToken(request) {
   // Browsers increasingly block third-party cookies. The OAuth callback also
   // returns the session token in the URL fragment, which the page sends as a
   // Bearer token. Accept both so login works across github.io and workers.dev.
   const authHeader = String(request.headers.get("Authorization") || "");
   const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  const token = bearer || readCookies(request)[SESSION_COOKIE];
+  return bearer || readCookies(request)[SESSION_COOKIE] || null;
+}
+
+async function currentUser(request, env) {
+  const token = sessionToken(request);
   if (!token) return null;
   const row = await env.DB.prepare(
     `SELECT s.expires_at, u.discord_id, u.username, u.display_name
@@ -376,7 +380,7 @@ export default {
     if (path === "/api/auth/logout" && request.method === "POST") {
       const blocked = requirePost(request, env);
       if (blocked) return blocked;
-      const token = readCookies(request)[SESSION_COOKIE];
+      const token = sessionToken(request);
       if (token) await env.DB.prepare("DELETE FROM sessions WHERE token = ?").bind(token).run();
       const response = jsonResponse(request, env, { ok: true });
       response.headers.append("Set-Cookie", makeCookie(env, SESSION_COOKIE, "", 0, true));

@@ -28,7 +28,8 @@ Only the source scripts, `requirements.txt`, this README, `docs/index.html`
 fixtures are tracked. Everything under `outputs/` (scraped data, built HTML,
 element icons, downloaded icon cache, and your collection) is generated or
 user data and stays local; a fresh clone contains just `outputs/.gitkeep`.
-`work/` (reference material) and `*.current.py` / `*.current.json`
+`work/` (reference material) and `data/` (local SQLite database) are created
+locally and are not part of the repository; `*.current.py` / `*.current.json`
 snapshots are local-only as well.
 
 ## Pipeline
@@ -123,9 +124,10 @@ Cloudflare plan needs **no credit card**, and the worker stays online.
    npx wrangler d1 create relic-users
    ```
 
-   Copy the `database_id` printed by the last command into `wrangler.toml`
-   (replace `REPLACE_WITH_D1_DATABASE_ID`). Then create the tables and set the
-   secrets (they are never written to git):
+   `wrangler.toml` already contains the `database_id` of the deployed
+   `relic-users` database. If you configure your own Cloudflare account,
+   replace that value with the `database_id` printed by the last command.
+   Then create the tables and set the secrets (they are never written to git):
 
    ```bash
    npx wrangler d1 execute relic-users --remote --file=worker/schema.sql
@@ -168,9 +170,10 @@ header (both sent automatically by the app), which blocks cross-site requests.
 Browsers increasingly block third-party cookies, so the callback also returns
 the session token in the URL fragment (`#relic-session=...`). The page moves it
 into `sessionStorage` and sends it as an `Authorization: Bearer` header on every
-API call. The worker accepts either that header or the `HttpOnly` cookie, so
-login works on both privacy settings. Fragment values are never sent in HTTP
-requests, and `history.replaceState` removes them from the address bar.
+API call. Both backends (Worker and local Python server) accept either that
+header or the `HttpOnly` cookie, including on logout, so login works on both
+privacy settings. Fragment values are never sent in HTTP requests, and
+`history.replaceState` removes them from the address bar.
 
 Screenshot recognition needs the Python/OpenCV server and is only available in
 local mode; on the public Pages build the screenshot controls are disabled.
