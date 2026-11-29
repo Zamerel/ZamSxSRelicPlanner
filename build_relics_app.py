@@ -42,17 +42,6 @@ SERIES_UNLOCK_ORDER = [
     (83, "Aeperis", "Hallowed Verses"),
 ]
 
-# Unlock stages shown in the page selector: S1 covers the three one-series
-# maps, then each later map is its own stage with all of its series.
-UNLOCK_STAGES = [
-    ("S1 — Verdantglade to Aqualis", [11, 21, 31]),
-    ("S2 — Loong Haven", [41, 42]),
-    ("S3 — Aethyris", [51, 52, 53]),
-    ("S4 — Harpadia", [61, 62, 63]),
-    ("S5 — Ignis", [71, 72, 73]),
-    ("S6 — Aeperis", [81, 82, 83]),
-]
-
 
 HTML = """<!doctype html>
 <html lang="en">
@@ -258,9 +247,7 @@ __ADVISOR_JS__
     const elementIcons = __ELEMENT_ICONS__;
     // All series are embedded; the unlock selector below blocks later ones.
     const relics = allRelics;
-    const unlockData = __UNLOCK_DATA__;
-    const unlockOrder = unlockData.series;
-    const unlockStages = unlockData.stages;
+    const unlockOrder = __UNLOCK_ORDER__;
     const series = document.getElementById('series');
     const unlockThrough = document.getElementById('unlock-through');
     const unlockNote = document.getElementById('unlock-note');
@@ -290,12 +277,12 @@ __ADVISOR_JS__
     const relicById = new Map(relics.map(r => [String(r.id), r]));
     const esc = value => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
     const collectionKey = 'purrwikimania-relic-collection-v1';
-    const unlockKey = 'purrwikimania-unlocked-stage-v1';
+    const unlockKey = 'purrwikimania-unlocked-series-v1';
     let owned = JSON.parse(localStorage.getItem(collectionKey) || '{}');
     const savedUnlock = localStorage.getItem(unlockKey);
-    let unlockedStage = savedUnlock === null ? unlockStages.length
-      : Math.max(0, Math.min(unlockStages.length, Math.trunc(Number(savedUnlock) || 0)));
-    let unlockedPools = new Set(unlockStages.slice(0, unlockedStage).flatMap(stage => stage.pools));
+    let unlockedCount = savedUnlock === null ? unlockOrder.length
+      : Math.max(0, Math.min(unlockOrder.length, Math.trunc(Number(savedUnlock) || 0)));
+    let unlockedPools = new Set(unlockOrder.slice(0, unlockedCount).map(s => Number(s.id)));
     const isSeriesUnlocked = id => id === 'other' || !id || unlockedPools.has(Number(id));
     let collectionView = 'unowned';
     let saveQueue = Promise.resolve();
@@ -371,22 +358,22 @@ __ADVISOR_JS__
     let chosenSeries = String(seriesItems[0].pool_id);
     unlockThrough.innerHTML = [
       '<option value="0">None (all series blocked)</option>',
-      ...unlockStages.map((stage, i) => `<option value="${i + 1}">${esc(stage.label)}</option>`),
+      ...unlockOrder.map((s, i) => `<option value="${i + 1}">S${i + 1} — ${esc(s.map)} — ${esc(s.name)}</option>`),
     ].join('');
     function updateUnlocked() {
-      unlockedPools = new Set(unlockStages.slice(0, unlockedStage).flatMap(stage => stage.pools));
-      unlockThrough.value = String(unlockedStage);
-      const last = unlockStages[unlockedStage - 1];
+      unlockedPools = new Set(unlockOrder.slice(0, unlockedCount).map(s => Number(s.id)));
+      unlockThrough.value = String(unlockedCount);
+      const last = unlockOrder[unlockedCount - 1];
       unlockNote.textContent = !last ? 'All pullable series are blocked.'
-        : `${esc(last.label)} — ${unlockedPools.size} of ${unlockOrder.length} series unlocked.`;
+        : `Unlocked through S${unlockedCount} — ${last.map} — ${last.name} (${unlockedCount} of ${unlockOrder.length} series).`;
       if (!isSeriesUnlocked(chosenSeries)) {
         chosenSeries = String(seriesItems.find(item => isSeriesUnlocked(item.pool_id)).pool_id);
       }
       renderSeries();
     }
     unlockThrough.addEventListener('change', () => {
-      unlockedStage = Math.max(0, Math.min(unlockStages.length, Number(unlockThrough.value) || 0));
-      localStorage.setItem(unlockKey, String(unlockedStage));
+      unlockedCount = Math.max(0, Math.min(unlockOrder.length, Number(unlockThrough.value) || 0));
+      localStorage.setItem(unlockKey, String(unlockedCount));
       updateUnlocked();
       render();
     });
@@ -972,7 +959,7 @@ __ADVISOR_JS__
       }));
       advisorNote.textContent = 'Best series for each pull rarity, updated with your collection (index: best series of that rarity = 100; owned/total relics of that rarity in the series). Click a series to open it. '
         + result.warnings.join(' ')
-        + (unlockedStage < unlockStages.length ? ' Blocked series are excluded.' : '');
+        + (unlockedCount < unlockOrder.length ? ' Blocked series are excluded.' : '');
       advisorTable.innerHTML = Object.entries(byRarity).map(([rarity, options]) => {
         const items = options.length && options[0].ev > 0
           ? options.slice(0, 5).map((o, i) => `<li${i === 0 ? ' class="best"' : ''}><button type="button" data-advisor-series="${esc(o.series_id)}"><span>${esc(o.series)}</span><span>${o.index.toFixed(1)} <small>${o.owned}/${o.total}</small></span></button></li>`).join('')
@@ -1046,11 +1033,8 @@ def main() -> None:
     advisor_data = json.dumps(advisor_payload, separators=(",", ":")).replace("<", "\\u003c")
     advisor_js = Path(__file__).with_name("advisor.js").read_text(encoding="utf-8")
     unlock_data = json.dumps(
-        {
-            "series": [{"id": pool, "map": map_name, "name": series_name}
-                       for pool, map_name, series_name in SERIES_UNLOCK_ORDER],
-            "stages": [{"label": label, "pools": pools} for label, pools in UNLOCK_STAGES],
-        },
+        [{"id": pool, "map": map_name, "name": series_name}
+         for pool, map_name, series_name in SERIES_UNLOCK_ORDER],
         ensure_ascii=False,
     ).replace("<", "\\u003c")
     page = (
@@ -1058,7 +1042,7 @@ def main() -> None:
         .replace("__ELEMENT_ICONS__", json.dumps(element_icons))
         .replace("__ADVISOR_DATA__", advisor_data)
         .replace("__ADVISOR_JS__", advisor_js)
-        .replace("__UNLOCK_DATA__", unlock_data)
+        .replace("__UNLOCK_ORDER__", unlock_data)
     )
     OUTPUT.write_text(page, encoding="utf-8")
     pool_scope = "all" if max_pool is None else f"<= {max_pool}"
