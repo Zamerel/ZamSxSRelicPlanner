@@ -2,7 +2,7 @@
 # If you rename the app, also update PUBLIC_ORIGIN here and the Discord
 # redirect URI / DISCORD_REDIRECT_URI secret to the new .fly.dev hostname.
 app = "zamsxs-relic-backend"
-primary_region = "waw"
+primary_region = "fra"
 
 [build]
   dockerfile = "Dockerfile"

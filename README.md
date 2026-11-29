@@ -123,7 +123,7 @@ Setup with Fly.io (chosen default):
 
    ```bash
    fly apps create zamsxs-relic-backend
-   fly volumes create relic_data --region waw --size 1
+   fly volumes create relic_data --region fra --size 1
    fly secrets set \
      DISCORD_CLIENT_ID=YOUR_CLIENT_ID \
      DISCORD_CLIENT_SECRET=YOUR_CLIENT_SECRET \
