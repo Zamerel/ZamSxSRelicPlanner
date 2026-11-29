@@ -2421,7 +2421,10 @@ if (typeof module !== 'undefined') module.exports = { createAdvisor };
           const response = await fetch(`${recognitionOrigin}/api/import-screenshot`, {
             method: 'POST',
             credentials: localApi ? 'include' : 'omit',
-            headers: authHeaders({ 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' }),
+            // Never send the Discord session token to the public Python backend.
+            headers: localApi
+              ? authHeaders({ 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' })
+              : { 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' },
             body: JSON.stringify({ image: entry.image, element: entry.element }),
           });
           result = await response.json();
