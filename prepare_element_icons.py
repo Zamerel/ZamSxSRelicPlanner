@@ -67,7 +67,7 @@ def main() -> None:
     args.output.mkdir(parents=True, exist_ok=True)
     for name, (filename, crop, state) in SOURCES.items():
         make_icon(args.source_dir, filename, crop, state).save(args.output / f"{name}.png", optimize=True)
-    print(f"Saved 10 icons ({SIZE}x{SIZE} px) to: {args.output}")
+    print(f"Saved {len(SOURCES)} icons ({SIZE}x{SIZE} px) to: {args.output}")
 
 
 if __name__ == "__main__":

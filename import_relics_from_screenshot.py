@@ -33,7 +33,7 @@ SLOT_NORM = 120
 DEFAULT_MINIMUM_SCORE = 34.0
 ICON_DOWNLOAD_TIMEOUT = 20
 ICON_DOWNLOAD_WORKERS = 8
-CANDIDATE_MAX_POOL = 53
+CANDIDATE_MAX_POOL = None  # None = match every series
 
 NMS_IOU_THRESHOLD = 0.40
 ROW_GROUP_RATIO = 0.55
@@ -824,7 +824,8 @@ def _recognize_screenshot(
     relics = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     candidates = [
         relic for relic in relics
-        if relic["element"] == element and (not relic["pool_id"] or int(relic["pool_id"]) <= CANDIDATE_MAX_POOL)
+        if relic["element"] == element
+        and (CANDIDATE_MAX_POOL is None or not relic["pool_id"] or int(relic["pool_id"]) <= CANDIDATE_MAX_POOL)
     ]
     icon_paths = prefetch_icons([int(r["id"]) for r in candidates])
 
@@ -946,16 +947,6 @@ def _recognize_screenshot(
     return found, empty_slot_numbers, slot_records, layout, detection_mode, warnings, bottom_row_slots
 
 
-def recognize_screenshot(
-    screenshot_path: Path,
-    element: str,
-    minimum_score: float = DEFAULT_MINIMUM_SCORE,
-    debug: bool = False,
-) -> list[dict]:
-    found, *_ = _recognize_screenshot(screenshot_path, element, minimum_score, debug)
-    return found
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Matches relics from a collection screenshot.")
     parser.add_argument("screenshot", type=Path, help="relic collection screenshot")
@@ -974,18 +965,11 @@ def main() -> None:
 
     result = {
         "relics": found,
-        "empty_slots": empty_slot_numbers,
         "empty_slot_numbers": empty_slot_numbers,
-        "empty_count": len(empty_slot_numbers),
-        "empty": len(empty_slot_numbers),
         "slots": slot_records,
-        "slot_map": slot_records,
         "slot_layout": layout,
         "warnings": warnings,
-        "warning": warnings,
-        "star_warnings": warnings,
         "bottom_row_slots": bottom_row_slots if warnings else [],
-        "unreliable_star_slots": bottom_row_slots if warnings else [],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")

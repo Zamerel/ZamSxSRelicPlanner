@@ -9,7 +9,7 @@ __pycache__/
 outputs/*
 !outputs/.gitkeep
 
-# One-off packaged icons (recreate with pack_dark_icons.py)
+# Local icon archives
 dark-icons.zip
 
 # Local scratch material and superseded work files

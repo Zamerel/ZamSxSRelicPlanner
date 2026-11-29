@@ -62,7 +62,6 @@ def stage_label(pool_id: int) -> str:
     return f"S{pool_id}"
 
 
-
 HTML = """<!doctype html>
 <html lang="en">
 <head>
@@ -263,10 +262,9 @@ HTML = """<!doctype html>
   <script id="advisor-data" type="application/json">__ADVISOR_DATA__</script>
   <script>
 __ADVISOR_JS__
-    const allRelics = JSON.parse(document.getElementById('relic-data').textContent);
     const elementIcons = __ELEMENT_ICONS__;
     // All series are embedded; the unlock selector below blocks later ones.
-    const relics = allRelics;
+    const relics = JSON.parse(document.getElementById('relic-data').textContent);
     const unlockOrder = __UNLOCK_ORDER__;
     const series = document.getElementById('series');
     const unlockThrough = document.getElementById('unlock-through');
@@ -418,7 +416,6 @@ __ADVISOR_JS__
       </button>`;
       }).join('');
     }
-    renderSeries();
 
     const qualityOrder = ['Gold', 'Orange', 'Purple', 'Blue'];
     const qualityNames = { Gold: 'Mythic', Orange: 'Legendary', Purple: 'Epic', Blue: 'Rare' };
@@ -452,11 +449,10 @@ __ADVISOR_JS__
 
     function render() {
       const term = search.value.trim().toLocaleLowerCase();
-      const chosen = chosenSeries;
       const filtered = relics.filter(r =>
         isSeriesUnlocked(r.pool_id) &&
         (term || (filterMode === 'series'
-          ? (chosen === 'other' ? !r.pool_id : String(r.pool_id) === chosen)
+          ? (chosenSeries === 'other' ? !r.pool_id : String(r.pool_id) === chosenSeries)
           : r.element === chosenElement)) &&
         (collectionView === 'owned' ? Object.hasOwn(owned, r.id) : !Object.hasOwn(owned, r.id)) &&
         (!term || `${r.name} ${r.set_name} ${r.element} ${qualityLabel(r.quality)}`.toLocaleLowerCase().includes(term))
@@ -822,8 +818,8 @@ __ADVISOR_JS__
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Import error');
         const slotLayout = result.slot_layout || [];
-        const slotRecords = result.slots || result.slot_map || [];
-        const warnings = result.warnings || result.warning || result.star_warnings || [];
+        const slotRecords = result.slots || [];
+        const warnings = result.warnings || [];
         const rows = buildPendingImport(result.relics || [], slotRecords);
         if (!rows.length) {
           entry.review = null;

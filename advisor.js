@@ -90,14 +90,16 @@ function createAdvisor(payload) {
     }
     const byRarity = Object.fromEntries(cfg.qualities.map(q => [cfg.quality_names[q], []]));
     for (const [pool, group] of series) {
+      const byQuality = {};
       const perQuality = {};
       for (const q of cfg.qualities) {
         const items = group.filter(r => r.q === q);
+        byQuality[q] = items;
         perQuality[q] = items.length ? items.reduce((sum, r) => sum + values.get(r.id), 0) / items.length : null;
       }
       for (const q of cfg.qualities) {
         const [ev, evNoPity] = pullEv(perQuality, q);
-        const same = group.filter(r => r.q === q);
+        const same = byQuality[q];
         byRarity[cfg.quality_names[q]].push({
           series_id: pool,
           series: group[0].series,

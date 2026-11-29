@@ -27,8 +27,8 @@ Only the source scripts, `requirements.txt`, this README, and the tests with
 their fixtures are tracked. Everything under `outputs/` (scraped data, built
 HTML, element icons, downloaded icon cache, and your collection) is generated
 or user data and stays local; a fresh clone contains just `outputs/.gitkeep`.
-`work/` (reference material), `dark-icons.zip` (a generated icon package), and
-`*.current.py` / `*.current.json` snapshots are local-only as well.
+`work/` (reference material) and `*.current.py` / `*.current.json`
+snapshots are local-only as well.
 
 ## Pipeline
 
@@ -93,13 +93,44 @@ file.
 
 ## Pull advisor
 
-The page has a **Pull advisor** panel (collapsed by default) that shows, for each pull rarity (Rare/Epic/Legendary/Mythic), the five best series to spend it on. It recalculates live from your collection, works offline (also from `file://`), and clicking a series opens it. The score is the expected power gained per pull, including the shared per-rarity pity, set bonuses and awaken with universal fragments.
+The page has a **Pull advisor** panel (collapsed by default) that shows, for
+each pull rarity (Rare/Epic/Legendary/Mythic), the five best series to spend it
+on. It recalculates live from your collection, works offline (also from
+`file://`), and clicking a series opens it. The score is the expected power
+gained per pull, including the shared per-rarity pity, set bonuses and awaken
+with universal fragments.
 
-The page needs `outputs/relics-source.json` and `outputs/set-bonuses.json` (both written by `scraper_relics.py`) when it is built; power values are precomputed by `pull_advisor.py` and embedded together with the engine `advisor.js`. Rebuild with `python build_relics_app.py` after scraping.
+The page needs `outputs/relics-source.json` and `outputs/set-bonuses.json`
+(both written by `scraper_relics.py`) when it is built; power values are
+precomputed by `pull_advisor.py` and embedded together with the engine
+`advisor.js`. Rebuild with `python build_relics_app.py` after scraping.
 
-Terminal version (reads `outputs/collection.json`): `python pull_advisor.py [--top 5] [--max-pool N] [--sets]`; `--sets` prints how much power set bonuses give compared with the relics of the set.
+Terminal version (reads `outputs/collection.json`):
+`python pull_advisor.py [--top 5] [--max-pool N] [--sets]`; `--max-pool`
+defaults to all series, and `--sets` prints how much power set bonuses give
+compared with the relics of the set.
 
-Power model: every relic of a quality is worth the same, `power(quality, stars) = RELIC_VALUE[quality] * (1 + 0.2 * stars)` for 0-5 stars (`RELIC_VALUE` defaults to the crafting cost in fragments), and awaken adds more than a normal star (calibrated from the game's star tables; `python pull_advisor.py --stars` prints the tables next to the model). A set bonus stat is not a share of a relic: it is a fixed number added to the character's own stats (Speed +1.2%, Crit DMG +5%, ...). What a stat is worth is worked out from the relics: every relic of a quality, and so its variable stat line, is worth the same, so the size of a stat line on a relic of that quality (level 16, 0 stars) is what one line is worth (Mythic: DMG Boost 2.5% = Crit Rate 5% = Crit DMG 7.5% = ATK% 12.5% = ...). Sizes of the qualities differ by one factor, so stats that a quality does not carry (Rare has only flat stats) are sized from the others, and a bonus stat that no relic carries (Heal Boost) takes the size of the stat with the same value in the same bonus. A bonus is worth `value / line size` lines, one line being `RELIC_VALUE[quality]` (a relic is worth its one variable stat line; the elemental line is identical on every relic of a quality). No other constants. `python pull_advisor.py --stats` prints the sizes. Relics without a series cannot be pulled and are never recommended. Model details and assumptions are in the `pull_advisor.py` docstring. Tests: `python tests/test_pull_advisor.py` (includes a check that `advisor.js` and `pull_advisor.py` agree; needs node).
+Power model: every relic of a quality is worth the same,
+`power(quality, stars) = RELIC_VALUE[quality] * (1 + 0.2 * stars)` for 0-5
+stars (`RELIC_VALUE` defaults to the crafting cost in fragments), and awaken
+adds more than a normal star (calibrated from the game's star tables;
+`python pull_advisor.py --stars` prints the tables next to the model). A set
+bonus stat is not a share of a relic: it is a fixed number added to the
+character's own stats (Speed +1.2%, Crit DMG +5%, ...). What a stat is worth is
+worked out from the relics: every relic of a quality, and so its variable stat
+line, is worth the same, so the size of a stat line on a relic of that quality
+(level 16, 0 stars) is what one line is worth (Mythic: DMG Boost 2.5% = Crit
+Rate 5% = Crit DMG 7.5% = ATK% 12.5% = ...). Sizes of the qualities differ by
+one factor, so stats that a quality does not carry (Rare has only flat stats)
+are sized from the others, and a bonus stat that no relic carries (Heal Boost)
+takes the size of the stat with the same value in the same bonus. A bonus is
+worth `value / line size` lines, one line being `RELIC_VALUE[quality]` (a relic
+is worth its one variable stat line; the elemental line is identical on every
+relic of a quality). No other constants. `python pull_advisor.py --stats`
+prints the sizes. Relics without a series cannot be pulled and are never
+recommended. Model details and assumptions are in the `pull_advisor.py`
+docstring. Tests: `python tests/test_pull_advisor.py` (includes a check that
+`advisor.js` and `pull_advisor.py` agree; needs node).
 
 ## Screenshot import
 
@@ -117,12 +148,15 @@ template matching, edge/color signals, and SIFT. It downloads missing icons into
 |---|---|
 | `scraper_relics.py` | Fetches and normalizes relic data. |
 | `build_relics_app.py` | Generates `outputs/relics-app.html`. |
+| `advisor.js` | In-page pull advisor engine, inlined by `build_relics_app.py`. |
+| `pull_advisor.py` | Power model, terminal advisor, and the data embedded in the app. |
 | `relic_app_server.py` | Serves the app and collection/import APIs on localhost. |
 | `import_relics_from_screenshot.py` | OpenCV screenshot recognition. |
 | `prepare_element_icons.py` | One-off element-icon generator; accepts `--source-dir` and `--output`. |
 | `outputs/` | Generated data, app, collection, and icon cache (local only; only `.gitkeep` is tracked). |
 | `work/` | Local reference material from the source site (saved page, JS, screenshots). Not used at runtime and ignored by git. |
-| `tests/fixtures/` | Screenshot fixtures and expected importer output for regression tests. |
+| `tests/` | Regression tests; `test-results.json` is the importer baseline. |
+| `tests/fixtures/` | Screenshot fixtures for the importer regression tests. |
 
 Run the regression tests after generating `outputs/relics.json`:
 
@@ -130,14 +164,16 @@ Run the regression tests after generating `outputs/relics.json`:
 python tests/run_tests.py
 ```
 
-Dark-element cases need the Dark icons in `outputs/relic-icon-cache/`; the
-importer downloads them on first use.
+The regression tests need the icons in `outputs/relic-icon-cache/`; the
+importer downloads any missing ones on first use (this can take a moment on a
+fresh clone).
 
 ## Fixtures
 
 - `tests/fixtures/light-collection.png` — 880x644 Light collection screenshot
   with 12 Orange relics (3 at 1 star, 9 at 0 stars).
-- `tests/fixtures/expected-light.json` — debug output for that screenshot.
+- `tests/test-results.json` — importer baseline for every fixture listed in
+  `tests/run_tests.py`; regenerate it after an intentional importer change.
 
 ## Attribution
 

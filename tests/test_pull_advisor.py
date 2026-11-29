@@ -210,7 +210,7 @@ def test_stat_sizes_come_from_the_relics() -> None:
     assert scale.size("Blue", "Nope") is None
 
 
-def set_of(quality: str, key: str, value: int, extra: dict | None = None) -> dict:
+def set_of(quality: str, key: str, value: int) -> dict:
     record = make_set(1, [1], quality, value, 0, 0)
     record["bonuses"][0]["stats"][0]["key"] = key
     return record

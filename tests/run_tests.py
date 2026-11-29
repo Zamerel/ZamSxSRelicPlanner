@@ -58,7 +58,7 @@ def main() -> int:
                 print(f"FAIL {filename}: output differs from test-results.json")
                 failures += 1
             else:
-                print(f"PASS {filename}: {len(actual['relics'])} relics, {actual['empty_count']} empty, warnings={actual['warnings']}")
+                print(f"PASS {filename}: {len(actual['relics'])} relics, {len(actual['empty_slot_numbers'])} empty, warnings={actual['warnings']}")
     return 1 if failures else 0
 
 

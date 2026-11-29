@@ -29,10 +29,10 @@
             "confidence": 44.3
           },
           {
-            "id": 72001,
-            "name": "Revolving Lantern",
+            "id": 72048,
+            "name": "Prismite Beacon",
             "quality": "Orange",
-            "confidence": 40.5
+            "confidence": 36.8
           },
           {
             "id": 61515,
@@ -58,28 +58,28 @@
             "confidence": 63.0
           },
           {
+            "id": 72045,
+            "name": "Sunburst Garland",
+            "quality": "Orange",
+            "confidence": 42.6
+          },
+          {
             "id": 72009,
             "name": "Starry Pendant",
             "quality": "Orange",
             "confidence": 41.7
           },
           {
+            "id": 72044,
+            "name": "Dancing Lantern",
+            "quality": "Orange",
+            "confidence": 40.5
+          },
+          {
             "id": 61515,
             "name": "Exalted Queen",
             "quality": "Orange",
             "confidence": 40.1
-          },
-          {
-            "id": 61504,
-            "name": "Luminous Edict",
-            "quality": "Orange",
-            "confidence": 38.7
-          },
-          {
-            "id": 61518,
-            "name": "Divine Shield Charm",
-            "quality": "Orange",
-            "confidence": 38.3
           }
         ]
       },
@@ -105,16 +105,16 @@
             "confidence": 36.0
           },
           {
-            "id": 61517,
-            "name": "Divine Blade Charm",
+            "id": 72049,
+            "name": "Suncrest Disc",
             "quality": "Orange",
-            "confidence": 35.7
+            "confidence": 35.8
           },
           {
-            "id": 61518,
-            "name": "Divine Shield Charm",
+            "id": 72019,
+            "name": "Unknown Surprise",
             "quality": "Orange",
-            "confidence": 35.0
+            "confidence": 35.3
           },
           {
             "id": 72012,
@@ -146,22 +146,22 @@
             "confidence": 38.1
           },
           {
+            "id": 72034,
+            "name": "Silver Censer",
+            "quality": "Orange",
+            "confidence": 37.1
+          },
+          {
             "id": 61507,
             "name": "Mirage Musicbox",
             "quality": "Orange",
             "confidence": 36.4
           },
           {
-            "id": 72000,
-            "name": "Puppet Beacon",
+            "id": 72044,
+            "name": "Dancing Lantern",
             "quality": "Orange",
-            "confidence": 35.0
-          },
-          {
-            "id": 72001,
-            "name": "Revolving Lantern",
-            "quality": "Orange",
-            "confidence": 32.7
+            "confidence": 35.4
           }
         ]
       },
@@ -181,6 +181,12 @@
             "confidence": 63.3
           },
           {
+            "id": 72044,
+            "name": "Dancing Lantern",
+            "quality": "Orange",
+            "confidence": 39.3
+          },
+          {
             "id": 61505,
             "name": "Thunder Wraith",
             "quality": "Orange",
@@ -195,12 +201,6 @@
           {
             "id": 61507,
             "name": "Mirage Musicbox",
-            "quality": "Orange",
-            "confidence": 35.0
-          },
-          {
-            "id": 72007,
-            "name": "Golden Messenger",
             "quality": "Orange",
             "confidence": 35.0
           }
@@ -234,16 +234,16 @@
             "confidence": 39.6
           },
           {
+            "id": 72042,
+            "name": "Hallowed Prism",
+            "quality": "Orange",
+            "confidence": 39.3
+          },
+          {
             "id": 72000,
             "name": "Puppet Beacon",
             "quality": "Orange",
             "confidence": 39.0
-          },
-          {
-            "id": 72012,
-            "name": "Multiverse Key",
-            "quality": "Orange",
-            "confidence": 37.6
           }
         ]
       },
@@ -263,28 +263,28 @@
             "confidence": 56.9
           },
           {
+            "id": 72036,
+            "name": "Glorious Eagle Totem",
+            "quality": "Orange",
+            "confidence": 37.0
+          },
+          {
+            "id": 72045,
+            "name": "Sunburst Garland",
+            "quality": "Orange",
+            "confidence": 34.5
+          },
+          {
             "id": 72004,
             "name": "Holy Grail",
             "quality": "Orange",
             "confidence": 33.7
           },
           {
-            "id": 61514,
-            "name": "Golden Monarch's Axe",
+            "id": 72034,
+            "name": "Silver Censer",
             "quality": "Orange",
-            "confidence": 32.7
-          },
-          {
-            "id": 61503,
-            "name": "Astral Gauntlets",
-            "quality": "Orange",
-            "confidence": 32.6
-          },
-          {
-            "id": 61505,
-            "name": "Thunder Wraith",
-            "quality": "Orange",
-            "confidence": 32.4
+            "confidence": 32.8
           }
         ]
       },
@@ -304,28 +304,28 @@
             "confidence": 62.0
           },
           {
+            "id": 72042,
+            "name": "Hallowed Prism",
+            "quality": "Orange",
+            "confidence": 37.4
+          },
+          {
             "id": 61507,
             "name": "Mirage Musicbox",
             "quality": "Orange",
             "confidence": 36.7
           },
           {
+            "id": 72045,
+            "name": "Sunburst Garland",
+            "quality": "Orange",
+            "confidence": 34.8
+          },
+          {
             "id": 72008,
             "name": "Grip of Light",
             "quality": "Orange",
             "confidence": 33.6
-          },
-          {
-            "id": 72004,
-            "name": "Holy Grail",
-            "quality": "Orange",
-            "confidence": 32.9
-          },
-          {
-            "id": 72003,
-            "name": "Golden Peacock Hairpin",
-            "quality": "Orange",
-            "confidence": 31.4
           }
         ]
       },
@@ -345,28 +345,28 @@
             "confidence": 65.9
           },
           {
+            "id": 72034,
+            "name": "Silver Censer",
+            "quality": "Orange",
+            "confidence": 37.2
+          },
+          {
             "id": 72004,
             "name": "Holy Grail",
             "quality": "Orange",
             "confidence": 37.0
           },
           {
+            "id": 72025,
+            "name": "Chirping Mailbox",
+            "quality": "Orange",
+            "confidence": 36.4
+          },
+          {
             "id": 72008,
             "name": "Grip of Light",
             "quality": "Orange",
             "confidence": 36.3
-          },
-          {
-            "id": 61503,
-            "name": "Astral Gauntlets",
-            "quality": "Orange",
-            "confidence": 36.1
-          },
-          {
-            "id": 72012,
-            "name": "Multiverse Key",
-            "quality": "Orange",
-            "confidence": 34.7
           }
         ]
       },
@@ -386,6 +386,12 @@
             "confidence": 74.6
           },
           {
+            "id": 72042,
+            "name": "Hallowed Prism",
+            "quality": "Orange",
+            "confidence": 44.4
+          },
+          {
             "id": 61507,
             "name": "Mirage Musicbox",
             "quality": "Orange",
@@ -398,16 +404,10 @@
             "confidence": 40.9
           },
           {
-            "id": 72003,
-            "name": "Golden Peacock Hairpin",
+            "id": 72047,
+            "name": "Oracle Ironscroll",
             "quality": "Orange",
-            "confidence": 36.3
-          },
-          {
-            "id": 61512,
-            "name": "Lotus Lantern",
-            "quality": "Orange",
-            "confidence": 35.8
+            "confidence": 36.8
           }
         ]
       },
@@ -427,6 +427,12 @@
             "confidence": 72.0
           },
           {
+            "id": 72046,
+            "name": "Sunflare Polyhedron",
+            "quality": "Orange",
+            "confidence": 39.6
+          },
+          {
             "id": 72009,
             "name": "Starry Pendant",
             "quality": "Orange",
@@ -443,12 +449,6 @@
             "name": "Fate Dice",
             "quality": "Orange",
             "confidence": 37.8
-          },
-          {
-            "id": 61514,
-            "name": "Golden Monarch's Axe",
-            "quality": "Orange",
-            "confidence": 37.3
           }
         ]
       },
@@ -468,10 +468,16 @@
             "confidence": 80.9
           },
           {
-            "id": 72003,
-            "name": "Golden Peacock Hairpin",
+            "id": 72045,
+            "name": "Sunburst Garland",
             "quality": "Orange",
-            "confidence": 39.9
+            "confidence": 43.9
+          },
+          {
+            "id": 72042,
+            "name": "Hallowed Prism",
+            "quality": "Orange",
+            "confidence": 43.6
           },
           {
             "id": 72012,
@@ -480,159 +486,16 @@
             "confidence": 39.6
           },
           {
-            "id": 72006,
-            "name": "Fate Dice",
+            "id": 72044,
+            "name": "Dancing Lantern",
             "quality": "Orange",
-            "confidence": 39.3
-          },
-          {
-            "id": 72004,
-            "name": "Holy Grail",
-            "quality": "Orange",
-            "confidence": 38.0
+            "confidence": 38.7
           }
         ]
       }
     ],
-    "empty_slots": [],
     "empty_slot_numbers": [],
-    "empty_count": 0,
-    "empty": 0,
     "slots": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 61509,
-        "name": "Immortal's Compass",
-        "quality": "Orange",
-        "stars": 1,
-        "confidence": 79.2,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 61505,
-        "name": "Thunder Wraith",
-        "quality": "Orange",
-        "stars": 1,
-        "confidence": 63.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 61502,
-        "name": "Omniscient Satchel",
-        "quality": "Orange",
-        "stars": 1,
-        "confidence": 53.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": false,
-        "recognized": true,
-        "id": 72006,
-        "name": "Fate Dice",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 65.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 72003,
-        "name": "Golden Peacock Hairpin",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 63.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 61927,
-        "name": "Golden Loong Token",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 73.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 61515,
-        "name": "Exalted Queen",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 56.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 61513,
-        "name": "Flawless Band",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 62.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 61512,
-        "name": "Lotus Lantern",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 65.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": false,
-        "recognized": true,
-        "id": 61510,
-        "name": "Imperial Cauldron",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 74.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": false,
-        "recognized": true,
-        "id": 61508,
-        "name": "Dawnstone Beacon",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 72.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": false,
-        "recognized": true,
-        "id": 61507,
-        "name": "Mirage Musicbox",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 80.9,
-        "star_reliable": true
-      }
-    ],
-    "slot_map": [
       {
         "slot": 1,
         "empty": false,
@@ -787,10 +650,7 @@
       ]
     ],
     "warnings": [],
-    "warning": [],
-    "star_warnings": [],
-    "bottom_row_slots": [],
-    "unreliable_star_slots": []
+    "bottom_row_slots": []
   },
   "test_2empty.png": {
     "relics": [
@@ -816,10 +676,10 @@
             "confidence": 37.7
           },
           {
-            "id": 72001,
-            "name": "Revolving Lantern",
+            "id": 72044,
+            "name": "Dancing Lantern",
             "quality": "Orange",
-            "confidence": 36.9
+            "confidence": 36.6
           },
           {
             "id": 61505,
@@ -892,28 +752,28 @@
             "confidence": 59.0
           },
           {
-            "id": 72004,
-            "name": "Holy Grail",
+            "id": 72042,
+            "name": "Hallowed Prism",
             "quality": "Orange",
-            "confidence": 33.7
+            "confidence": 38.4
           },
           {
-            "id": 61503,
-            "name": "Astral Gauntlets",
+            "id": 72045,
+            "name": "Sunburst Garland",
             "quality": "Orange",
-            "confidence": 32.3
+            "confidence": 38.3
           },
           {
-            "id": 61514,
-            "name": "Golden Monarch's Axe",
+            "id": 72036,
+            "name": "Glorious Eagle Totem",
             "quality": "Orange",
-            "confidence": 32.0
+            "confidence": 34.6
           },
           {
-            "id": 72012,
-            "name": "Multiverse Key",
+            "id": 72019,
+            "name": "Unknown Surprise",
             "quality": "Orange",
-            "confidence": 31.7
+            "confidence": 34.3
           }
         ]
       },
@@ -933,6 +793,12 @@
             "confidence": 62.6
           },
           {
+            "id": 72042,
+            "name": "Hallowed Prism",
+            "quality": "Orange",
+            "confidence": 37.9
+          },
+          {
             "id": 61507,
             "name": "Mirage Musicbox",
             "quality": "Orange",
@@ -949,12 +815,6 @@
             "name": "Golden Peacock Hairpin",
             "quality": "Orange",
             "confidence": 33.9
-          },
-          {
-            "id": 61518,
-            "name": "Divine Shield Charm",
-            "quality": "Orange",
-            "confidence": 33.4
           }
         ]
       },
@@ -986,16 +846,16 @@
             "confidence": 36.6
           },
           {
-            "id": 61514,
-            "name": "Golden Monarch's Axe",
+            "id": 72034,
+            "name": "Silver Censer",
             "quality": "Orange",
-            "confidence": 35.5
+            "confidence": 36.4
           },
           {
-            "id": 72008,
-            "name": "Grip of Light",
+            "id": 72047,
+            "name": "Oracle Ironscroll",
             "quality": "Orange",
-            "confidence": 35.0
+            "confidence": 36.1
           }
         ]
       },
@@ -1015,6 +875,12 @@
             "confidence": 58.6
           },
           {
+            "id": 72042,
+            "name": "Hallowed Prism",
+            "quality": "Orange",
+            "confidence": 42.5
+          },
+          {
             "id": 61507,
             "name": "Mirage Musicbox",
             "quality": "Orange",
@@ -1027,16 +893,10 @@
             "confidence": 40.7
           },
           {
-            "id": 72003,
-            "name": "Golden Peacock Hairpin",
+            "id": 72047,
+            "name": "Oracle Ironscroll",
             "quality": "Orange",
-            "confidence": 37.0
-          },
-          {
-            "id": 61506,
-            "name": "Celestial Chime",
-            "quality": "Orange",
-            "confidence": 36.7
+            "confidence": 39.0
           }
         ]
       },
@@ -1056,28 +916,28 @@
             "confidence": 72.2
           },
           {
+            "id": 72046,
+            "name": "Sunflare Polyhedron",
+            "quality": "Orange",
+            "confidence": 41.6
+          },
+          {
+            "id": 72050,
+            "name": "Sunforge Mold",
+            "quality": "Orange",
+            "confidence": 39.8
+          },
+          {
             "id": 61514,
             "name": "Golden Monarch's Axe",
             "quality": "Orange",
             "confidence": 38.6
           },
           {
-            "id": 72003,
-            "name": "Golden Peacock Hairpin",
-            "quality": "Orange",
-            "confidence": 38.2
-          },
-          {
             "id": 72009,
             "name": "Starry Pendant",
             "quality": "Orange",
             "confidence": 37.9
-          },
-          {
-            "id": 72012,
-            "name": "Multiverse Key",
-            "quality": "Orange",
-            "confidence": 37.5
           }
         ]
       },
@@ -1097,28 +957,28 @@
             "confidence": 78.9
           },
           {
+            "id": 72042,
+            "name": "Hallowed Prism",
+            "quality": "Orange",
+            "confidence": 42.8
+          },
+          {
+            "id": 72045,
+            "name": "Sunburst Garland",
+            "quality": "Orange",
+            "confidence": 42.2
+          },
+          {
             "id": 72004,
             "name": "Holy Grail",
             "quality": "Orange",
             "confidence": 40.2
           },
           {
-            "id": 72006,
-            "name": "Fate Dice",
+            "id": 72035,
+            "name": "Lifebloom Chalice",
             "quality": "Orange",
-            "confidence": 40.2
-          },
-          {
-            "id": 61510,
-            "name": "Imperial Cauldron",
-            "quality": "Orange",
-            "confidence": 38.5
-          },
-          {
-            "id": 72001,
-            "name": "Revolving Lantern",
-            "quality": "Orange",
-            "confidence": 38.4
+            "confidence": 39.5
           }
         ]
       },
@@ -1150,16 +1010,16 @@
             "confidence": 39.5
           },
           {
-            "id": 61508,
-            "name": "Dawnstone Beacon",
+            "id": 72027,
+            "name": "Spotlight Mic",
             "quality": "Orange",
-            "confidence": 37.0
+            "confidence": 37.7
           },
           {
-            "id": 61514,
-            "name": "Golden Monarch's Axe",
+            "id": 72045,
+            "name": "Sunburst Garland",
             "quality": "Orange",
-            "confidence": 35.9
+            "confidence": 37.2
           }
         ]
       },
@@ -1185,6 +1045,12 @@
             "confidence": 42.1
           },
           {
+            "id": 72042,
+            "name": "Hallowed Prism",
+            "quality": "Orange",
+            "confidence": 37.5
+          },
+          {
             "id": 61515,
             "name": "Exalted Queen",
             "quality": "Orange",
@@ -1195,159 +1061,15 @@
             "name": "Celestial Chime",
             "quality": "Orange",
             "confidence": 36.4
-          },
-          {
-            "id": 61509,
-            "name": "Immortal's Compass",
-            "quality": "Orange",
-            "confidence": 34.7
           }
         ]
       }
-    ],
-    "empty_slots": [
-      11,
-      12
     ],
     "empty_slot_numbers": [
       11,
       12
     ],
-    "empty_count": 2,
-    "empty": 2,
     "slots": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 72003,
-        "name": "Golden Peacock Hairpin",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 62.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 61927,
-        "name": "Golden Loong Token",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 67.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 61515,
-        "name": "Exalted Queen",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 59.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": false,
-        "recognized": true,
-        "id": 61513,
-        "name": "Flawless Band",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 62.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 61512,
-        "name": "Lotus Lantern",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 51.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 61510,
-        "name": "Imperial Cauldron",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 58.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 61508,
-        "name": "Dawnstone Beacon",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 72.2,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 61507,
-        "name": "Mirage Musicbox",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 78.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 61506,
-        "name": "Celestial Chime",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 68.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": false,
-        "recognized": true,
-        "id": 61503,
-        "name": "Astral Gauntlets",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 75.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      }
-    ],
-    "slot_map": [
       {
         "slot": 1,
         "empty": false,
@@ -1500,10 +1222,7 @@
       ]
     ],
     "warnings": [],
-    "warning": [],
-    "star_warnings": [],
-    "bottom_row_slots": [],
-    "unreliable_star_slots": []
+    "bottom_row_slots": []
   },
   "test_water_mixed.png": {
     "relics": [
@@ -1529,22 +1248,22 @@
             "confidence": 38.6
           },
           {
-            "id": 61809,
-            "name": "Cascade Kingblade",
+            "id": 72619,
+            "name": "Homeward Echo",
             "quality": "Orange",
-            "confidence": 31.3
+            "confidence": 36.2
           },
           {
-            "id": 72603,
-            "name": "Icejade Bed",
+            "id": 72616,
+            "name": "Uncharted Seas",
             "quality": "Orange",
-            "confidence": 29.2
+            "confidence": 35.7
           },
           {
-            "id": 61808,
-            "name": "Frost Casket",
+            "id": 72618,
+            "name": "Bottled Legend",
             "quality": "Orange",
-            "confidence": 29.1
+            "confidence": 33.2
           }
         ]
       },
@@ -1576,16 +1295,16 @@
             "confidence": 36.9
           },
           {
-            "id": 61308,
-            "name": "Sandfall Sarcophagus",
-            "quality": "Gold",
-            "confidence": 35.6
-          },
-          {
             "id": 71602,
             "name": "Sumeru Mirror",
             "quality": "Gold",
             "confidence": 33.2
+          },
+          {
+            "id": 71612,
+            "name": "Drowning Moon",
+            "quality": "Gold",
+            "confidence": 32.0
           }
         ]
       },
@@ -1605,28 +1324,28 @@
             "confidence": 62.9
           },
           {
+            "id": 72618,
+            "name": "Bottled Legend",
+            "quality": "Orange",
+            "confidence": 44.9
+          },
+          {
+            "id": 72616,
+            "name": "Uncharted Seas",
+            "quality": "Orange",
+            "confidence": 36.7
+          },
+          {
+            "id": 72637,
+            "name": "Surging Seed",
+            "quality": "Orange",
+            "confidence": 30.8
+          },
+          {
             "id": 72600,
             "name": "Orchid Scroll",
             "quality": "Orange",
             "confidence": 29.9
-          },
-          {
-            "id": 72607,
-            "name": "Frostbite Dagger",
-            "quality": "Orange",
-            "confidence": 29.8
-          },
-          {
-            "id": 72606,
-            "name": "Thalasson Hatchling",
-            "quality": "Orange",
-            "confidence": 28.5
-          },
-          {
-            "id": 72614,
-            "name": "Aquorigin Crossbow",
-            "quality": "Orange",
-            "confidence": 26.8
           }
         ]
       },
@@ -1658,16 +1377,16 @@
             "confidence": 33.4
           },
           {
-            "id": 71607,
-            "name": "Fountain of Fate",
-            "quality": "Gold",
-            "confidence": 32.3
-          },
-          {
             "id": 61315,
             "name": "Glyph of the Tortoise",
             "quality": "Gold",
             "confidence": 31.6
+          },
+          {
+            "id": 71648,
+            "name": "Frostmoon Zither",
+            "quality": "Gold",
+            "confidence": 30.9
           }
         ]
       },
@@ -1687,28 +1406,28 @@
             "confidence": 66.5
           },
           {
+            "id": 73651,
+            "name": "Clearwater Purifier",
+            "quality": "Purple",
+            "confidence": 39.8
+          },
+          {
             "id": 73605,
             "name": "Seacaller Bell",
             "quality": "Purple",
             "confidence": 36.3
           },
           {
-            "id": 62314,
-            "name": "Floodtamer's Codex",
+            "id": 73643,
+            "name": "Abyssal Pearls",
             "quality": "Purple",
-            "confidence": 26.2
+            "confidence": 32.1
           },
           {
-            "id": 73607,
-            "name": "Eco Orb",
+            "id": 73623,
+            "name": "Rainy Frog",
             "quality": "Purple",
-            "confidence": 25.5
-          },
-          {
-            "id": 73604,
-            "name": "Crystal Pot",
-            "quality": "Purple",
-            "confidence": 24.2
+            "confidence": 27.0
           }
         ]
       },
@@ -1734,22 +1453,22 @@
             "confidence": 43.8
           },
           {
-            "id": 73610,
-            "name": "Frost Snow Globe",
+            "id": 73643,
+            "name": "Abyssal Pearls",
             "quality": "Purple",
-            "confidence": 35.1
+            "confidence": 34.1
           },
           {
-            "id": 73608,
-            "name": "Azure Quill",
+            "id": 73631,
+            "name": "Surge Pitcher",
             "quality": "Purple",
-            "confidence": 30.3
+            "confidence": 33.1
           },
           {
-            "id": 73600,
-            "name": "Precious Waterwheel",
+            "id": 73622,
+            "name": "Fish Chorus",
             "quality": "Purple",
-            "confidence": 27.5
+            "confidence": 30.6
           }
         ]
       },
@@ -1769,16 +1488,16 @@
             "confidence": 80.4
           },
           {
-            "id": 62315,
-            "name": "Pisces Pendant",
+            "id": 73643,
+            "name": "Abyssal Pearls",
             "quality": "Purple",
-            "confidence": 37.3
+            "confidence": 34.6
           },
           {
-            "id": 62313,
-            "name": "Water Gourd",
+            "id": 73627,
+            "name": "Hydro Hammer",
             "quality": "Purple",
-            "confidence": 34.8
+            "confidence": 34.6
           },
           {
             "id": 62302,
@@ -1816,22 +1535,22 @@
             "confidence": 40.8
           },
           {
+            "id": 73651,
+            "name": "Clearwater Purifier",
+            "quality": "Purple",
+            "confidence": 40.1
+          },
+          {
+            "id": 73643,
+            "name": "Abyssal Pearls",
+            "quality": "Purple",
+            "confidence": 34.9
+          },
+          {
             "id": 73605,
             "name": "Seacaller Bell",
             "quality": "Purple",
             "confidence": 33.8
-          },
-          {
-            "id": 62302,
-            "name": "Hexbane Urn",
-            "quality": "Purple",
-            "confidence": 30.0
-          },
-          {
-            "id": 73615,
-            "name": "Golden Elixir",
-            "quality": "Purple",
-            "confidence": 29.2
           }
         ]
       },
@@ -1851,28 +1570,28 @@
             "confidence": 82.6
           },
           {
+            "id": 73644,
+            "name": "Purewater Essence",
+            "quality": "Purple",
+            "confidence": 34.4
+          },
+          {
+            "id": 73643,
+            "name": "Abyssal Pearls",
+            "quality": "Purple",
+            "confidence": 33.9
+          },
+          {
+            "id": 73627,
+            "name": "Hydro Hammer",
+            "quality": "Purple",
+            "confidence": 31.0
+          },
+          {
             "id": 73605,
             "name": "Seacaller Bell",
             "quality": "Purple",
             "confidence": 30.9
-          },
-          {
-            "id": 62309,
-            "name": "Lucky Dewdrop Vial",
-            "quality": "Purple",
-            "confidence": 30.3
-          },
-          {
-            "id": 62315,
-            "name": "Pisces Pendant",
-            "quality": "Purple",
-            "confidence": 28.9
-          },
-          {
-            "id": 62314,
-            "name": "Floodtamer's Codex",
-            "quality": "Purple",
-            "confidence": 28.1
           }
         ]
       },
@@ -1892,28 +1611,28 @@
             "confidence": 49.1
           },
           {
-            "id": 62813,
-            "name": "Serenity Kettle",
+            "id": 74616,
+            "name": "Whisper Wire",
             "quality": "Blue",
-            "confidence": 35.5
+            "confidence": 40.0
           },
           {
-            "id": 74612,
-            "name": "Tidal Dagger",
+            "id": 74631,
+            "name": "Astral Amulet",
             "quality": "Blue",
-            "confidence": 31.6
+            "confidence": 36.8
           },
           {
-            "id": 74615,
-            "name": "Frost Twig",
+            "id": 74633,
+            "name": "Ritual Disk",
             "quality": "Blue",
-            "confidence": 31.4
+            "confidence": 36.3
           },
           {
-            "id": 62808,
-            "name": "Whetstone",
+            "id": 74641,
+            "name": "Stonebloom",
             "quality": "Blue",
-            "confidence": 28.9
+            "confidence": 35.7
           }
         ]
       },
@@ -1933,8 +1652,8 @@
             "confidence": 49.4
           },
           {
-            "id": 62805,
-            "name": "Aqua Purse",
+            "id": 74641,
+            "name": "Stonebloom",
             "quality": "Blue",
             "confidence": 38.4
           },
@@ -1945,16 +1664,16 @@
             "confidence": 37.9
           },
           {
-            "id": 62801,
-            "name": "Mithril Flask",
+            "id": 74625,
+            "name": "Rainy Leak",
             "quality": "Blue",
-            "confidence": 36.2
+            "confidence": 37.4
           },
           {
-            "id": 62816,
-            "name": "Rattle Drum",
+            "id": 74631,
+            "name": "Astral Amulet",
             "quality": "Blue",
-            "confidence": 35.6
+            "confidence": 37.0
           }
         ]
       },
@@ -1974,28 +1693,28 @@
             "confidence": 71.2
           },
           {
-            "id": 62813,
-            "name": "Serenity Kettle",
+            "id": 74616,
+            "name": "Whisper Wire",
             "quality": "Blue",
-            "confidence": 36.9
+            "confidence": 41.0
           },
           {
-            "id": 62805,
-            "name": "Aqua Purse",
+            "id": 74630,
+            "name": "Frozen Orb",
             "quality": "Blue",
-            "confidence": 36.4
+            "confidence": 39.9
           },
           {
-            "id": 74615,
-            "name": "Frost Twig",
+            "id": 74631,
+            "name": "Astral Amulet",
             "quality": "Blue",
-            "confidence": 33.4
+            "confidence": 39.1
           },
           {
-            "id": 62811,
-            "name": "Drifting Bottle",
+            "id": 74625,
+            "name": "Rainy Leak",
             "quality": "Blue",
-            "confidence": 33.2
+            "confidence": 38.2
           }
         ]
       },
@@ -2021,214 +1740,32 @@
             "confidence": 38.7
           },
           {
-            "id": 74615,
-            "name": "Frost Twig",
+            "id": 74630,
+            "name": "Frozen Orb",
             "quality": "Blue",
-            "confidence": 35.3
+            "confidence": 37.9
           },
           {
-            "id": 62808,
-            "name": "Whetstone",
+            "id": 74631,
+            "name": "Astral Amulet",
             "quality": "Blue",
-            "confidence": 34.1
+            "confidence": 37.8
           },
           {
-            "id": 62801,
-            "name": "Mithril Flask",
+            "id": 74641,
+            "name": "Stonebloom",
             "quality": "Blue",
-            "confidence": 32.7
+            "confidence": 36.9
           }
         ]
       }
-    ],
-    "empty_slots": [
-      10,
-      11,
-      12
     ],
     "empty_slot_numbers": [
       10,
       11,
       12
     ],
-    "empty_count": 3,
-    "empty": 3,
     "slots": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 61813,
-        "name": "Jade Purity Vase",
-        "quality": "Orange",
-        "stars": 2,
-        "confidence": 72.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 61310,
-        "name": "Philosopher's Stone",
-        "quality": "Gold",
-        "stars": 0,
-        "confidence": 60.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 61801,
-        "name": "Stillwater Vambrace",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 62.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": false,
-        "recognized": true,
-        "id": 61301,
-        "name": "Nymph's Sword Hilt",
-        "quality": "Gold",
-        "stars": 0,
-        "confidence": 40.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 62301,
-        "name": "Memory Shell",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 66.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 73604,
-        "name": "Crystal Pot",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 54.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 62314,
-        "name": "Floodtamer's Codex",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 80.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 62304,
-        "name": "Water Strider",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 65.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 61928,
-        "name": "Portable Air Temperature Controller I",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 82.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      },
-      {
-        "slot": 13,
-        "empty": false,
-        "recognized": true,
-        "id": 62812,
-        "name": "Crystal Leaf",
-        "quality": "Blue",
-        "stars": 4,
-        "confidence": 49.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 14,
-        "empty": false,
-        "recognized": true,
-        "id": 74606,
-        "name": "Cloudew Coral",
-        "quality": "Blue",
-        "stars": 3,
-        "confidence": 49.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 15,
-        "empty": false,
-        "recognized": true,
-        "id": 74605,
-        "name": "Star Conch",
-        "quality": "Blue",
-        "stars": 3,
-        "confidence": 71.2,
-        "star_reliable": true
-      },
-      {
-        "slot": 16,
-        "empty": false,
-        "recognized": true,
-        "id": 74604,
-        "name": "Aquamarine Earrings",
-        "quality": "Blue",
-        "stars": 3,
-        "confidence": 61.5,
-        "star_reliable": true
-      }
-    ],
-    "slot_map": [
       {
         "slot": 1,
         "empty": false,
@@ -2430,10 +1967,7 @@
       ]
     ],
     "warnings": [],
-    "warning": [],
-    "star_warnings": [],
-    "bottom_row_slots": [],
-    "unreliable_star_slots": []
+    "bottom_row_slots": []
   },
   "test_cut.png": {
     "relics": [
@@ -2465,16 +1999,16 @@
             "confidence": 37.8
           },
           {
-            "id": 72807,
-            "name": "Firewyrm Saddle",
+            "id": 72842,
+            "name": "Wildgrowth Totem",
             "quality": "Orange",
-            "confidence": 32.7
+            "confidence": 35.3
           },
           {
-            "id": 72815,
-            "name": "Everfire Fang",
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
-            "confidence": 32.3
+            "confidence": 34.9
           }
         ]
       },
@@ -2494,28 +2028,28 @@
             "confidence": 49.9
           },
           {
+            "id": 71843,
+            "name": "Hellquake Hammer",
+            "quality": "Gold",
+            "confidence": 39.7
+          },
+          {
+            "id": 71837,
+            "name": "Monument of Ruin",
+            "quality": "Gold",
+            "confidence": 37.2
+          },
+          {
+            "id": 71832,
+            "name": "Hellhound's Howl",
+            "quality": "Gold",
+            "confidence": 35.3
+          },
+          {
             "id": 61414,
             "name": "Supreme Cauldron",
             "quality": "Gold",
             "confidence": 34.9
-          },
-          {
-            "id": 61415,
-            "name": "Yinglong Fan",
-            "quality": "Gold",
-            "confidence": 34.7
-          },
-          {
-            "id": 61403,
-            "name": "Dragonheart Inferno",
-            "quality": "Gold",
-            "confidence": 34.6
-          },
-          {
-            "id": 61407,
-            "name": "Loong Flame Aegis",
-            "quality": "Gold",
-            "confidence": 33.5
           }
         ]
       },
@@ -2535,10 +2069,16 @@
             "confidence": 52.0
           },
           {
-            "id": 73810,
-            "name": "Flaming Armbands",
+            "id": 73830,
+            "name": "Evernight Torch",
             "quality": "Purple",
-            "confidence": 30.1
+            "confidence": 33.3
+          },
+          {
+            "id": 73831,
+            "name": "Blazing Lion Fang",
+            "quality": "Purple",
+            "confidence": 27.5
           },
           {
             "id": 73813,
@@ -2547,16 +2087,10 @@
             "confidence": 27.3
           },
           {
-            "id": 73802,
-            "name": "Fire Rabbit",
+            "id": 73849,
+            "name": "Sunhearth Furnace",
             "quality": "Purple",
-            "confidence": 26.9
-          },
-          {
-            "id": 73804,
-            "name": "Undying Lamp",
-            "quality": "Purple",
-            "confidence": 26.1
+            "confidence": 27.1
           }
         ]
       },
@@ -2576,28 +2110,28 @@
             "confidence": 60.1
           },
           {
+            "id": 73830,
+            "name": "Evernight Torch",
+            "quality": "Purple",
+            "confidence": 43.2
+          },
+          {
+            "id": 73836,
+            "name": "Vital Spark",
+            "quality": "Purple",
+            "confidence": 36.0
+          },
+          {
+            "id": 73835,
+            "name": "Ember Crystal",
+            "quality": "Purple",
+            "confidence": 35.2
+          },
+          {
             "id": 73804,
             "name": "Undying Lamp",
             "quality": "Purple",
             "confidence": 34.7
-          },
-          {
-            "id": 73802,
-            "name": "Fire Rabbit",
-            "quality": "Purple",
-            "confidence": 31.6
-          },
-          {
-            "id": 73808,
-            "name": "Ancient Brazier",
-            "quality": "Purple",
-            "confidence": 31.5
-          },
-          {
-            "id": 62402,
-            "name": "Pyrecrown",
-            "quality": "Purple",
-            "confidence": 29.5
           }
         ]
       },
@@ -2617,28 +2151,28 @@
             "confidence": 61.6
           },
           {
+            "id": 71823,
+            "name": "Emberhorn Coffer",
+            "quality": "Gold",
+            "confidence": 39.5
+          },
+          {
+            "id": 71843,
+            "name": "Hellquake Hammer",
+            "quality": "Gold",
+            "confidence": 35.3
+          },
+          {
             "id": 61403,
             "name": "Dragonheart Inferno",
             "quality": "Gold",
             "confidence": 35.1
           },
           {
-            "id": 71802,
-            "name": "Torch Loong Cannon",
+            "id": 71837,
+            "name": "Monument of Ruin",
             "quality": "Gold",
-            "confidence": 35.0
-          },
-          {
-            "id": 61405,
-            "name": "Everburn Throne",
-            "quality": "Gold",
-            "confidence": 31.8
-          },
-          {
-            "id": 61407,
-            "name": "Loong Flame Aegis",
-            "quality": "Gold",
-            "confidence": 31.2
+            "confidence": 32.5
           }
         ]
       },
@@ -2658,28 +2192,28 @@
             "confidence": 53.6
           },
           {
+            "id": 71842,
+            "name": "Godfire Ashbane",
+            "quality": "Gold",
+            "confidence": 37.2
+          },
+          {
+            "id": 71833,
+            "name": "Emperor's Majesty",
+            "quality": "Gold",
+            "confidence": 35.8
+          },
+          {
             "id": 61403,
             "name": "Dragonheart Inferno",
             "quality": "Gold",
             "confidence": 34.7
           },
           {
-            "id": 71806,
-            "name": "Ashen Wrath",
+            "id": 71843,
+            "name": "Hellquake Hammer",
             "quality": "Gold",
-            "confidence": 34.3
-          },
-          {
-            "id": 61405,
-            "name": "Everburn Throne",
-            "quality": "Gold",
-            "confidence": 31.9
-          },
-          {
-            "id": 61407,
-            "name": "Loong Flame Aegis",
-            "quality": "Gold",
-            "confidence": 30.4
+            "confidence": 34.5
           }
         ]
       },
@@ -2699,6 +2233,12 @@
             "confidence": 69.4
           },
           {
+            "id": 71827,
+            "name": "Midsummer Waltz",
+            "quality": "Gold",
+            "confidence": 45.6
+          },
+          {
             "id": 61405,
             "name": "Everburn Throne",
             "quality": "Gold",
@@ -2711,16 +2251,10 @@
             "confidence": 39.6
           },
           {
-            "id": 61407,
-            "name": "Loong Flame Aegis",
+            "id": 71851,
+            "name": "Blazeforge Core",
             "quality": "Gold",
-            "confidence": 36.0
-          },
-          {
-            "id": 71810,
-            "name": "Dragonfire Orb",
-            "quality": "Gold",
-            "confidence": 34.3
+            "confidence": 37.9
           }
         ]
       },
@@ -2758,10 +2292,10 @@
             "confidence": 36.4
           },
           {
-            "id": 61408,
-            "name": "Hellbloom Delusion",
+            "id": 71837,
+            "name": "Monument of Ruin",
             "quality": "Gold",
-            "confidence": 35.3
+            "confidence": 35.8
           }
         ]
       },
@@ -2787,22 +2321,22 @@
             "confidence": 41.9
           },
           {
+            "id": 71843,
+            "name": "Hellquake Hammer",
+            "quality": "Gold",
+            "confidence": 40.1
+          },
+          {
             "id": 61405,
             "name": "Everburn Throne",
             "quality": "Gold",
             "confidence": 37.0
           },
           {
-            "id": 71815,
-            "name": "Ragnarök",
+            "id": 71842,
+            "name": "Godfire Ashbane",
             "quality": "Gold",
-            "confidence": 29.8
-          },
-          {
-            "id": 61406,
-            "name": "Trinity Crucible",
-            "quality": "Gold",
-            "confidence": 29.4
+            "confidence": 35.9
           }
         ]
       },
@@ -2834,10 +2368,10 @@
             "confidence": 37.1
           },
           {
-            "id": 72805,
-            "name": "Fiery Rose",
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
-            "confidence": 36.3
+            "confidence": 35.7
           },
           {
             "id": 72807,
@@ -2875,16 +2409,16 @@
             "confidence": 38.4
           },
           {
+            "id": 72823,
+            "name": "Passion Vendor",
+            "quality": "Orange",
+            "confidence": 37.7
+          },
+          {
             "id": 72802,
             "name": "Pyrocloud Spear",
             "quality": "Orange",
             "confidence": 37.5
-          },
-          {
-            "id": 72804,
-            "name": "Scorching Sands",
-            "quality": "Orange",
-            "confidence": 35.5
           }
         ]
       },
@@ -2910,22 +2444,22 @@
             "confidence": 42.0
           },
           {
-            "id": 72803,
-            "name": "Firewyrm Breaker",
+            "id": 72842,
+            "name": "Wildgrowth Totem",
             "quality": "Orange",
-            "confidence": 41.0
+            "confidence": 37.3
+          },
+          {
+            "id": 72828,
+            "name": "Blazing Pedestal",
+            "quality": "Orange",
+            "confidence": 36.7
           },
           {
             "id": 72809,
             "name": "Mourning Candle",
             "quality": "Orange",
             "confidence": 34.1
-          },
-          {
-            "id": 72807,
-            "name": "Firewyrm Saddle",
-            "quality": "Orange",
-            "confidence": 34.0
           }
         ]
       },
@@ -2963,202 +2497,20 @@
             "confidence": 36.6
           },
           {
-            "id": 72814,
-            "name": "Lava Hem",
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
-            "confidence": 35.9
+            "confidence": 35.5
           }
         ]
       }
-    ],
-    "empty_slots": [
-      10,
-      11,
-      12
     ],
     "empty_slot_numbers": [
       10,
       11,
       12
     ],
-    "empty_count": 3,
-    "empty": 3,
     "slots": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 61913,
-        "name": "Starcleaver",
-        "quality": "Orange",
-        "stars": 1,
-        "confidence": 62.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 61410,
-        "name": "Primal Forge",
-        "quality": "Gold",
-        "stars": 3,
-        "confidence": 49.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 62401,
-        "name": "Quake Pick",
-        "quality": "Purple",
-        "stars": 3,
-        "confidence": 52.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": false,
-        "recognized": true,
-        "id": 62405,
-        "name": "Flame Dancer",
-        "quality": "Purple",
-        "stars": 3,
-        "confidence": 60.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 61415,
-        "name": "Yinglong Fan",
-        "quality": "Gold",
-        "stars": 1,
-        "confidence": 61.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 71800,
-        "name": "Crimson Dominion",
-        "quality": "Gold",
-        "stars": 0,
-        "confidence": 53.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 61404,
-        "name": "Pyrocycle Sigil",
-        "quality": "Gold",
-        "stars": 0,
-        "confidence": 69.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 61402,
-        "name": "Ignis Oculus",
-        "quality": "Gold",
-        "stars": 0,
-        "confidence": 74.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 61401,
-        "name": "Sunblade",
-        "quality": "Gold",
-        "stars": 0,
-        "confidence": 48.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      },
-      {
-        "slot": 13,
-        "empty": false,
-        "recognized": true,
-        "id": 61912,
-        "name": "Mountsplitter",
-        "quality": "Orange",
-        "stars": 2,
-        "confidence": 65.3,
-        "star_reliable": false
-      },
-      {
-        "slot": 14,
-        "empty": false,
-        "recognized": true,
-        "id": 72807,
-        "name": "Firewyrm Saddle",
-        "quality": "Orange",
-        "stars": 1,
-        "confidence": 64.0,
-        "star_reliable": false
-      },
-      {
-        "slot": 15,
-        "empty": false,
-        "recognized": true,
-        "id": 72806,
-        "name": "Flame Conqueror",
-        "quality": "Orange",
-        "stars": 3,
-        "confidence": 48.7,
-        "star_reliable": false
-      },
-      {
-        "slot": 16,
-        "empty": false,
-        "recognized": true,
-        "id": 61909,
-        "name": "Feast Vessel",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 58.7,
-        "star_reliable": false
-      }
-    ],
-    "slot_map": [
       {
         "slot": 1,
         "empty": false,
@@ -3362,19 +2714,7 @@
     "warnings": [
       "Star counts for the bottom relic row may be inaccurate."
     ],
-    "warning": [
-      "Star counts for the bottom relic row may be inaccurate."
-    ],
-    "star_warnings": [
-      "Star counts for the bottom relic row may be inaccurate."
-    ],
     "bottom_row_slots": [
-      13,
-      14,
-      15,
-      16
-    ],
-    "unreliable_star_slots": [
       13,
       14,
       15,
@@ -3399,10 +2739,10 @@
             "confidence": 55.4
           },
           {
-            "id": 71005,
-            "name": "Thunderblast Hammer",
+            "id": 71036,
+            "name": "Dawn's Prison",
             "quality": "Gold",
-            "confidence": 35.1
+            "confidence": 39.2
           },
           {
             "id": 71006,
@@ -3446,22 +2786,22 @@
             "confidence": 40.2
           },
           {
+            "id": 71036,
+            "name": "Dawn's Prison",
+            "quality": "Gold",
+            "confidence": 36.0
+          },
+          {
+            "id": 71044,
+            "name": "Glimmerwood Seed",
+            "quality": "Gold",
+            "confidence": 34.4
+          },
+          {
             "id": 61010,
             "name": "Maneki Neko",
             "quality": "Gold",
             "confidence": 33.6
-          },
-          {
-            "id": 71006,
-            "name": "Eternal Sun",
-            "quality": "Gold",
-            "confidence": 32.1
-          },
-          {
-            "id": 71003,
-            "name": "Dracowine Jug",
-            "quality": "Gold",
-            "confidence": 29.1
           }
         ]
       },
@@ -3481,28 +2821,28 @@
             "confidence": 56.4
           },
           {
+            "id": 71028,
+            "name": "Dawn's Verdict",
+            "quality": "Gold",
+            "confidence": 40.5
+          },
+          {
             "id": 71005,
             "name": "Thunderblast Hammer",
             "quality": "Gold",
             "confidence": 38.7
           },
           {
+            "id": 71036,
+            "name": "Dawn's Prison",
+            "quality": "Gold",
+            "confidence": 38.4
+          },
+          {
             "id": 61004,
             "name": "Yata Luminary Mirror",
             "quality": "Gold",
             "confidence": 38.2
-          },
-          {
-            "id": 71006,
-            "name": "Eternal Sun",
-            "quality": "Gold",
-            "confidence": 36.3
-          },
-          {
-            "id": 71012,
-            "name": "Woven Fate",
-            "quality": "Gold",
-            "confidence": 35.6
           }
         ]
       },
@@ -3528,6 +2868,12 @@
             "confidence": 37.2
           },
           {
+            "id": 72042,
+            "name": "Hallowed Prism",
+            "quality": "Orange",
+            "confidence": 37.0
+          },
+          {
             "id": 61507,
             "name": "Mirage Musicbox",
             "quality": "Orange",
@@ -3538,12 +2884,6 @@
             "name": "Puppet Beacon",
             "quality": "Orange",
             "confidence": 35.5
-          },
-          {
-            "id": 72012,
-            "name": "Multiverse Key",
-            "quality": "Orange",
-            "confidence": 33.6
           }
         ]
       },
@@ -3581,10 +2921,10 @@
             "confidence": 41.0
           },
           {
-            "id": 62012,
-            "name": "Jade in Gold",
+            "id": 73025,
+            "name": "Box Dweller",
             "quality": "Purple",
-            "confidence": 36.1
+            "confidence": 40.1
           }
         ]
       },
@@ -3604,22 +2944,22 @@
             "confidence": 71.9
           },
           {
-            "id": 73005,
-            "name": "Lion Key",
-            "quality": "Purple",
-            "confidence": 32.5
-          },
-          {
             "id": 62013,
             "name": "Gold Seeker",
             "quality": "Purple",
             "confidence": 29.8
           },
           {
-            "id": 73004,
-            "name": "Starstone Plate",
+            "id": 73017,
+            "name": "Laughter Lens",
             "quality": "Purple",
-            "confidence": 29.2
+            "confidence": 28.7
+          },
+          {
+            "id": 73043,
+            "name": "Glimmer Lens",
+            "quality": "Purple",
+            "confidence": 28.5
           },
           {
             "id": 73001,
@@ -3645,28 +2985,28 @@
             "confidence": 68.9
           },
           {
+            "id": 73029,
+            "name": "Bottled Hymn",
+            "quality": "Purple",
+            "confidence": 41.8
+          },
+          {
             "id": 62006,
             "name": "Glowshroom Cap",
             "quality": "Purple",
             "confidence": 38.6
           },
           {
+            "id": 73028,
+            "name": "Moonlit Token",
+            "quality": "Purple",
+            "confidence": 36.4
+          },
+          {
             "id": 62005,
             "name": "Mystic Scarab",
             "quality": "Purple",
             "confidence": 35.8
-          },
-          {
-            "id": 62009,
-            "name": "Thunderpulse Drum",
-            "quality": "Purple",
-            "confidence": 35.2
-          },
-          {
-            "id": 62003,
-            "name": "Thunderbolt Sigil",
-            "quality": "Purple",
-            "confidence": 33.9
           }
         ]
       },
@@ -3698,16 +3038,16 @@
             "confidence": 45.0
           },
           {
-            "id": 73009,
-            "name": "Stargazer Telescope",
-            "quality": "Purple",
-            "confidence": 39.0
-          },
-          {
             "id": 73001,
             "name": "Lightweave Drum",
             "quality": "Purple",
             "confidence": 38.8
+          },
+          {
+            "id": 73029,
+            "name": "Bottled Hymn",
+            "quality": "Purple",
+            "confidence": 38.1
           }
         ]
       },
@@ -3727,6 +3067,12 @@
             "confidence": 77.0
           },
           {
+            "id": 73022,
+            "name": "Bullseye Shot",
+            "quality": "Purple",
+            "confidence": 41.9
+          },
+          {
             "id": 73015,
             "name": "Solemn Bell",
             "quality": "Purple",
@@ -3739,16 +3085,10 @@
             "confidence": 31.6
           },
           {
-            "id": 73009,
-            "name": "Stargazer Telescope",
+            "id": 73043,
+            "name": "Glimmer Lens",
             "quality": "Purple",
-            "confidence": 28.1
-          },
-          {
-            "id": 62013,
-            "name": "Gold Seeker",
-            "quality": "Purple",
-            "confidence": 27.3
+            "confidence": 31.2
           }
         ]
       },
@@ -3774,10 +3114,10 @@
             "confidence": 41.7
           },
           {
-            "id": 73011,
-            "name": "Lumi Timepiece",
+            "id": 73031,
+            "name": "Tangled Pouch",
             "quality": "Purple",
-            "confidence": 38.6
+            "confidence": 39.3
           },
           {
             "id": 62005,
@@ -3786,10 +3126,10 @@
             "confidence": 38.2
           },
           {
-            "id": 62003,
-            "name": "Thunderbolt Sigil",
+            "id": 73029,
+            "name": "Bottled Hymn",
             "quality": "Purple",
-            "confidence": 35.4
+            "confidence": 37.5
           }
         ]
       },
@@ -3815,10 +3155,10 @@
             "confidence": 47.2
           },
           {
-            "id": 73004,
-            "name": "Starstone Plate",
+            "id": 73029,
+            "name": "Bottled Hymn",
             "quality": "Purple",
-            "confidence": 39.7
+            "confidence": 42.7
           },
           {
             "id": 62009,
@@ -3827,10 +3167,10 @@
             "confidence": 36.5
           },
           {
-            "id": 62011,
-            "name": "Rooster of Dawn",
+            "id": 73041,
+            "name": "Warding Gloves",
             "quality": "Purple",
-            "confidence": 35.5
+            "confidence": 35.6
           }
         ]
       },
@@ -3850,10 +3190,10 @@
             "confidence": 73.7
           },
           {
-            "id": 62001,
-            "name": "Hawkeye Spyglass",
+            "id": 73048,
+            "name": "Fungal Fieldnotes",
             "quality": "Purple",
-            "confidence": 38.6
+            "confidence": 38.0
           },
           {
             "id": 62005,
@@ -3881,14 +3221,20 @@
         "name": "Spiral Sapling",
         "quality": "Blue",
         "detected_quality": "Blue",
-        "confidence": 49.0,
+        "confidence": 59.9,
         "slot": 13,
         "alternatives": [
           {
             "id": 74005,
             "name": "Spiral Sapling",
             "quality": "Blue",
-            "confidence": 49.0
+            "confidence": 59.9
+          },
+          {
+            "id": 74047,
+            "name": "Cloudsoft Pouch",
+            "quality": "Blue",
+            "confidence": 35.1
           },
           {
             "id": 74009,
@@ -3903,16 +3249,10 @@
             "confidence": 34.5
           },
           {
-            "id": 74004,
-            "name": "Wingborn Fossil",
+            "id": 74045,
+            "name": "Featherwing Carving",
             "quality": "Blue",
-            "confidence": 34.2
-          },
-          {
-            "id": 74007,
-            "name": "Rabbit's Foot",
-            "quality": "Blue",
-            "confidence": 33.9
+            "confidence": 34.4
           }
         ]
       },
@@ -3932,6 +3272,12 @@
             "confidence": 44.1
           },
           {
+            "id": 74047,
+            "name": "Cloudsoft Pouch",
+            "quality": "Blue",
+            "confidence": 36.0
+          },
+          {
             "id": 74004,
             "name": "Wingborn Fossil",
             "quality": "Blue",
@@ -3944,16 +3290,10 @@
             "confidence": 34.4
           },
           {
-            "id": 62503,
-            "name": "Master's Drum",
+            "id": 74028,
+            "name": "Reveler's Mug",
             "quality": "Blue",
-            "confidence": 33.2
-          },
-          {
-            "id": 62515,
-            "name": "Lunaglow Pendant",
-            "quality": "Blue",
-            "confidence": 32.9
+            "confidence": 34.0
           }
         ]
       },
@@ -3979,22 +3319,22 @@
             "confidence": 32.6
           },
           {
+            "id": 74045,
+            "name": "Featherwing Carving",
+            "quality": "Blue",
+            "confidence": 31.2
+          },
+          {
+            "id": 74049,
+            "name": "Wilds Chronicle",
+            "quality": "Blue",
+            "confidence": 28.5
+          },
+          {
             "id": 74007,
             "name": "Rabbit's Foot",
             "quality": "Blue",
             "confidence": 28.3
-          },
-          {
-            "id": 74009,
-            "name": "Spiral Seed",
-            "quality": "Blue",
-            "confidence": 28.2
-          },
-          {
-            "id": 62503,
-            "name": "Master's Drum",
-            "quality": "Blue",
-            "confidence": 27.6
           }
         ]
       },
@@ -4026,24 +3366,21 @@
             "confidence": 40.7
           },
           {
+            "id": 74018,
+            "name": "Lotus Glow",
+            "quality": "Blue",
+            "confidence": 40.1
+          },
+          {
             "id": 74001,
             "name": "Nightwatch Gong",
             "quality": "Blue",
             "confidence": 39.4
-          },
-          {
-            "id": 74008,
-            "name": "Starlight Leaf",
-            "quality": "Blue",
-            "confidence": 38.2
           }
         ]
       }
     ],
-    "empty_slots": [],
     "empty_slot_numbers": [],
-    "empty_count": 0,
-    "empty": 0,
     "slots": [
       {
         "slot": 1,
@@ -4185,185 +3522,7 @@
         "name": "Spiral Sapling",
         "quality": "Blue",
         "stars": 2,
-        "confidence": 49.0,
-        "star_reliable": false
-      },
-      {
-        "slot": 14,
-        "empty": false,
-        "recognized": true,
-        "id": 62516,
-        "name": "Explorer's Lens",
-        "quality": "Blue",
-        "stars": 1,
-        "confidence": 44.1,
-        "star_reliable": false
-      },
-      {
-        "slot": 15,
-        "empty": false,
-        "recognized": true,
-        "id": 62515,
-        "name": "Lunaglow Pendant",
-        "quality": "Blue",
-        "stars": 1,
-        "confidence": 46.3,
-        "star_reliable": false
-      },
-      {
-        "slot": 16,
-        "empty": false,
-        "recognized": true,
-        "id": 62507,
-        "name": "Starlight Quill",
-        "quality": "Blue",
-        "stars": 1,
-        "confidence": 65.0,
-        "star_reliable": false
-      }
-    ],
-    "slot_map": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 61013,
-        "name": "Primal Gem",
-        "quality": "Gold",
-        "stars": 1,
-        "confidence": 55.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 61012,
-        "name": "Lucky Statue",
-        "quality": "Gold",
-        "stars": 2,
-        "confidence": 49.7,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 61007,
-        "name": "Pinnacle Radiance",
-        "quality": "Gold",
-        "stars": 0,
-        "confidence": 56.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": false,
-        "recognized": true,
-        "id": 61501,
-        "name": "Crown of Unbinding",
-        "quality": "Orange",
-        "stars": 1,
-        "confidence": 73.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 62009,
-        "name": "Thunderpulse Drum",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 63.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 62008,
-        "name": "Prismwing",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 71.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 62007,
-        "name": "Dawn's Scroll",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 68.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 62006,
-        "name": "Glowshroom Cap",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 75.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 62004,
-        "name": "Spiritforge Alloy",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 77.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": false,
-        "recognized": true,
-        "id": 73004,
-        "name": "Starstone Plate",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 84.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": false,
-        "recognized": true,
-        "id": 62005,
-        "name": "Mystic Scarab",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 67.7,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": false,
-        "recognized": true,
-        "id": 62003,
-        "name": "Thunderbolt Sigil",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 73.7,
-        "star_reliable": true
-      },
-      {
-        "slot": 13,
-        "empty": false,
-        "recognized": true,
-        "id": 74005,
-        "name": "Spiral Sapling",
-        "quality": "Blue",
-        "stars": 2,
-        "confidence": 49.0,
+        "confidence": 59.9,
         "star_reliable": false
       },
       {
@@ -4429,19 +3588,7 @@
     "warnings": [
       "Star counts for the bottom relic row may be inaccurate."
     ],
-    "warning": [
-      "Star counts for the bottom relic row may be inaccurate."
-    ],
-    "star_warnings": [
-      "Star counts for the bottom relic row may be inaccurate."
-    ],
     "bottom_row_slots": [
-      13,
-      14,
-      15,
-      16
-    ],
-    "unreliable_star_slots": [
       13,
       14,
       15,
@@ -4472,22 +3619,22 @@
             "confidence": 34.6
           },
           {
+            "id": 73017,
+            "name": "Laughter Lens",
+            "quality": "Purple",
+            "confidence": 31.3
+          },
+          {
             "id": 73001,
             "name": "Lightweave Drum",
             "quality": "Purple",
             "confidence": 29.1
           },
           {
-            "id": 62007,
-            "name": "Dawn's Scroll",
+            "id": 73034,
+            "name": "Portioned Ambrosia",
             "quality": "Purple",
-            "confidence": 28.6
-          },
-          {
-            "id": 62010,
-            "name": "Jade Chime",
-            "quality": "Purple",
-            "confidence": 28.3
+            "confidence": 28.7
           }
         ]
       },
@@ -4507,28 +3654,28 @@
             "confidence": 64.1
           },
           {
+            "id": 73025,
+            "name": "Box Dweller",
+            "quality": "Purple",
+            "confidence": 37.0
+          },
+          {
+            "id": 73017,
+            "name": "Laughter Lens",
+            "quality": "Purple",
+            "confidence": 36.1
+          },
+          {
             "id": 73015,
             "name": "Solemn Bell",
             "quality": "Purple",
             "confidence": 32.3
           },
           {
-            "id": 62010,
-            "name": "Jade Chime",
-            "quality": "Purple",
-            "confidence": 32.1
-          },
-          {
             "id": 73014,
             "name": "Lumiblade",
             "quality": "Purple",
             "confidence": 31.7
-          },
-          {
-            "id": 62005,
-            "name": "Mystic Scarab",
-            "quality": "Purple",
-            "confidence": 29.9
           }
         ]
       },
@@ -4548,28 +3695,28 @@
             "confidence": 70.2
           },
           {
-            "id": 73008,
-            "name": "Radiant Rhythm",
+            "id": 73041,
+            "name": "Warding Gloves",
             "quality": "Purple",
-            "confidence": 34.2
+            "confidence": 37.8
           },
           {
-            "id": 62007,
-            "name": "Dawn's Scroll",
+            "id": 73020,
+            "name": "Triumphant Sword",
+            "quality": "Purple",
+            "confidence": 37.6
+          },
+          {
+            "id": 73034,
+            "name": "Portioned Ambrosia",
+            "quality": "Purple",
+            "confidence": 37.3
+          },
+          {
+            "id": 73035,
+            "name": "Gilded Horn",
             "quality": "Purple",
             "confidence": 32.8
-          },
-          {
-            "id": 62004,
-            "name": "Spiritforge Alloy",
-            "quality": "Purple",
-            "confidence": 31.8
-          },
-          {
-            "id": 62009,
-            "name": "Thunderpulse Drum",
-            "quality": "Purple",
-            "confidence": 28.0
           }
         ]
       },
@@ -4589,28 +3736,28 @@
             "confidence": 65.2
           },
           {
+            "id": 73025,
+            "name": "Box Dweller",
+            "quality": "Purple",
+            "confidence": 39.6
+          },
+          {
+            "id": 73022,
+            "name": "Bullseye Shot",
+            "quality": "Purple",
+            "confidence": 37.6
+          },
+          {
             "id": 62005,
             "name": "Mystic Scarab",
             "quality": "Purple",
             "confidence": 34.2
           },
           {
-            "id": 62006,
-            "name": "Glowshroom Cap",
+            "id": 73016,
+            "name": "Romantic Touch",
             "quality": "Purple",
             "confidence": 33.9
-          },
-          {
-            "id": 73015,
-            "name": "Solemn Bell",
-            "quality": "Purple",
-            "confidence": 32.9
-          },
-          {
-            "id": 62009,
-            "name": "Thunderpulse Drum",
-            "quality": "Purple",
-            "confidence": 30.8
           }
         ]
       },
@@ -4642,16 +3789,16 @@
             "confidence": 34.0
           },
           {
-            "id": 73006,
-            "name": "Gleaming Mask",
-            "quality": "Purple",
-            "confidence": 32.6
-          },
-          {
             "id": 73015,
             "name": "Solemn Bell",
             "quality": "Purple",
             "confidence": 31.1
+          },
+          {
+            "id": 73017,
+            "name": "Laughter Lens",
+            "quality": "Purple",
+            "confidence": 30.8
           }
         ]
       },
@@ -4718,12 +3865,6 @@
             "confidence": 35.9
           },
           {
-            "id": 62002,
-            "name": "Daruma's Balance",
-            "quality": "Purple",
-            "confidence": 34.4
-          },
-          {
             "id": 73001,
             "name": "Lightweave Drum",
             "quality": "Purple",
@@ -4734,6 +3875,12 @@
             "name": "Solemn Bell",
             "quality": "Purple",
             "confidence": 32.2
+          },
+          {
+            "id": 73025,
+            "name": "Box Dweller",
+            "quality": "Purple",
+            "confidence": 31.0
           }
         ]
       },
@@ -4759,6 +3906,12 @@
             "confidence": 31.4
           },
           {
+            "id": 73041,
+            "name": "Warding Gloves",
+            "quality": "Purple",
+            "confidence": 29.1
+          },
+          {
             "id": 73015,
             "name": "Solemn Bell",
             "quality": "Purple",
@@ -4769,12 +3922,6 @@
             "name": "Starstone Plate",
             "quality": "Purple",
             "confidence": 28.2
-          },
-          {
-            "id": 62003,
-            "name": "Thunderbolt Sigil",
-            "quality": "Purple",
-            "confidence": 28.1
           }
         ]
       },
@@ -4806,16 +3953,16 @@
             "confidence": 31.3
           },
           {
-            "id": 62001,
-            "name": "Hawkeye Spyglass",
+            "id": 73041,
+            "name": "Warding Gloves",
             "quality": "Purple",
-            "confidence": 28.8
+            "confidence": 30.3
           },
           {
-            "id": 62013,
-            "name": "Gold Seeker",
+            "id": 73018,
+            "name": "Fragmented Time",
             "quality": "Purple",
-            "confidence": 28.3
+            "confidence": 29.8
           }
         ]
       },
@@ -4841,10 +3988,10 @@
             "confidence": 40.6
           },
           {
-            "id": 62012,
-            "name": "Jade in Gold",
+            "id": 73025,
+            "name": "Box Dweller",
             "quality": "Purple",
-            "confidence": 38.4
+            "confidence": 36.5
           },
           {
             "id": 62010,
@@ -4853,10 +4000,10 @@
             "confidence": 34.3
           },
           {
-            "id": 73015,
-            "name": "Solemn Bell",
+            "id": 73022,
+            "name": "Bullseye Shot",
             "quality": "Purple",
-            "confidence": 33.0
+            "confidence": 33.2
           }
         ]
       },
@@ -4876,28 +4023,28 @@
             "confidence": 65.1
           },
           {
+            "id": 73029,
+            "name": "Bottled Hymn",
+            "quality": "Purple",
+            "confidence": 37.3
+          },
+          {
             "id": 73015,
             "name": "Solemn Bell",
             "quality": "Purple",
             "confidence": 34.8
           },
           {
+            "id": 73039,
+            "name": "Flourishing Bloom",
+            "quality": "Purple",
+            "confidence": 34.0
+          },
+          {
             "id": 62005,
             "name": "Mystic Scarab",
             "quality": "Purple",
             "confidence": 32.8
-          },
-          {
-            "id": 62003,
-            "name": "Thunderbolt Sigil",
-            "quality": "Purple",
-            "confidence": 31.8
-          },
-          {
-            "id": 73004,
-            "name": "Starstone Plate",
-            "quality": "Purple",
-            "confidence": 30.4
           }
         ]
       },
@@ -4923,165 +4070,28 @@
             "confidence": 37.8
           },
           {
-            "id": 62015,
-            "name": "Thunderbolt Maul",
+            "id": 73041,
+            "name": "Warding Gloves",
             "quality": "Purple",
-            "confidence": 33.8
-          },
-          {
-            "id": 73012,
-            "name": "Wheat Halo",
-            "quality": "Purple",
-            "confidence": 32.5
+            "confidence": 30.7
           },
           {
             "id": 73015,
             "name": "Solemn Bell",
             "quality": "Purple",
             "confidence": 29.4
+          },
+          {
+            "id": 73001,
+            "name": "Lightweave Drum",
+            "quality": "Purple",
+            "confidence": 29.3
           }
         ]
       }
     ],
-    "empty_slots": [],
     "empty_slot_numbers": [],
-    "empty_count": 0,
-    "empty": 0,
     "slots": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 73007,
-        "name": "Celestial Pointer",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 58.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 73005,
-        "name": "Lion Key",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 64.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 62014,
-        "name": "Warm Lantern",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 70.2,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": false,
-        "recognized": true,
-        "id": 62011,
-        "name": "Rooster of Dawn",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 65.2,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 62002,
-        "name": "Daruma's Balance",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 77.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 62001,
-        "name": "Hawkeye Spyglass",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 73.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 73006,
-        "name": "Gleaming Mask",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 74.7,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 73003,
-        "name": "Baguenaudier",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 44.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 73002,
-        "name": "Lucky Tiger Doll",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 81.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": false,
-        "recognized": true,
-        "id": 73001,
-        "name": "Lightweave Drum",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 59.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": false,
-        "recognized": true,
-        "id": 73000,
-        "name": "Copper Coin String",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 65.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": false,
-        "recognized": true,
-        "id": 62016,
-        "name": "Luminbomb",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 66.0,
-        "star_reliable": true
-      }
-    ],
-    "slot_map": [
       {
         "slot": 1,
         "empty": false,
@@ -5236,10 +4246,7 @@
       ]
     ],
     "warnings": [],
-    "warning": [],
-    "star_warnings": [],
-    "bottom_row_slots": [],
-    "unreliable_star_slots": []
+    "bottom_row_slots": []
   },
   "regress_dark_eyepatch.png": {
     "relics": [
@@ -5265,6 +4272,12 @@
             "confidence": 32.0
           },
           {
+            "id": 72250,
+            "name": "Starfall Rug",
+            "quality": "Orange",
+            "confidence": 31.4
+          },
+          {
             "id": 72207,
             "name": "Smoky Pot",
             "quality": "Orange",
@@ -5275,12 +4288,6 @@
             "name": "Umbral Cuffguards",
             "quality": "Orange",
             "confidence": 31.1
-          },
-          {
-            "id": 61603,
-            "name": "Night's Vanity Mirror",
-            "quality": "Orange",
-            "confidence": 30.3
           }
         ]
       },
@@ -5300,10 +4307,16 @@
             "confidence": 65.3
           },
           {
-            "id": 72213,
-            "name": "Night Echo",
+            "id": 72251,
+            "name": "Shadowprism Telescope",
             "quality": "Orange",
-            "confidence": 37.3
+            "confidence": 39.0
+          },
+          {
+            "id": 72250,
+            "name": "Starfall Rug",
+            "quality": "Orange",
+            "confidence": 35.9
           },
           {
             "id": 72208,
@@ -5316,12 +4329,6 @@
             "name": "Amethyst Baton",
             "quality": "Orange",
             "confidence": 32.9
-          },
-          {
-            "id": 72203,
-            "name": "Stealthy Dart",
-            "quality": "Orange",
-            "confidence": 27.1
           }
         ]
       },
@@ -5341,6 +4348,12 @@
             "confidence": 66.2
           },
           {
+            "id": 72225,
+            "name": "Kinetic Wheel",
+            "quality": "Orange",
+            "confidence": 32.9
+          },
+          {
             "id": 72207,
             "name": "Smoky Pot",
             "quality": "Orange",
@@ -5353,16 +4366,10 @@
             "confidence": 31.1
           },
           {
-            "id": 72208,
-            "name": "Umbral Cuffguards",
+            "id": 72250,
+            "name": "Starfall Rug",
             "quality": "Orange",
-            "confidence": 29.3
-          },
-          {
-            "id": 61609,
-            "name": "Demon Scroll",
-            "quality": "Orange",
-            "confidence": 27.6
+            "confidence": 30.4
           }
         ]
       },
@@ -5388,22 +4395,22 @@
             "confidence": 48.4
           },
           {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
+            "id": 73224,
+            "name": "Marlin Mixer",
             "quality": "Purple",
-            "confidence": 34.7
+            "confidence": 43.6
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 34.2
+            "confidence": 40.2
           },
           {
-            "id": 62106,
-            "name": "Soulwail Stone",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 30.8
+            "confidence": 37.2
           }
         ]
       },
@@ -5423,28 +4430,28 @@
             "confidence": 74.7
           },
           {
+            "id": 73245,
+            "name": "Shadowshark Fossil",
+            "quality": "Purple",
+            "confidence": 37.5
+          },
+          {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
             "confidence": 37.2
           },
           {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 34.2
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 32.7
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 32.4
-          },
-          {
-            "id": 62102,
-            "name": "Cogwork Blocks",
-            "quality": "Purple",
-            "confidence": 30.6
           }
         ]
       },
@@ -5476,16 +4483,16 @@
             "confidence": 39.9
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 33.6
+            "confidence": 36.5
           },
           {
-            "id": 73202,
-            "name": "Darkwolf Fang",
+            "id": 73244,
+            "name": "Voidheart Crystal",
             "quality": "Purple",
-            "confidence": 30.2
+            "confidence": 36.2
           }
         ]
       },
@@ -5505,69 +4512,69 @@
             "confidence": 50.4
           },
           {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 40.1
+          },
+          {
             "id": 62102,
             "name": "Cogwork Blocks",
             "quality": "Purple",
             "confidence": 39.5
           },
           {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
+            "id": 73226,
+            "name": "Ebon Raven",
             "quality": "Purple",
-            "confidence": 33.6
+            "confidence": 38.9
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 31.3
-          },
-          {
-            "id": 62103,
-            "name": "Arcane Doll",
-            "quality": "Purple",
-            "confidence": 31.3
+            "confidence": 38.3
           }
         ]
       },
       {
-        "id": 62115,
+        "id": 73240,
         "stars": 2,
-        "name": "Spiderweb Eyepatch",
+        "name": "Nightowl Talon",
         "quality": "Purple",
         "detected_quality": "Purple",
-        "confidence": 46.5,
+        "confidence": 41.9,
         "slot": 9,
         "alternatives": [
           {
-            "id": 62115,
-            "name": "Spiderweb Eyepatch",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 46.5
+            "confidence": 41.9
+          },
+          {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 40.2
+          },
+          {
+            "id": 73226,
+            "name": "Ebon Raven",
+            "quality": "Purple",
+            "confidence": 38.7
+          },
+          {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 37.8
           },
           {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
             "confidence": 35.7
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 35.3
-          },
-          {
-            "id": 73215,
-            "name": "Lunacide Potion",
-            "quality": "Purple",
-            "confidence": 34.8
-          },
-          {
-            "id": 73205,
-            "name": "Caged Lantern",
-            "quality": "Purple",
-            "confidence": 33.7
           }
         ]
       },
@@ -5587,28 +4594,28 @@
             "confidence": 48.6
           },
           {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 42.7
+          },
+          {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 42.6
+          },
+          {
+            "id": 73226,
+            "name": "Ebon Raven",
+            "quality": "Purple",
+            "confidence": 39.3
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 37.6
-          },
-          {
-            "id": 62103,
-            "name": "Arcane Doll",
-            "quality": "Purple",
-            "confidence": 35.5
-          },
-          {
-            "id": 73205,
-            "name": "Caged Lantern",
-            "quality": "Purple",
-            "confidence": 31.3
-          },
-          {
-            "id": 62112,
-            "name": "Shaman's Vessel",
-            "quality": "Purple",
-            "confidence": 31.2
           }
         ]
       },
@@ -5628,28 +4635,28 @@
             "confidence": 69.8
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 36.8
+            "confidence": 36.4
+          },
+          {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 34.9
+          },
+          {
+            "id": 73232,
+            "name": "Gloom Spike",
+            "quality": "Purple",
+            "confidence": 34.3
           },
           {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 32.8
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 32.1
-          },
-          {
-            "id": 73210,
-            "name": "Gloaming Umbrella",
-            "quality": "Purple",
-            "confidence": 30.6
           }
         ]
       },
@@ -5669,40 +4676,35 @@
             "confidence": 73.6
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 37.7
+            "confidence": 43.4
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 33.0
+            "confidence": 41.5
           },
           {
-            "id": 62106,
-            "name": "Soulwail Stone",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 30.6
+            "confidence": 39.1
           },
           {
-            "id": 73209,
-            "name": "Owl Statue",
+            "id": 73226,
+            "name": "Ebon Raven",
             "quality": "Purple",
-            "confidence": 30.3
+            "confidence": 38.0
           }
         ]
       }
     ],
-    "empty_slots": [
-      4
-    ],
     "empty_slot_numbers": [
       4
     ],
-    "empty_count": 1,
-    "empty": 1,
     "slots": [
       {
         "slot": 1,
@@ -5795,144 +4797,11 @@
         "slot": 9,
         "empty": false,
         "recognized": true,
-        "id": 62115,
-        "name": "Spiderweb Eyepatch",
+        "id": 73240,
+        "name": "Nightowl Talon",
         "quality": "Purple",
         "stars": 2,
-        "confidence": 46.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": false,
-        "recognized": true,
-        "id": 62104,
-        "name": "Spellblade Fetters",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 48.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": false,
-        "recognized": true,
-        "id": 62102,
-        "name": "Cogwork Blocks",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 69.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": false,
-        "recognized": true,
-        "id": 73207,
-        "name": "Alchemist's Belt",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 73.6,
-        "star_reliable": true
-      }
-    ],
-    "slot_map": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 61611,
-        "name": "Abyssal Obsidian",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 83.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 61608,
-        "name": "Eclipse Mirror",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 65.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 61606,
-        "name": "Phantom Hourglass",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 66.2,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 62103,
-        "name": "Arcane Doll",
-        "quality": "Purple",
-        "stars": 3,
-        "confidence": 53.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 73206,
-        "name": "Gloom Charm",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 74.7,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 73201,
-        "name": "Backscratcher",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 47.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 73200,
-        "name": "Beast-Faced Knocker",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 50.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 62115,
-        "name": "Spiderweb Eyepatch",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 46.5,
+        "confidence": 41.9,
         "star_reliable": true
       },
       {
@@ -5990,10 +4859,7 @@
       ]
     ],
     "warnings": [],
-    "warning": [],
-    "star_warnings": [],
-    "bottom_row_slots": [],
-    "unreliable_star_slots": []
+    "bottom_row_slots": []
   },
   "regress_dark_shackles.png": {
     "relics": [
@@ -6019,10 +4885,10 @@
             "confidence": 41.2
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 39.4
+            "confidence": 38.0
           },
           {
             "id": 62102,
@@ -6054,28 +4920,28 @@
             "confidence": 64.7
           },
           {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 49.1
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 43.6
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73226,
+            "name": "Ebon Raven",
             "quality": "Purple",
-            "confidence": 36.9
+            "confidence": 39.5
           },
           {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 33.1
-          },
-          {
-            "id": 62108,
-            "name": "Moonlit Hat",
-            "quality": "Purple",
-            "confidence": 32.8
+            "confidence": 39.3
           }
         ]
       },
@@ -6101,22 +4967,22 @@
             "confidence": 38.4
           },
           {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 38.3
+          },
+          {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 38.2
+          },
+          {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
             "confidence": 37.6
-          },
-          {
-            "id": 73205,
-            "name": "Caged Lantern",
-            "quality": "Purple",
-            "confidence": 29.0
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 28.9
           }
         ]
       },
@@ -6136,16 +5002,16 @@
             "confidence": 76.3
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 40.1
+            "confidence": 39.3
           },
           {
-            "id": 73208,
-            "name": "Shadow Pauldrons",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 38.1
+            "confidence": 39.3
           },
           {
             "id": 73205,
@@ -6154,10 +5020,10 @@
             "confidence": 36.3
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73223,
+            "name": "Monster Energy",
             "quality": "Purple",
-            "confidence": 34.3
+            "confidence": 35.1
           }
         ]
       },
@@ -6183,22 +5049,22 @@
             "confidence": 36.1
           },
           {
-            "id": 73207,
-            "name": "Alchemist's Belt",
+            "id": 73219,
+            "name": "Shattered Clock",
             "quality": "Purple",
-            "confidence": 34.7
+            "confidence": 35.2
+          },
+          {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 34.1
           },
           {
             "id": 73203,
             "name": "Shadowrap",
             "quality": "Purple",
             "confidence": 33.8
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 32.7
           }
         ]
       },
@@ -6218,28 +5084,28 @@
             "confidence": 56.8
           },
           {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 41.9
+          },
+          {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 41.7
+          },
+          {
+            "id": 73232,
+            "name": "Gloom Spike",
+            "quality": "Purple",
+            "confidence": 39.4
+          },
+          {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
             "confidence": 38.0
-          },
-          {
-            "id": 62102,
-            "name": "Cogwork Blocks",
-            "quality": "Purple",
-            "confidence": 33.4
-          },
-          {
-            "id": 73203,
-            "name": "Shadowrap",
-            "quality": "Purple",
-            "confidence": 33.2
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 33.1
           }
         ]
       },
@@ -6259,28 +5125,28 @@
             "confidence": 81.0
           },
           {
+            "id": 73245,
+            "name": "Shadowshark Fossil",
+            "quality": "Purple",
+            "confidence": 42.8
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 40.8
           },
           {
-            "id": 62102,
-            "name": "Cogwork Blocks",
+            "id": 73223,
+            "name": "Monster Energy",
             "quality": "Purple",
-            "confidence": 33.9
+            "confidence": 39.0
           },
           {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 33.4
-          },
-          {
-            "id": 73205,
-            "name": "Caged Lantern",
-            "quality": "Purple",
-            "confidence": 31.8
+            "confidence": 36.9
           }
         ]
       },
@@ -6300,6 +5166,18 @@
             "confidence": 73.8
           },
           {
+            "id": 73224,
+            "name": "Marlin Mixer",
+            "quality": "Purple",
+            "confidence": 41.9
+          },
+          {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 41.7
+          },
+          {
             "id": 62102,
             "name": "Cogwork Blocks",
             "quality": "Purple",
@@ -6310,18 +5188,6 @@
             "name": "Scorpion Tail Brooch",
             "quality": "Purple",
             "confidence": 37.4
-          },
-          {
-            "id": 62103,
-            "name": "Arcane Doll",
-            "quality": "Purple",
-            "confidence": 36.6
-          },
-          {
-            "id": 62107,
-            "name": "Oni Mask",
-            "quality": "Purple",
-            "confidence": 36.5
           }
         ]
       },
@@ -6341,28 +5207,28 @@
             "confidence": 61.3
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73224,
+            "name": "Marlin Mixer",
             "quality": "Purple",
-            "confidence": 38.9
+            "confidence": 44.1
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 35.5
+            "confidence": 43.8
           },
           {
-            "id": 62106,
-            "name": "Soulwail Stone",
+            "id": 73226,
+            "name": "Ebon Raven",
             "quality": "Purple",
-            "confidence": 35.4
+            "confidence": 43.5
           },
           {
-            "id": 62102,
-            "name": "Cogwork Blocks",
+            "id": 73245,
+            "name": "Shadowshark Fossil",
             "quality": "Purple",
-            "confidence": 35.2
+            "confidence": 43.4
           }
         ]
       },
@@ -6394,16 +5260,16 @@
             "confidence": 37.4
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 35.1
+            "confidence": 36.7
           },
           {
-            "id": 62108,
-            "name": "Moonlit Hat",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 33.3
+            "confidence": 36.7
           }
         ]
       },
@@ -6423,28 +5289,28 @@
             "confidence": 57.5
           },
           {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 41.8
+          },
+          {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
             "confidence": 39.2
           },
           {
-            "id": 73203,
-            "name": "Shadowrap",
+            "id": 73226,
+            "name": "Ebon Raven",
             "quality": "Purple",
-            "confidence": 32.3
+            "confidence": 34.6
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73224,
+            "name": "Marlin Mixer",
             "quality": "Purple",
-            "confidence": 32.1
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 31.0
+            "confidence": 34.5
           }
         ]
       },
@@ -6470,165 +5336,28 @@
             "confidence": 42.9
           },
           {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 40.4
+          },
+          {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
             "confidence": 38.5
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73224,
+            "name": "Marlin Mixer",
             "quality": "Purple",
-            "confidence": 33.2
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 31.3
+            "confidence": 34.7
           }
         ]
       }
     ],
-    "empty_slots": [],
     "empty_slot_numbers": [],
-    "empty_count": 0,
-    "empty": 0,
     "slots": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 62116,
-        "name": "Crown of Tendrils",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 66.2,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 62112,
-        "name": "Shaman's Vessel",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 64.7,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 62111,
-        "name": "Coiled Serpent",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 58.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": false,
-        "recognized": true,
-        "id": 62109,
-        "name": "White Lotus Ocarina",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 76.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 62108,
-        "name": "Moonlit Hat",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 70.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 62107,
-        "name": "Oni Mask",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 56.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 62106,
-        "name": "Soulwail Stone",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 81.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 62105,
-        "name": "Tome of Oddities",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 73.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 62114,
-        "name": "Scorpion Tail Brooch",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 61.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": false,
-        "recognized": true,
-        "id": 62113,
-        "name": "Crystal of Phantasma",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 66.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": false,
-        "recognized": true,
-        "id": 62110,
-        "name": "Spirit Ward Mask",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 57.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": false,
-        "recognized": true,
-        "id": 62101,
-        "name": "Exile's Shackles",
-        "quality": "Purple",
-        "stars": 0,
-        "confidence": 62.5,
-        "star_reliable": true
-      }
-    ],
-    "slot_map": [
       {
         "slot": 1,
         "empty": false,
@@ -6783,51 +5512,48 @@
       ]
     ],
     "warnings": [],
-    "warning": [],
-    "star_warnings": [],
-    "bottom_row_slots": [],
-    "unreliable_star_slots": []
+    "bottom_row_slots": []
   },
   "regress_dark_eyepatch_first_slot.png": {
     "relics": [
       {
-        "id": 62115,
+        "id": 73242,
         "stars": 2,
-        "name": "Spiderweb Eyepatch",
+        "name": "Scorpion Stinger",
         "quality": "Purple",
         "detected_quality": "Purple",
-        "confidence": 44.7,
+        "confidence": 42.5,
         "slot": 1,
         "alternatives": [
           {
-            "id": 62115,
-            "name": "Spiderweb Eyepatch",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 44.7
+            "confidence": 42.5
+          },
+          {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 42.1
+          },
+          {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 41.5
+          },
+          {
+            "id": 73226,
+            "name": "Ebon Raven",
+            "quality": "Purple",
+            "confidence": 38.8
           },
           {
             "id": 62102,
             "name": "Cogwork Blocks",
             "quality": "Purple",
             "confidence": 38.5
-          },
-          {
-            "id": 73207,
-            "name": "Alchemist's Belt",
-            "quality": "Purple",
-            "confidence": 38.2
-          },
-          {
-            "id": 73215,
-            "name": "Lunacide Potion",
-            "quality": "Purple",
-            "confidence": 35.9
-          },
-          {
-            "id": 73205,
-            "name": "Caged Lantern",
-            "quality": "Purple",
-            "confidence": 35.4
           }
         ]
       },
@@ -6837,38 +5563,38 @@
         "name": "Spellblade Fetters",
         "quality": "Purple",
         "detected_quality": "Purple",
-        "confidence": 50.1,
+        "confidence": 53.9,
         "slot": 2,
         "alternatives": [
           {
             "id": 62104,
             "name": "Spellblade Fetters",
             "quality": "Purple",
-            "confidence": 50.1
+            "confidence": 53.9
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 38.1
+            "confidence": 42.8
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 35.3
+            "confidence": 42.5
           },
           {
-            "id": 73205,
-            "name": "Caged Lantern",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 31.8
+            "confidence": 42.4
           },
           {
-            "id": 73207,
-            "name": "Alchemist's Belt",
+            "id": 73245,
+            "name": "Shadowshark Fossil",
             "quality": "Purple",
-            "confidence": 30.5
+            "confidence": 40.0
           }
         ]
       },
@@ -6888,28 +5614,28 @@
             "confidence": 72.3
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73245,
+            "name": "Shadowshark Fossil",
             "quality": "Purple",
-            "confidence": 35.3
+            "confidence": 37.1
+          },
+          {
+            "id": 73232,
+            "name": "Gloom Spike",
+            "quality": "Purple",
+            "confidence": 34.4
+          },
+          {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 34.2
           },
           {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 33.7
-          },
-          {
-            "id": 73210,
-            "name": "Gloaming Umbrella",
-            "quality": "Purple",
-            "confidence": 31.5
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 31.4
           }
         ]
       },
@@ -6929,28 +5655,28 @@
             "confidence": 70.4
           },
           {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 43.5
+          },
+          {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 41.0
+          },
+          {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 39.0
+          },
+          {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
             "confidence": 36.9
-          },
-          {
-            "id": 73215,
-            "name": "Lunacide Potion",
-            "quality": "Purple",
-            "confidence": 33.5
-          },
-          {
-            "id": 62102,
-            "name": "Cogwork Blocks",
-            "quality": "Purple",
-            "confidence": 31.6
-          },
-          {
-            "id": 62106,
-            "name": "Soulwail Stone",
-            "quality": "Purple",
-            "confidence": 30.5
           }
         ]
       },
@@ -6982,16 +5708,16 @@
             "confidence": 40.9
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73224,
+            "name": "Marlin Mixer",
             "quality": "Purple",
-            "confidence": 33.9
+            "confidence": 34.5
           },
           {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 33.9
+            "confidence": 34.1
           }
         ]
       },
@@ -7011,28 +5737,28 @@
             "confidence": 68.1
           },
           {
-            "id": 62112,
-            "name": "Shaman's Vessel",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 36.8
+            "confidence": 43.4
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73226,
+            "name": "Ebon Raven",
             "quality": "Purple",
-            "confidence": 34.7
+            "confidence": 40.9
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73223,
+            "name": "Monster Energy",
             "quality": "Purple",
-            "confidence": 34.6
+            "confidence": 37.3
           },
           {
-            "id": 73205,
-            "name": "Caged Lantern",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 33.1
+            "confidence": 37.3
           }
         ]
       },
@@ -7052,28 +5778,28 @@
             "confidence": 73.7
           },
           {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 43.8
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 40.2
           },
           {
-            "id": 73209,
-            "name": "Owl Statue",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 35.6
+            "confidence": 39.2
           },
           {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
+            "id": 73224,
+            "name": "Marlin Mixer",
             "quality": "Purple",
-            "confidence": 34.2
-          },
-          {
-            "id": 73205,
-            "name": "Caged Lantern",
-            "quality": "Purple",
-            "confidence": 30.7
+            "confidence": 38.6
           }
         ]
       },
@@ -7093,6 +5819,12 @@
             "confidence": 46.3
           },
           {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 42.3
+          },
+          {
             "id": 62102,
             "name": "Cogwork Blocks",
             "quality": "Purple",
@@ -7105,16 +5837,10 @@
             "confidence": 37.0
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73224,
+            "name": "Marlin Mixer",
             "quality": "Purple",
-            "confidence": 34.5
-          },
-          {
-            "id": 73209,
-            "name": "Owl Statue",
-            "quality": "Purple",
-            "confidence": 29.0
+            "confidence": 35.4
           }
         ]
       },
@@ -7140,22 +5866,22 @@
             "confidence": 40.7
           },
           {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 37.0
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 33.8
           },
           {
-            "id": 73207,
-            "name": "Alchemist's Belt",
+            "id": 73238,
+            "name": "Umbral Gaze",
             "quality": "Purple",
-            "confidence": 33.8
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 30.3
+            "confidence": 32.2
           }
         ]
       },
@@ -7175,28 +5901,28 @@
             "confidence": 64.6
           },
           {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 47.8
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 42.2
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 37.2
+            "confidence": 40.2
           },
           {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
+            "id": 73226,
+            "name": "Ebon Raven",
             "quality": "Purple",
-            "confidence": 31.9
-          },
-          {
-            "id": 62108,
-            "name": "Moonlit Hat",
-            "quality": "Purple",
-            "confidence": 31.8
+            "confidence": 39.6
           }
         ]
       },
@@ -7216,6 +5942,12 @@
             "confidence": 59.9
           },
           {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 39.0
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
@@ -7228,16 +5960,10 @@
             "confidence": 37.8
           },
           {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 28.9
-          },
-          {
-            "id": 73205,
-            "name": "Caged Lantern",
-            "quality": "Purple",
-            "confidence": 28.4
+            "confidence": 37.7
           }
         ]
       },
@@ -7263,40 +5989,37 @@
             "confidence": 39.7
           },
           {
-            "id": 73208,
-            "name": "Shadow Pauldrons",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 38.3
+            "confidence": 38.9
           },
           {
-            "id": 73203,
-            "name": "Shadowrap",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 32.8
+            "confidence": 38.8
           },
           {
-            "id": 62108,
-            "name": "Moonlit Hat",
+            "id": 73223,
+            "name": "Monster Energy",
             "quality": "Purple",
-            "confidence": 31.8
+            "confidence": 35.2
           }
         ]
       }
     ],
-    "empty_slots": [],
     "empty_slot_numbers": [],
-    "empty_count": 0,
-    "empty": 0,
     "slots": [
       {
         "slot": 1,
         "empty": false,
         "recognized": true,
-        "id": 62115,
-        "name": "Spiderweb Eyepatch",
+        "id": 73242,
+        "name": "Scorpion Stinger",
         "quality": "Purple",
         "stars": 2,
-        "confidence": 44.7,
+        "confidence": 42.5,
         "star_reliable": true
       },
       {
@@ -7307,141 +6030,7 @@
         "name": "Spellblade Fetters",
         "quality": "Purple",
         "stars": 2,
-        "confidence": 50.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 62102,
-        "name": "Cogwork Blocks",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 72.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": false,
-        "recognized": true,
-        "id": 73207,
-        "name": "Alchemist's Belt",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 70.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 73205,
-        "name": "Caged Lantern",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 57.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 73204,
-        "name": "Nocturnal Horn",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 68.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 73203,
-        "name": "Shadowrap",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 73.7,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 73202,
-        "name": "Darkwolf Fang",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 46.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 62116,
-        "name": "Crown of Tendrils",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 63.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": false,
-        "recognized": true,
-        "id": 62112,
-        "name": "Shaman's Vessel",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 64.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": false,
-        "recognized": true,
-        "id": 62111,
-        "name": "Coiled Serpent",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 59.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": false,
-        "recognized": true,
-        "id": 62109,
-        "name": "White Lotus Ocarina",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 70.9,
-        "star_reliable": true
-      }
-    ],
-    "slot_map": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 62115,
-        "name": "Spiderweb Eyepatch",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 44.7,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 62104,
-        "name": "Spellblade Fetters",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 50.1,
+        "confidence": 53.9,
         "star_reliable": true
       },
       {
@@ -7576,92 +6165,89 @@
       ]
     ],
     "warnings": [],
-    "warning": [],
-    "star_warnings": [],
-    "bottom_row_slots": [],
-    "unreliable_star_slots": []
+    "bottom_row_slots": []
   },
   "regress_dark_merged_cards.png": {
     "relics": [
       {
-        "id": 62115,
+        "id": 73242,
         "stars": 2,
-        "name": "Spiderweb Eyepatch",
+        "name": "Scorpion Stinger",
         "quality": "Purple",
         "detected_quality": "Purple",
-        "confidence": 47.2,
+        "confidence": 40.9,
         "slot": 1,
         "alternatives": [
           {
-            "id": 62115,
-            "name": "Spiderweb Eyepatch",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 47.2
+            "confidence": 41.2
+          },
+          {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 40.9
+          },
+          {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 40.0
+          },
+          {
+            "id": 73226,
+            "name": "Ebon Raven",
+            "quality": "Purple",
+            "confidence": 39.4
           },
           {
             "id": 62102,
             "name": "Cogwork Blocks",
             "quality": "Purple",
             "confidence": 38.4
-          },
-          {
-            "id": 73203,
-            "name": "Shadowrap",
-            "quality": "Purple",
-            "confidence": 38.2
-          },
-          {
-            "id": 73207,
-            "name": "Alchemist's Belt",
-            "quality": "Purple",
-            "confidence": 37.1
-          },
-          {
-            "id": 62103,
-            "name": "Arcane Doll",
-            "quality": "Purple",
-            "confidence": 36.8
           }
         ]
       },
       {
-        "id": 62104,
+        "id": 73240,
         "stars": 2,
-        "name": "Spellblade Fetters",
+        "name": "Nightowl Talon",
         "quality": "Purple",
         "detected_quality": "Purple",
-        "confidence": 49.4,
+        "confidence": 43.6,
         "slot": 2,
         "alternatives": [
           {
-            "id": 62104,
-            "name": "Spellblade Fetters",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 49.4
+            "confidence": 43.6
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 38.1
+            "confidence": 42.6
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 35.2
+            "confidence": 42.6
           },
           {
-            "id": 73207,
-            "name": "Alchemist's Belt",
+            "id": 73245,
+            "name": "Shadowshark Fossil",
             "quality": "Purple",
-            "confidence": 31.4
+            "confidence": 41.1
           },
           {
-            "id": 73205,
-            "name": "Caged Lantern",
+            "id": 73226,
+            "name": "Ebon Raven",
             "quality": "Purple",
-            "confidence": 31.1
+            "confidence": 38.9
           }
         ]
       },
@@ -7681,28 +6267,28 @@
             "confidence": 73.8
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 36.2
+            "confidence": 40.8
           },
           {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
+            "id": 73245,
+            "name": "Shadowshark Fossil",
             "quality": "Purple",
-            "confidence": 33.7
+            "confidence": 40.0
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73248,
+            "name": "Crystal Bouquet",
             "quality": "Purple",
-            "confidence": 33.2
+            "confidence": 36.0
           },
           {
-            "id": 73203,
-            "name": "Shadowrap",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 30.7
+            "confidence": 35.4
           }
         ]
       },
@@ -7722,28 +6308,28 @@
             "confidence": 72.2
           },
           {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 44.3
+          },
+          {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 39.4
+          },
+          {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 39.3
+          },
+          {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
             "confidence": 37.2
-          },
-          {
-            "id": 73215,
-            "name": "Lunacide Potion",
-            "quality": "Purple",
-            "confidence": 33.5
-          },
-          {
-            "id": 62106,
-            "name": "Soulwail Stone",
-            "quality": "Purple",
-            "confidence": 33.4
-          },
-          {
-            "id": 62102,
-            "name": "Cogwork Blocks",
-            "quality": "Purple",
-            "confidence": 31.0
           }
         ]
       },
@@ -7763,28 +6349,28 @@
             "confidence": 46.5
           },
           {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 40.3
+          },
+          {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
             "confidence": 39.3
           },
           {
-            "id": 62102,
-            "name": "Cogwork Blocks",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 35.4
+            "confidence": 37.8
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 35.3
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 35.2
+            "confidence": 35.6
           }
         ]
       },
@@ -7804,28 +6390,28 @@
             "confidence": 66.3
           },
           {
-            "id": 62112,
-            "name": "Shaman's Vessel",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 37.9
+            "confidence": 42.4
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73226,
+            "name": "Ebon Raven",
             "quality": "Purple",
-            "confidence": 34.4
+            "confidence": 41.0
           },
           {
-            "id": 73215,
-            "name": "Lunacide Potion",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 34.1
+            "confidence": 37.4
           },
           {
-            "id": 73205,
-            "name": "Caged Lantern",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 33.3
+            "confidence": 37.4
           }
         ]
       },
@@ -7845,28 +6431,28 @@
             "confidence": 73.1
           },
           {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 39.1
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 38.6
           },
           {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
+            "id": 73224,
+            "name": "Marlin Mixer",
             "quality": "Purple",
-            "confidence": 34.1
+            "confidence": 38.5
           },
           {
-            "id": 73205,
-            "name": "Caged Lantern",
+            "id": 73223,
+            "name": "Monster Energy",
             "quality": "Purple",
-            "confidence": 30.7
-          },
-          {
-            "id": 73209,
-            "name": "Owl Statue",
-            "quality": "Purple",
-            "confidence": 29.8
+            "confidence": 36.1
           }
         ]
       },
@@ -7886,6 +6472,18 @@
             "confidence": 44.9
           },
           {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 42.1
+          },
+          {
+            "id": 73244,
+            "name": "Voidheart Crystal",
+            "quality": "Purple",
+            "confidence": 36.7
+          },
+          {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
@@ -7896,18 +6494,6 @@
             "name": "Cogwork Blocks",
             "quality": "Purple",
             "confidence": 36.3
-          },
-          {
-            "id": 73215,
-            "name": "Lunacide Potion",
-            "quality": "Purple",
-            "confidence": 29.9
-          },
-          {
-            "id": 73209,
-            "name": "Owl Statue",
-            "quality": "Purple",
-            "confidence": 29.1
           }
         ]
       },
@@ -7933,22 +6519,22 @@
             "confidence": 40.7
           },
           {
-            "id": 73207,
-            "name": "Alchemist's Belt",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 33.6
+            "confidence": 36.2
+          },
+          {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 33.9
           },
           {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 33.3
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 32.2
           }
         ]
       },
@@ -7968,28 +6554,28 @@
             "confidence": 66.1
           },
           {
+            "id": 73242,
+            "name": "Scorpion Stinger",
+            "quality": "Purple",
+            "confidence": 48.4
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 45.0
           },
           {
-            "id": 62103,
-            "name": "Arcane Doll",
+            "id": 73225,
+            "name": "Three-Peat",
             "quality": "Purple",
-            "confidence": 37.9
+            "confidence": 38.9
           },
           {
-            "id": 62108,
-            "name": "Moonlit Hat",
+            "id": 73240,
+            "name": "Nightowl Talon",
             "quality": "Purple",
-            "confidence": 32.9
-          },
-          {
-            "id": 73205,
-            "name": "Caged Lantern",
-            "quality": "Purple",
-            "confidence": 32.1
+            "confidence": 38.6
           }
         ]
       },
@@ -8009,28 +6595,28 @@
             "confidence": 57.1
           },
           {
+            "id": 73225,
+            "name": "Three-Peat",
+            "quality": "Purple",
+            "confidence": 38.3
+          },
+          {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 38.1
+          },
+          {
             "id": 62103,
             "name": "Arcane Doll",
             "quality": "Purple",
             "confidence": 37.4
           },
           {
-            "id": 62102,
-            "name": "Cogwork Blocks",
+            "id": 73223,
+            "name": "Monster Energy",
             "quality": "Purple",
-            "confidence": 36.4
-          },
-          {
-            "id": 73215,
-            "name": "Lunacide Potion",
-            "quality": "Purple",
-            "confidence": 32.5
-          },
-          {
-            "id": 62114,
-            "name": "Scorpion Tail Brooch",
-            "quality": "Purple",
-            "confidence": 28.8
+            "confidence": 35.5
           }
         ]
       },
@@ -8050,191 +6636,54 @@
             "confidence": 72.6
           },
           {
+            "id": 73240,
+            "name": "Nightowl Talon",
+            "quality": "Purple",
+            "confidence": 39.1
+          },
+          {
             "id": 73215,
             "name": "Lunacide Potion",
             "quality": "Purple",
             "confidence": 39.0
           },
           {
-            "id": 73208,
-            "name": "Shadow Pauldrons",
+            "id": 73242,
+            "name": "Scorpion Stinger",
             "quality": "Purple",
-            "confidence": 37.7
+            "confidence": 38.8
           },
           {
             "id": 73205,
             "name": "Caged Lantern",
             "quality": "Purple",
             "confidence": 35.9
-          },
-          {
-            "id": 73203,
-            "name": "Shadowrap",
-            "quality": "Purple",
-            "confidence": 33.0
           }
         ]
       }
     ],
-    "empty_slots": [],
     "empty_slot_numbers": [],
-    "empty_count": 0,
-    "empty": 0,
     "slots": [
       {
         "slot": 1,
         "empty": false,
         "recognized": true,
-        "id": 62115,
-        "name": "Spiderweb Eyepatch",
+        "id": 73242,
+        "name": "Scorpion Stinger",
         "quality": "Purple",
         "stars": 2,
-        "confidence": 47.2,
+        "confidence": 40.9,
         "star_reliable": true
       },
       {
         "slot": 2,
         "empty": false,
         "recognized": true,
-        "id": 62104,
-        "name": "Spellblade Fetters",
+        "id": 73240,
+        "name": "Nightowl Talon",
         "quality": "Purple",
         "stars": 2,
-        "confidence": 49.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 62102,
-        "name": "Cogwork Blocks",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 73.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": false,
-        "recognized": true,
-        "id": 73207,
-        "name": "Alchemist's Belt",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 72.2,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 73205,
-        "name": "Caged Lantern",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 46.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 73204,
-        "name": "Nocturnal Horn",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 66.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 73203,
-        "name": "Shadowrap",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 73.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 73202,
-        "name": "Darkwolf Fang",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 44.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 62116,
-        "name": "Crown of Tendrils",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 63.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": false,
-        "recognized": true,
-        "id": 62112,
-        "name": "Shaman's Vessel",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 66.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": false,
-        "recognized": true,
-        "id": 62111,
-        "name": "Coiled Serpent",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 57.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": false,
-        "recognized": true,
-        "id": 62109,
-        "name": "White Lotus Ocarina",
-        "quality": "Purple",
-        "stars": 1,
-        "confidence": 72.6,
-        "star_reliable": true
-      }
-    ],
-    "slot_map": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 62115,
-        "name": "Spiderweb Eyepatch",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 47.2,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 62104,
-        "name": "Spellblade Fetters",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 49.4,
+        "confidence": 43.6,
         "star_reliable": true
       },
       {
@@ -8369,10 +6818,7 @@
       ]
     ],
     "warnings": [],
-    "warning": [],
-    "star_warnings": [],
-    "bottom_row_slots": [],
-    "unreliable_star_slots": []
+    "bottom_row_slots": []
   },
   "regress_fire_phantom_column.png": {
     "relics": [
@@ -8398,16 +6844,16 @@
             "confidence": 38.5
           },
           {
+            "id": 72841,
+            "name": "Hellfire Mushroom",
+            "quality": "Orange",
+            "confidence": 37.6
+          },
+          {
             "id": 72802,
             "name": "Pyrocloud Spear",
             "quality": "Orange",
             "confidence": 36.9
-          },
-          {
-            "id": 61915,
-            "name": "Carapace Flamethrower",
-            "quality": "Orange",
-            "confidence": 36.4
           },
           {
             "id": 61906,
@@ -8433,28 +6879,28 @@
             "confidence": 59.5
           },
           {
+            "id": 72819,
+            "name": "Soaring Verse",
+            "quality": "Orange",
+            "confidence": 41.3
+          },
+          {
+            "id": 72841,
+            "name": "Hellfire Mushroom",
+            "quality": "Orange",
+            "confidence": 41.2
+          },
+          {
             "id": 72813,
             "name": "Embercrystal Tree",
             "quality": "Orange",
             "confidence": 40.3
           },
           {
-            "id": 72807,
-            "name": "Firewyrm Saddle",
+            "id": 72849,
+            "name": "Inferno Tower",
             "quality": "Orange",
-            "confidence": 39.4
-          },
-          {
-            "id": 72809,
-            "name": "Mourning Candle",
-            "quality": "Orange",
-            "confidence": 39.0
-          },
-          {
-            "id": 61911,
-            "name": "Phoenix Chakram",
-            "quality": "Orange",
-            "confidence": 38.2
+            "confidence": 39.7
           }
         ]
       },
@@ -8480,6 +6926,12 @@
             "confidence": 40.9
           },
           {
+            "id": 72841,
+            "name": "Hellfire Mushroom",
+            "quality": "Orange",
+            "confidence": 40.5
+          },
+          {
             "id": 72805,
             "name": "Fiery Rose",
             "quality": "Orange",
@@ -8490,12 +6942,6 @@
             "name": "Crimson Agate",
             "quality": "Orange",
             "confidence": 39.9
-          },
-          {
-            "id": 72807,
-            "name": "Firewyrm Saddle",
-            "quality": "Orange",
-            "confidence": 35.9
           }
         ]
       },
@@ -8521,16 +6967,16 @@
             "confidence": 43.3
           },
           {
-            "id": 72811,
-            "name": "Lava Fossil",
+            "id": 72817,
+            "name": "Fingertip Fury",
             "quality": "Orange",
-            "confidence": 40.9
+            "confidence": 38.2
           },
           {
-            "id": 61910,
-            "name": "Qilin Jade",
+            "id": 72839,
+            "name": "Warbound Trophy",
             "quality": "Orange",
-            "confidence": 36.9
+            "confidence": 36.1
           },
           {
             "id": 61902,
@@ -8603,22 +7049,22 @@
             "confidence": 38.8
           },
           {
-            "id": 72811,
-            "name": "Lava Fossil",
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
-            "confidence": 38.8
-          },
-          {
-            "id": 61913,
-            "name": "Starcleaver",
-            "quality": "Orange",
-            "confidence": 34.3
+            "confidence": 34.5
           },
           {
             "id": 72802,
             "name": "Pyrocloud Spear",
             "quality": "Orange",
             "confidence": 34.1
+          },
+          {
+            "id": 72815,
+            "name": "Everfire Fang",
+            "quality": "Orange",
+            "confidence": 33.9
           }
         ]
       },
@@ -8656,10 +7102,10 @@
             "confidence": 36.3
           },
           {
-            "id": 72815,
-            "name": "Everfire Fang",
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
-            "confidence": 35.2
+            "confidence": 36.2
           }
         ]
       },
@@ -8685,6 +7131,12 @@
             "confidence": 42.1
           },
           {
+            "id": 72841,
+            "name": "Hellfire Mushroom",
+            "quality": "Orange",
+            "confidence": 36.6
+          },
+          {
             "id": 72815,
             "name": "Everfire Fang",
             "quality": "Orange",
@@ -8695,12 +7147,6 @@
             "name": "Firewyrm Saddle",
             "quality": "Orange",
             "confidence": 34.8
-          },
-          {
-            "id": 72809,
-            "name": "Mourning Candle",
-            "quality": "Orange",
-            "confidence": 34.4
           }
         ]
       },
@@ -8720,16 +7166,16 @@
             "confidence": 62.5
           },
           {
-            "id": 72811,
-            "name": "Lava Fossil",
+            "id": 72847,
+            "name": "Flameglass Helm",
             "quality": "Orange",
-            "confidence": 39.9
+            "confidence": 38.2
           },
           {
-            "id": 72808,
-            "name": "Flame Pot",
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
-            "confidence": 37.4
+            "confidence": 36.5
           },
           {
             "id": 72815,
@@ -8738,10 +7184,10 @@
             "confidence": 35.5
           },
           {
-            "id": 72802,
-            "name": "Pyrocloud Spear",
+            "id": 72840,
+            "name": "Owl Lantern",
             "quality": "Orange",
-            "confidence": 34.6
+            "confidence": 34.8
           }
         ]
       },
@@ -8773,16 +7219,16 @@
             "confidence": 36.4
           },
           {
-            "id": 72802,
-            "name": "Pyrocloud Spear",
-            "quality": "Orange",
-            "confidence": 35.1
-          },
-          {
             "id": 72807,
             "name": "Firewyrm Saddle",
             "quality": "Orange",
             "confidence": 34.7
+          },
+          {
+            "id": 61901,
+            "name": "Crimson Agate",
+            "quality": "Orange",
+            "confidence": 33.3
           }
         ]
       },
@@ -8820,10 +7266,10 @@
             "confidence": 38.6
           },
           {
-            "id": 72807,
-            "name": "Firewyrm Saddle",
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
-            "confidence": 38.3
+            "confidence": 36.1
           }
         ]
       },
@@ -8884,10 +7330,10 @@
             "confidence": 71.3
           },
           {
-            "id": 72811,
-            "name": "Lava Fossil",
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
-            "confidence": 40.1
+            "confidence": 36.6
           },
           {
             "id": 72815,
@@ -8943,8 +7389,8 @@
             "confidence": 35.6
           },
           {
-            "id": 72807,
-            "name": "Firewyrm Saddle",
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
             "confidence": 35.6
           }
@@ -8972,212 +7418,30 @@
             "confidence": 47.7
           },
           {
-            "id": 72805,
-            "name": "Fiery Rose",
+            "id": 72831,
+            "name": "Everblaze Horn",
+            "quality": "Orange",
+            "confidence": 41.0
+          },
+          {
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
             "confidence": 38.4
           },
           {
-            "id": 72808,
-            "name": "Flame Pot",
+            "id": 72824,
+            "name": "Fancy Canvas",
             "quality": "Orange",
-            "confidence": 37.1
-          },
-          {
-            "id": 72803,
-            "name": "Firewyrm Breaker",
-            "quality": "Orange",
-            "confidence": 36.3
+            "confidence": 38.3
           }
         ]
       }
     ],
-    "empty_slots": [
-      16
-    ],
     "empty_slot_numbers": [
       16
     ],
-    "empty_count": 1,
-    "empty": 1,
     "slots": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 61908,
-        "name": "Burst Arrow",
-        "quality": "Orange",
-        "stars": 1,
-        "confidence": 51.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 61907,
-        "name": "Ashen Hoop",
-        "quality": "Orange",
-        "stars": 1,
-        "confidence": 59.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 61906,
-        "name": "Wildfire Horn",
-        "quality": "Orange",
-        "stars": 1,
-        "confidence": 46.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": false,
-        "recognized": true,
-        "id": 72803,
-        "name": "Firewyrm Breaker",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 53.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 72802,
-        "name": "Pyrocloud Spear",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 66.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 72801,
-        "name": "Tome of Battles",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 64.2,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 72800,
-        "name": "Flaming Wheel",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 66.0,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 61925,
-        "name": "Ancient Tablet",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 73.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 61916,
-        "name": "Ouroboros Charm",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 62.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": false,
-        "recognized": true,
-        "id": 61915,
-        "name": "Carapace Flamethrower",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 61.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": false,
-        "recognized": true,
-        "id": 61911,
-        "name": "Phoenix Chakram",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 47.5,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": false,
-        "recognized": true,
-        "id": 61910,
-        "name": "Qilin Jade",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 78.8,
-        "star_reliable": true
-      },
-      {
-        "slot": 13,
-        "empty": false,
-        "recognized": true,
-        "id": 61904,
-        "name": "Scarlet Cannon",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 71.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 14,
-        "empty": false,
-        "recognized": true,
-        "id": 61903,
-        "name": "Flame Spear",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 66.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 15,
-        "empty": false,
-        "recognized": true,
-        "id": 61901,
-        "name": "Crimson Agate",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 73.1,
-        "star_reliable": true
-      },
-      {
-        "slot": 16,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      }
-    ],
-    "slot_map": [
       {
         "slot": 1,
         "empty": false,
@@ -9381,10 +7645,7 @@
       ]
     ],
     "warnings": [],
-    "warning": [],
-    "star_warnings": [],
-    "bottom_row_slots": [],
-    "unreliable_star_slots": []
+    "bottom_row_slots": []
   },
   "regress_fire_epic_divider.png": {
     "relics": [
@@ -9404,12 +7665,6 @@
             "confidence": 74.3
           },
           {
-            "id": 72811,
-            "name": "Lava Fossil",
-            "quality": "Orange",
-            "confidence": 39.9
-          },
-          {
             "id": 72803,
             "name": "Firewyrm Breaker",
             "quality": "Orange",
@@ -9420,6 +7675,12 @@
             "name": "Everfire Fang",
             "quality": "Orange",
             "confidence": 36.8
+          },
+          {
+            "id": 72841,
+            "name": "Hellfire Mushroom",
+            "quality": "Orange",
+            "confidence": 36.4
           },
           {
             "id": 61901,
@@ -9498,16 +7759,16 @@
             "confidence": 41.7
           },
           {
-            "id": 72808,
-            "name": "Flame Pot",
+            "id": 72831,
+            "name": "Everblaze Horn",
             "quality": "Orange",
-            "confidence": 37.5
+            "confidence": 40.3
           },
           {
-            "id": 72805,
-            "name": "Fiery Rose",
+            "id": 72841,
+            "name": "Hellfire Mushroom",
             "quality": "Orange",
-            "confidence": 37.3
+            "confidence": 40.2
           }
         ]
       },
@@ -9527,28 +7788,28 @@
             "confidence": 72.9
           },
           {
+            "id": 73830,
+            "name": "Evernight Torch",
+            "quality": "Purple",
+            "confidence": 39.7
+          },
+          {
             "id": 73804,
             "name": "Undying Lamp",
             "quality": "Purple",
             "confidence": 38.9
           },
           {
-            "id": 73807,
-            "name": "Lava Goggles",
+            "id": 73831,
+            "name": "Blazing Lion Fang",
             "quality": "Purple",
-            "confidence": 36.5
+            "confidence": 30.9
           },
           {
-            "id": 62414,
-            "name": "Ox Lantern",
+            "id": 73813,
+            "name": "Lava Ointment",
             "quality": "Purple",
-            "confidence": 35.2
-          },
-          {
-            "id": 62401,
-            "name": "Quake Pick",
-            "quality": "Purple",
-            "confidence": 33.5
+            "confidence": 30.8
           }
         ]
       },
@@ -9568,28 +7829,28 @@
             "confidence": 75.4
           },
           {
-            "id": 73804,
-            "name": "Undying Lamp",
+            "id": 73817,
+            "name": "Waning Candlestick",
             "quality": "Purple",
-            "confidence": 35.9
+            "confidence": 39.2
           },
           {
-            "id": 62410,
-            "name": "Ghostfire Lantern",
+            "id": 73830,
+            "name": "Evernight Torch",
             "quality": "Purple",
-            "confidence": 35.7
+            "confidence": 39.1
           },
           {
-            "id": 62413,
-            "name": "Scorched Tail Qin",
+            "id": 73849,
+            "name": "Sunhearth Furnace",
             "quality": "Purple",
-            "confidence": 35.6
+            "confidence": 37.5
           },
           {
-            "id": 73813,
-            "name": "Lava Ointment",
+            "id": 73848,
+            "name": "Ember Ladle",
             "quality": "Purple",
-            "confidence": 34.6
+            "confidence": 36.5
           }
         ]
       },
@@ -9609,28 +7870,28 @@
             "confidence": 73.6
           },
           {
+            "id": 73835,
+            "name": "Ember Crystal",
+            "quality": "Purple",
+            "confidence": 41.4
+          },
+          {
+            "id": 73830,
+            "name": "Evernight Torch",
+            "quality": "Purple",
+            "confidence": 38.0
+          },
+          {
+            "id": 73847,
+            "name": "Ironclaw Prosthetic",
+            "quality": "Purple",
+            "confidence": 37.1
+          },
+          {
             "id": 62405,
             "name": "Flame Dancer",
             "quality": "Purple",
             "confidence": 36.4
-          },
-          {
-            "id": 73804,
-            "name": "Undying Lamp",
-            "quality": "Purple",
-            "confidence": 36.2
-          },
-          {
-            "id": 73807,
-            "name": "Lava Goggles",
-            "quality": "Purple",
-            "confidence": 28.2
-          },
-          {
-            "id": 73813,
-            "name": "Lava Ointment",
-            "quality": "Purple",
-            "confidence": 27.8
           }
         ]
       },
@@ -9650,28 +7911,28 @@
             "confidence": 53.6
           },
           {
+            "id": 73830,
+            "name": "Evernight Torch",
+            "quality": "Purple",
+            "confidence": 35.6
+          },
+          {
             "id": 73802,
             "name": "Fire Rabbit",
             "quality": "Purple",
             "confidence": 34.9
           },
           {
+            "id": 73826,
+            "name": "Rider Masque",
+            "quality": "Purple",
+            "confidence": 30.9
+          },
+          {
             "id": 62405,
             "name": "Flame Dancer",
             "quality": "Purple",
             "confidence": 28.3
-          },
-          {
-            "id": 62413,
-            "name": "Scorched Tail Qin",
-            "quality": "Purple",
-            "confidence": 27.3
-          },
-          {
-            "id": 62401,
-            "name": "Quake Pick",
-            "quality": "Purple",
-            "confidence": 26.2
           }
         ]
       },
@@ -9697,22 +7958,22 @@
             "confidence": 36.1
           },
           {
+            "id": 73830,
+            "name": "Evernight Torch",
+            "quality": "Purple",
+            "confidence": 32.0
+          },
+          {
             "id": 62405,
             "name": "Flame Dancer",
             "quality": "Purple",
             "confidence": 31.9
           },
           {
-            "id": 62404,
-            "name": "Blade Saw",
+            "id": 73831,
+            "name": "Blazing Lion Fang",
             "quality": "Purple",
-            "confidence": 29.9
-          },
-          {
-            "id": 73803,
-            "name": "Forsaken Sword",
-            "quality": "Purple",
-            "confidence": 29.1
+            "confidence": 31.7
           }
         ]
       },
@@ -9732,28 +7993,28 @@
             "confidence": 74.9
           },
           {
+            "id": 73830,
+            "name": "Evernight Torch",
+            "quality": "Purple",
+            "confidence": 50.5
+          },
+          {
+            "id": 73836,
+            "name": "Vital Spark",
+            "quality": "Purple",
+            "confidence": 43.9
+          },
+          {
+            "id": 73835,
+            "name": "Ember Crystal",
+            "quality": "Purple",
+            "confidence": 41.4
+          },
+          {
             "id": 73813,
             "name": "Lava Ointment",
             "quality": "Purple",
             "confidence": 36.5
-          },
-          {
-            "id": 73808,
-            "name": "Ancient Brazier",
-            "quality": "Purple",
-            "confidence": 35.7
-          },
-          {
-            "id": 62401,
-            "name": "Quake Pick",
-            "quality": "Purple",
-            "confidence": 35.5
-          },
-          {
-            "id": 73809,
-            "name": "Flamefang Stone",
-            "quality": "Purple",
-            "confidence": 35.4
           }
         ]
       },
@@ -9773,26 +8034,26 @@
             "confidence": 75.7
           },
           {
+            "id": 73830,
+            "name": "Evernight Torch",
+            "quality": "Purple",
+            "confidence": 32.1
+          },
+          {
             "id": 62405,
             "name": "Flame Dancer",
             "quality": "Purple",
             "confidence": 24.8
           },
           {
-            "id": 62413,
-            "name": "Scorched Tail Qin",
+            "id": 73835,
+            "name": "Ember Crystal",
             "quality": "Purple",
-            "confidence": 23.7
+            "confidence": 24.7
           },
           {
             "id": 73804,
             "name": "Undying Lamp",
-            "quality": "Purple",
-            "confidence": 23.4
-          },
-          {
-            "id": 62404,
-            "name": "Blade Saw",
             "quality": "Purple",
             "confidence": 23.4
           }
@@ -9820,12 +8081,6 @@
             "confidence": 35.2
           },
           {
-            "id": 62406,
-            "name": "Fire Serpent Belt",
-            "quality": "Purple",
-            "confidence": 34.9
-          },
-          {
             "id": 73808,
             "name": "Ancient Brazier",
             "quality": "Purple",
@@ -9836,152 +8091,20 @@
             "name": "Quake Pick",
             "quality": "Purple",
             "confidence": 32.9
+          },
+          {
+            "id": 73830,
+            "name": "Evernight Torch",
+            "quality": "Purple",
+            "confidence": 31.0
           }
         ]
       }
     ],
-    "empty_slots": [
-      4
-    ],
     "empty_slot_numbers": [
       4
     ],
-    "empty_count": 1,
-    "empty": 1,
     "slots": [
-      {
-        "slot": 1,
-        "empty": false,
-        "recognized": true,
-        "id": 61904,
-        "name": "Scarlet Cannon",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 74.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 2,
-        "empty": false,
-        "recognized": true,
-        "id": 61903,
-        "name": "Flame Spear",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 64.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 3,
-        "empty": false,
-        "recognized": true,
-        "id": 61901,
-        "name": "Crimson Agate",
-        "quality": "Orange",
-        "stars": 0,
-        "confidence": 63.3,
-        "star_reliable": true
-      },
-      {
-        "slot": 4,
-        "empty": true,
-        "id": null,
-        "name": null,
-        "quality": null,
-        "stars": 0,
-        "confidence": null,
-        "star_reliable": true
-      },
-      {
-        "slot": 5,
-        "empty": false,
-        "recognized": true,
-        "id": 62403,
-        "name": "Ignic Loop",
-        "quality": "Purple",
-        "stars": 4,
-        "confidence": 72.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 6,
-        "empty": false,
-        "recognized": true,
-        "id": 62411,
-        "name": "Flame Crest Charm",
-        "quality": "Purple",
-        "stars": 3,
-        "confidence": 75.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 7,
-        "empty": false,
-        "recognized": true,
-        "id": 62410,
-        "name": "Ghostfire Lantern",
-        "quality": "Purple",
-        "stars": 3,
-        "confidence": 73.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 8,
-        "empty": false,
-        "recognized": true,
-        "id": 62407,
-        "name": "Spark Boomerang",
-        "quality": "Purple",
-        "stars": 3,
-        "confidence": 53.6,
-        "star_reliable": true
-      },
-      {
-        "slot": 9,
-        "empty": false,
-        "recognized": true,
-        "id": 62406,
-        "name": "Fire Serpent Belt",
-        "quality": "Purple",
-        "stars": 3,
-        "confidence": 51.4,
-        "star_reliable": true
-      },
-      {
-        "slot": 10,
-        "empty": false,
-        "recognized": true,
-        "id": 73804,
-        "name": "Undying Lamp",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 74.9,
-        "star_reliable": true
-      },
-      {
-        "slot": 11,
-        "empty": false,
-        "recognized": true,
-        "id": 73802,
-        "name": "Fire Rabbit",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 75.7,
-        "star_reliable": true
-      },
-      {
-        "slot": 12,
-        "empty": false,
-        "recognized": true,
-        "id": 73801,
-        "name": "Tiger-Head Hat",
-        "quality": "Purple",
-        "stars": 2,
-        "confidence": 73.6,
-        "star_reliable": true
-      }
-    ],
-    "slot_map": [
       {
         "slot": 1,
         "empty": false,
@@ -10135,9 +8258,6 @@
       ]
     ],
     "warnings": [],
-    "warning": [],
-    "star_warnings": [],
-    "bottom_row_slots": [],
-    "unreliable_star_slots": []
+    "bottom_row_slots": []
   }
 }

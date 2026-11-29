@@ -1,6 +1,6 @@
 """Pull advisor: which series to spend each rarity of pull on, given the owned collection.
 
-    python pull_advisor.py [--top 5] [--max-pool 53] [--sets] [--stars] [--stats]
+    python pull_advisor.py [--top 5] [--max-pool N] [--sets] [--stars] [--stats]
 
 Needs outputs/relics.json + relics-source.json + set-bonuses.json (scraper_relics.py)
 and, optionally, outputs/collection.json. Standard library only.
@@ -69,9 +69,8 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from collections import Counter, defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 
@@ -653,7 +652,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Recommends the best series for each pull rarity.")
     parser.add_argument("--output", type=Path, default=Path("outputs"))
     parser.add_argument("--top", type=int, default=5, help="series to list per rarity")
-    parser.add_argument("--max-pool", type=int, default=53, help="highest series to consider")
+    parser.add_argument("--max-pool", type=int, default=None, help="highest series to consider (default: all)")
     parser.add_argument("--sets", action="store_true", help="print set bonus power vs relic power")
     parser.add_argument("--stats", action="store_true", help="print the size of a stat line per quality (what a stat is worth)")
     parser.add_argument("--stars", action="store_true", help="print the game's star growth next to the model")
