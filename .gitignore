@@ -6,8 +6,10 @@ __pycache__/
 # Secrets and server-side user database
 .env
 .env.*
+.dev.vars
 !.env.example
 data/
+.wrangler/
 
 # Generated data, built app, user collection and downloaded icons.
 # Recreate with scraper_relics.py / build_relics_app.py; only the directory

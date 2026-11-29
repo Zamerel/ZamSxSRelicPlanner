@@ -310,14 +310,16 @@ __ADVISOR_JS__
     const localApi = location.protocol === 'http:'
       && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
     const canUseServer = Boolean(apiOrigin) || localApi;
+    let screenshotImport = localApi;
     accountBar.hidden = !canUseServer;
-    if (!canUseServer) {
-      const hint = 'Screenshot recognition needs a relic_app_server.py backend.';
-      clipboardButton.disabled = true;
-      screenshotFile.disabled = true;
+    function updateScreenshotControls() {
+      const hint = screenshotImport ? '' : 'Screenshot recognition needs the local relic_app_server.py backend.';
+      clipboardButton.disabled = !screenshotImport;
+      screenshotFile.disabled = !screenshotImport;
       clipboardButton.title = hint;
       screenshotFile.title = hint;
     }
+    updateScreenshotControls();
     const screenshotQueue = document.getElementById('screenshot-queue');
     const importDialog = document.getElementById('import-dialog');
     const importDialogForm = document.getElementById('import-dialog-form');
@@ -428,6 +430,8 @@ __ADVISOR_JS__
         const data = await response.json();
         authenticated = Boolean(data.authenticated && data.user);
         serverSync = localApi || authenticated;
+        screenshotImport = localApi || data.screenshot_import === true;
+        updateScreenshotControls();
         if (authenticated) {
           accountStatus.textContent = `Signed in as ${data.user.display_name || data.user.username}`;
           loginButton.hidden = true;
@@ -440,6 +444,8 @@ __ADVISOR_JS__
       } catch {
         authenticated = false;
         serverSync = localApi;
+        screenshotImport = localApi;
+        updateScreenshotControls();
         accountStatus.textContent = 'Server sync unavailable';
         loginButton.hidden = true;
         logoutButton.hidden = true;
@@ -458,6 +464,8 @@ __ADVISOR_JS__
         if (!response.ok) throw new Error('Failed to sign out');
         authenticated = false;
         serverSync = localApi;
+        screenshotImport = localApi;
+        updateScreenshotControls();
         importStatus.textContent = 'Signed out. Collection stays in this browser.';
         await updateAccountUI();
       } catch (error) {
@@ -904,8 +912,8 @@ __ADVISOR_JS__
     async function recognizeQueuedScreenshot(entryId) {
       const entry = queuedScreenshots.find(item => item.id === entryId);
       if (!entry || entry.busy) return;
-      if (!canUseServer) {
-        entry.status = 'Screenshot import needs a relic_app_server.py backend.';
+      if (!screenshotImport) {
+        entry.status = 'Screenshot recognition needs the local relic_app_server.py backend.';
         renderQueuedScreenshots();
         return;
       }

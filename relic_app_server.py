@@ -548,6 +548,7 @@ class Handler(SimpleHTTPRequestHandler):
                     {
                         "authenticated": user is not None,
                         "auth_enabled": auth_configured(),
+                        "screenshot_import": True,
                         "user": user,
                     },
                 )

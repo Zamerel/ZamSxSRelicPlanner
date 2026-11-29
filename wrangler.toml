@@ -1,0 +1,19 @@
+# Cloudflare Worker backend for ZamSxS Relic Planner.
+# Free plan, no credit card. Deploy with: npx wrangler deploy
+name = "zamsxs-relic-backend"
+main = "worker/index.js"
+compatibility_date = "2026-11-29"
+workers_dev = true
+
+# Create with: npx wrangler d1 create relic-users
+# Then paste the returned database_id below.
+[[d1_databases]]
+binding = "DB"
+database_name = "relic-users"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+PUBLIC_ORIGIN = "https://zamsxs-relic-backend.workers.dev"
+ALLOWED_ORIGINS = "https://zamerel.github.io"
+COOKIE_SECURE = "1"
+SESSION_TTL_SECONDS = "2592000"
