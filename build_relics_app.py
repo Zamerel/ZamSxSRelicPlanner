@@ -4,9 +4,11 @@ Run after scraper_relics.py:
     python build_relics_app.py [--max-pool N]
 
 Writes outputs/relics-app.html (local icon cache + collection/import APIs) and
-docs/index.html (static: remote icons, browser-only collection). All series
-are included by default; --max-pool N limits the build to a given series pool,
-and --all-pools is kept as an alias for the default.
+docs/index.html (static: remote icons, browser-only guest collection). Set
+PUBLIC_API_ORIGIN to the deployed relic_app_server.py URL to enable Discord
+login and server-side sync in both pages. All series are included by default;
+--max-pool N limits the build to a given series pool, and --all-pools is kept
+as an alias for the default.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 from pathlib import Path
 
 
@@ -104,6 +107,10 @@ HTML = """<!doctype html>
     .import-label input { display: none; }
     .element-select-label { display: inline-flex; align-items: center; gap: 6px; color: color-mix(in srgb, CanvasText 72%, Canvas); font-size: .85rem; }
     .element-select { padding: 8px 10px; border: 0; border-radius: 18px; color: #eee; background: #252525; font: inherit; cursor: pointer; }
+    .account-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: .85rem; }
+    .account-bar button { border: 0; border-radius: 18px; padding: 8px 13px; color: #eee; background: #252525; font: inherit; cursor: pointer; }
+    .account-bar button:hover { background: #343434; }
+    #account-status { opacity: .85; }
     .advisor { margin: 0 0 14px; }
     .advisor summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
     .advisor-note { margin: 4px 0 0; font-size: .85rem; opacity: .8; }
@@ -199,6 +206,11 @@ HTML = """<!doctype html>
 <body>
   <h1>Relics</h1>
   <p>Source: <a href="https://www.purrwikimania.com/relics" target="_blank" rel="noopener">Purrwikimania</a>. Select a series to view its relics.</p>
+  <div id="account-bar" class="account-bar" hidden>
+    <span id="account-status"></span>
+    <button id="login-button" type="button">Sign in with Discord</button>
+    <button id="logout-button" type="button" hidden>Sign out</button>
+  </div>
   <div class="filter-mode" role="group" aria-label="Filter mode">
     <button id="series-mode" type="button" aria-pressed="true">Series</button>
     <button id="element-mode" type="button" aria-pressed="false">Element</button>
@@ -286,11 +298,19 @@ __ADVISOR_JS__
     const screenshotElement = document.getElementById('screenshot-element');
     const clipboardButton = document.getElementById('clipboard-button');
     const importStatus = document.getElementById('import-status');
-    // relic_app_server.py binds to 127.0.0.1 only; every other host is static.
+    const accountBar = document.getElementById('account-bar');
+    const accountStatus = document.getElementById('account-status');
+    const loginButton = document.getElementById('login-button');
+    const logoutButton = document.getElementById('logout-button');
+    const apiOrigin = __API_ORIGIN__;
+    const apiUrl = path => `${apiOrigin}${path}`;
+    // Same-origin localhost or a configured public backend can save server-side.
     const localApi = location.protocol === 'http:'
       && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
-    if (!localApi) {
-      const hint = 'Screenshot recognition needs relic_app_server.py (run it locally).';
+    const canUseServer = Boolean(apiOrigin) || localApi;
+    accountBar.hidden = !canUseServer;
+    if (!canUseServer) {
+      const hint = 'Screenshot recognition needs a relic_app_server.py backend.';
       clipboardButton.disabled = true;
       screenshotFile.disabled = true;
       clipboardButton.title = hint;
@@ -326,18 +346,28 @@ __ADVISOR_JS__
       });
       return normalized;
     }
+    let authenticated = false;
+    let serverSync = localApi;
+
+    function applyUnlockedCount(value) {
+      unlockedCount = Math.max(0, Math.min(unlockOrder.length, Math.trunc(Number(value) || 0)));
+      localStorage.setItem(unlockKey, String(unlockedCount));
+      updateUnlocked();
+    }
     function persistToFile() {
-      if (!localApi) return Promise.resolve(false);
+      if (!serverSync) return Promise.resolve(false);
       const snapshot = { ...owned };
+      const unlocked = unlockedCount;
       saveQueue = saveQueue
         .catch(() => {})
         .then(async () => {
-          const response = await fetch('/api/collection', {
+          const response = await fetch(apiUrl('/api/collection'), {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ owned: snapshot }),
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' },
+            body: JSON.stringify({ owned: snapshot, unlocked }),
           });
-          if (!response.ok) throw new Error('Failed to save collection file');
+          if (!response.ok) throw new Error('Failed to save collection');
           return true;
         });
       return saveQueue;
@@ -345,7 +375,7 @@ __ADVISOR_JS__
     function saveCollection() {
       localStorage.setItem(collectionKey, JSON.stringify(owned));
       persistToFile().catch(error => {
-        importStatus.textContent = `Failed to save to file: ${error.message}`;
+        importStatus.textContent = `Failed to save to server: ${error.message}`;
       });
     }
     function setOwned(id, stars = 0, persist = true) {
@@ -353,28 +383,85 @@ __ADVISOR_JS__
       if (persist) saveCollection();
     }
     async function loadCollection() {
-      if (!localApi) {
-        const where = location.protocol === 'file:' ? 'file://' : 'this static site';
-        importStatus.textContent = `${where}: collection is stored in this browser only. Run relic_app_server.py locally to sync collection.json and use screenshot import.`;
+      if (!serverSync) {
+        importStatus.textContent = localApi
+          ? 'Local mode: saving in this browser only.'
+          : 'Guest mode: collection is stored in this browser only. Sign in with Discord to sync it to the server.';
         return;
       }
       try {
-        const response = await fetch('/api/collection', { cache: 'no-store' });
-        if (!response.ok) throw new Error('Failed to read collection file');
+        const response = await fetch(apiUrl('/api/collection'), {
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        if (!response.ok) throw new Error('Failed to read collection');
         const data = await response.json();
+        const account = data.scope === 'account';
         if (data.exists) {
           owned = normalizeOwned(data.owned);
           localStorage.setItem(collectionKey, JSON.stringify(owned));
+          if (data.unlocked !== undefined && data.unlocked !== null) applyUnlockedCount(data.unlocked);
           render();
-          importStatus.textContent = `Loaded collection from outputs/${data.file}.`;
+          importStatus.textContent = account
+            ? `Loaded ${Object.keys(owned).length} relics from your Discord account.`
+            : `Loaded collection from outputs/${data.file}.`;
         } else {
           await persistToFile();
-          importStatus.textContent = `Created collection file outputs/${data.file}.`;
+          importStatus.textContent = account
+            ? 'Created server collection for your Discord account.'
+            : `Created collection file outputs/${data.file}.`;
         }
       } catch (error) {
-        importStatus.textContent = `Failed to load collection file: ${error.message}`;
+        importStatus.textContent = `Failed to load collection: ${error.message}`;
       }
     }
+    async function updateAccountUI() {
+      if (!canUseServer) return;
+      try {
+        const response = await fetch(apiUrl('/api/auth/me'), {
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        if (!response.ok) throw new Error('auth unavailable');
+        const data = await response.json();
+        authenticated = Boolean(data.authenticated && data.user);
+        serverSync = localApi || authenticated;
+        if (authenticated) {
+          accountStatus.textContent = `Signed in as ${data.user.display_name || data.user.username}`;
+          loginButton.hidden = true;
+          logoutButton.hidden = false;
+        } else {
+          accountStatus.textContent = localApi ? 'Guest — saving locally' : 'Guest — saving in this browser';
+          loginButton.hidden = data.auth_enabled === false;
+          logoutButton.hidden = true;
+        }
+      } catch {
+        authenticated = false;
+        serverSync = localApi;
+        accountStatus.textContent = 'Server sync unavailable';
+        loginButton.hidden = true;
+        logoutButton.hidden = true;
+      }
+    }
+    loginButton.addEventListener('click', () => {
+      window.location.assign(apiUrl('/api/auth/login?next=' + encodeURIComponent(location.href)));
+    });
+    logoutButton.addEventListener('click', async () => {
+      try {
+        const response = await fetch(apiUrl('/api/auth/logout'), {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'X-Requested-With': 'RelicApp' },
+        });
+        if (!response.ok) throw new Error('Failed to sign out');
+        authenticated = false;
+        serverSync = localApi;
+        importStatus.textContent = 'Signed out. Collection stays in this browser.';
+        await updateAccountUI();
+      } catch (error) {
+        importStatus.textContent = `Failed to sign out: ${error.message}`;
+      }
+    });
     function setCollectionView(view) {
       collectionView = view;
       ownedTab.setAttribute('aria-pressed', String(view === 'owned'));
@@ -405,9 +492,8 @@ __ADVISOR_JS__
       renderSeries();
     }
     unlockThrough.addEventListener('change', () => {
-      unlockedCount = Math.max(0, Math.min(unlockOrder.length, Number(unlockThrough.value) || 0));
-      localStorage.setItem(unlockKey, String(unlockedCount));
-      updateUnlocked();
+      applyUnlockedCount(unlockThrough.value);
+      saveCollection();
       render();
     });
     updateUnlocked();
@@ -816,8 +902,8 @@ __ADVISOR_JS__
     async function recognizeQueuedScreenshot(entryId) {
       const entry = queuedScreenshots.find(item => item.id === entryId);
       if (!entry || entry.busy) return;
-      if (!localApi) {
-        entry.status = 'Screenshot import needs relic_app_server.py (local mode).';
+      if (!canUseServer) {
+        entry.status = 'Screenshot import needs a relic_app_server.py backend.';
         renderQueuedScreenshots();
         return;
       }
@@ -825,9 +911,10 @@ __ADVISOR_JS__
       entry.status = `Recognizing relics (${entry.element})…`;
       renderQueuedScreenshots();
       try {
-        const response = await fetch('/api/import-screenshot', {
+        const response = await fetch(apiUrl('/api/import-screenshot'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' },
           body: JSON.stringify({ image: entry.image, element: entry.element }),
         });
         const result = await response.json();
@@ -1007,7 +1094,10 @@ __ADVISOR_JS__
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     render();
-    loadCollection();
+    (async () => {
+      await updateAccountUI();
+      await loadCollection();
+    })();
   </script>
 </body>
 </html>"""
@@ -1027,7 +1117,14 @@ def load_advisor_payload(all_relics: list[dict], max_pool: int | None) -> dict |
     return pull_advisor.advisor_payload(all_relics, data, set_records, max_pool=max_pool)
 
 
-def build_page(relics: list[dict], all_relics: list[dict], max_pool: int | None, *, use_icon_cache: bool) -> str:
+def build_page(
+    relics: list[dict],
+    all_relics: list[dict],
+    max_pool: int | None,
+    *,
+    use_icon_cache: bool,
+    api_origin: str,
+) -> str:
     browser_data = [
         {key: relic.get(key, "") for key in (
             "id", "name", "quality", "element", "set_name", "pool_id", "pool_name",
@@ -1062,6 +1159,7 @@ def build_page(relics: list[dict], all_relics: list[dict], max_pool: int | None,
         .replace("__ADVISOR_DATA__", advisor_data)
         .replace("__ADVISOR_JS__", advisor_js)
         .replace("__UNLOCK_ORDER__", unlock_data)
+        .replace("__API_ORIGIN__", json.dumps(api_origin))
     )
 
 
@@ -1071,6 +1169,7 @@ def main() -> None:
     parser.add_argument("--all-pools", action="store_true", help="include every relic series (default)")
     args = parser.parse_args()
     max_pool = None if args.all_pools else args.max_pool
+    api_origin = os.environ.get("PUBLIC_API_ORIGIN", "").rstrip("/")
 
     all_relics = json.loads(INPUT.read_text(encoding="utf-8"))
     relics = all_relics if max_pool is None else [
@@ -1078,14 +1177,15 @@ def main() -> None:
         if not relic.get("pool_id") or int(relic["pool_id"]) <= max_pool
     ]
 
-    local_page = build_page(relics, all_relics, max_pool, use_icon_cache=True)
-    pages_page = build_page(relics, all_relics, max_pool, use_icon_cache=False)
+    local_page = build_page(relics, all_relics, max_pool, use_icon_cache=True, api_origin=api_origin)
+    pages_page = build_page(relics, all_relics, max_pool, use_icon_cache=False, api_origin=api_origin)
     OUTPUT.write_text(local_page, encoding="utf-8")
     PAGES_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     PAGES_OUTPUT.write_text(pages_page, encoding="utf-8")
     pool_scope = "all" if max_pool is None else f"<= {max_pool}"
     print(f"Created: {OUTPUT} ({len(relics)} relics, pools {pool_scope})")
     print(f"Created: {PAGES_OUTPUT} (static GitHub Pages copy)")
+    print(f"API origin: {api_origin or 'same origin'}")
 
 
 if __name__ == "__main__":

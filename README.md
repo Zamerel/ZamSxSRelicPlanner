@@ -79,10 +79,11 @@ localStorage. `outputs/collection.json` is user data and is ignored by git.
 ## GitHub Pages
 
 `docs/index.html` is a self-contained static page: relic data and the pull
-advisor are embedded, so no backend is needed. The collection is kept in
-browser localStorage only, so it stays on that device/browser. Screenshot
-recognition is disabled because it needs the Python server; loading an already
-recognized JSON export still works.
+advisor are embedded, so it works without a backend. Without
+`PUBLIC_API_ORIGIN`, the collection is kept in browser localStorage only and
+screenshot recognition is disabled; loading an already recognized JSON export
+still works. With a configured backend, the page offers Discord sign-in and
+server-side sync (see below).
 
 Publishing:
 
@@ -97,6 +98,49 @@ and `/docs`.
 
 After changing scraper output or the app, run `python build_relics_app.py`
 again and commit the regenerated `docs/index.html`.
+
+## Discord account sync
+
+`relic_app_server.py` can also run as a public OAuth2 backend. It stores one
+SQLite row per Discord user (`users`, `sessions`, `collections`); anonymous
+visitors keep using localStorage / `outputs/collection.json` as before.
+
+Setup:
+
+1. In the Discord Developer Portal create an application and add this OAuth2
+   redirect URL: `<BACKEND_URL>/api/auth/callback`. The app only requests the
+   `identify` scope.
+2. Copy `.env.example` to `.env` (or set the same variables in your host's
+   dashboard) and fill in `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`,
+   `DISCORD_REDIRECT_URI`, `PUBLIC_ORIGIN`, `ALLOWED_ORIGINS`,
+   `PUBLIC_API_ORIGIN`, `COOKIE_SECURE=1`, `HOST=0.0.0.0` and `PORT`.
+   `ALLOWED_ORIGINS` must include `https://zamerel.github.io`.
+3. Deploy the backend and keep `data/relic-users.db` on persistent storage —
+   that file is the user database. Most hosts provide `PORT` automatically.
+4. Build the page with the same `PUBLIC_API_ORIGIN` and commit the result:
+
+   ```bash
+   PUBLIC_API_ORIGIN=https://your-backend.example.com python build_relics_app.py
+   ```
+
+   On Windows PowerShell:
+
+   ```powershell
+   $env:PUBLIC_API_ORIGIN = "https://your-backend.example.com"
+   python build_relics_app.py
+   ```
+
+5. Push to `main`; the Pages workflow publishes the updated page.
+
+On the page, **Sign in with Discord** starts OAuth. After the redirect the
+collection and the unlock selector are loaded from the server, and every
+change is saved there. Signing out switches back to browser-only storage.
+Sessions are HttpOnly cookies; the Discord access token is never stored.
+Writes additionally require an allowlisted `Origin` and the `X-Requested-With`
+header (both sent automatically by the app), which blocks cross-site requests.
+
+Keep `DISCORD_CLIENT_SECRET` and `data/` out of git (both are ignored), use
+HTTPS with `COOKIE_SECURE=1` in production, and back up `data/relic-users.db`.
 
 ## Series unlock
 
@@ -113,8 +157,8 @@ stage: `S1` for Verdantglade, Cinder Ridge and Aqualis, `S2` for Loong Haven,
 `S3` for Aethyris, `S4` for Harpadia, `S5` for Ignis and `S6` for Aeperis.
 All series are unlocked by default. Later series stay visible but locked, and
 are excluded from the relic list and from Pull advisor recommendations. The
-choice is saved in browser localStorage; it does not change the collection
-file.
+choice is saved in browser localStorage and, when signed in, together with the
+collection on the server.
 
 ## Pull advisor
 
@@ -172,14 +216,16 @@ template matching, edge/color signals, and SIFT. It downloads missing icons into
 | Path | Purpose |
 |---|---|
 | `scraper_relics.py` | Fetches and normalizes relic data. |
-| `build_relics_app.py` | Generates `outputs/relics-app.html` and `docs/index.html`. |
+| `build_relics_app.py` | Generates `outputs/relics-app.html` and `docs/index.html`; `PUBLIC_API_ORIGIN` enables server sync. |
 | `advisor.js` | In-page pull advisor engine, inlined by `build_relics_app.py`. |
 | `docs/index.html` | Published static GitHub Pages app (tracked build artifact). |
 | `.github/workflows/deploy-pages.yml` | Deploys `docs/` to GitHub Pages on pushes to `main`. |
 | `pull_advisor.py` | Power model, terminal advisor, and the data embedded in the app. |
-| `relic_app_server.py` | Serves the app and collection/import APIs on localhost. |
+| `relic_app_server.py` | Serves the app, collection/import APIs, and optional Discord OAuth + SQLite accounts. |
 | `import_relics_from_screenshot.py` | OpenCV screenshot recognition. |
 | `prepare_element_icons.py` | One-off element-icon generator; accepts `--source-dir` and `--output`. |
+| `.env.example` | Template for Discord OAuth, CORS, cookie and database settings. |
+| `data/` | Server-side SQLite user database (local/secret; ignored by git). |
 | `outputs/` | Generated data, app, collection, and icon cache (local only; only `.gitkeep` is tracked). |
 | `work/` | Local reference material from the source site (saved page, JS, screenshots). Not used at runtime and ignored by git. |
 | `tests/` | Regression tests; `test-results.json` is the importer baseline. |
