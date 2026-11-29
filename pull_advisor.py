@@ -1,6 +1,6 @@
 """Pull advisor: which series to spend each rarity of pull on, given the owned collection.
 
-    python pull_advisor.py [--top 5] [--max-pool 53] [--sets] [--stars]
+    python pull_advisor.py [--top 5] [--max-pool 53] [--sets] [--stars] [--stats]
 
 Needs outputs/relics.json + relics-source.json + set-bonuses.json (scraper_relics.py)
 and, optionally, outputs/collection.json. Standard library only.
@@ -27,8 +27,22 @@ MODEL (assumptions marked A):
   STAR_STEP = 20% of the base power per star. Awaken gives more than a normal star: k is
   how many times larger the awaken step is than a normal star step in the game's star
   tables (k = 1 with a warning if the tables do not show it).
-  A set bonus is a percentage of the power of a relic of the set's quality:
-      bonus power = (stat value / 10000) * RELIC_VALUE[quality]      (+1.2% -> 0.012)
+  A set bonus stat is NOT a share of a relic: it is a fixed number added to the character's
+  own stats (Speed +1.2%, Crit DMG +5%, ...). Flat, percentage and special stats are all
+  worth what the data says, which is worked out from the relics themselves:
+  - every relic of a quality is worth the same and so is every stat line on it, so the size
+    of a stat line on a relic of that quality (level 16, 0 stars) is what one line is worth.
+    Mythic: DMG Boost 2.5% = Crit Rate 5% = Crit DMG 7.5% = ATK% 12.5% = ATK 9751 ...
+  - the sizes of all qualities differ by one factor (Rare 0.2, Epic 0.4, Legendary 0.6 of
+    Mythic), so a stat that a quality's relics do not carry (Rare has only flat stats) is
+    sized from the other qualities. A set bonus stat that no relic carries (Heal Boost)
+    takes the size of the stat that has the same value in the same bonus.
+  - a set bonus stat is worth  value / size of that stat line on the set's quality  lines,
+    and one line is worth  RELIC_VALUE[quality] / lines  where lines = the variable stat lines
+    of a relic (1: ATK, Crit Rate, ... The elemental line is the same on every relic of a
+    quality, so it tells relics apart no more than it tells stats apart).
+  No other constants: a +1.2% Crit Rate is worth more than +1% Speed because Crit Rate
+  has a smaller line (5% against 12.5%).
   Relics without a series cannot be pulled: they are never recommended, and a set that
   needs one you do not own is out of reach.
 * Set bonuses (all 4 relics): collected (own all), 3 stars (all >= 3), awakened (all 6).
@@ -56,9 +70,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from pathlib import Path
+from statistics import median
 
 from scraper_relics import calculated_stats, row_at
 
@@ -138,6 +153,9 @@ def meets(stars: int | None, required: int) -> bool:
 # same and a quality is worth what it costs to craft, so one fragment of any relic is
 # worth 1 at the start. Change these numbers to value the qualities differently.
 RELIC_VALUE: dict[str, float] = dict(FRAGMENTS)
+
+# Relic level at which the sizes of stat lines are compared (the level the app shows).
+STAT_LEVEL = 16
 
 
 def clean_pool(pool) -> str:
@@ -257,9 +275,87 @@ def build_relics(rows: list[dict], growth: dict[str, tuple[float, ...]]) -> list
     ]
 
 
-def build_sets(records: list[dict]) -> tuple[list[RelicSet], list[str]]:
-    """Set bonus power = percentage of the power of a relic of the set's quality.
-    Stats that are not percentages (key without "Percent") are ignored, with a warning."""
+@dataclass(frozen=True)
+class StatScale:
+    """How big one stat line is, worked out from the relics (see the module docstring)."""
+
+    lines: dict[str, int]        # quality -> variable stat lines on one relic (what it is worth)
+    reference: str               # quality the sizes below are given for
+    base: dict[str, float]       # stat key -> size of one line on the reference quality
+    factor: dict[str, float]     # quality -> size of a line relative to the reference quality
+
+    def size(self, quality: str, key: str) -> float | None:
+        """Size of one line of stat `key` on a relic of `quality` (None = unknown)."""
+        if key not in self.base or quality not in self.factor:
+            return None
+        return self.base[key] * self.factor[quality]
+
+    def line_value(self, quality: str) -> float:
+        """Power of one stat line of a relic of `quality`."""
+        return RELIC_VALUE[quality] / self.lines[quality]
+
+
+def stat_scale(data: dict, rows: list[dict], set_records: list[dict] | None = None) -> tuple[StatScale, list[str]]:
+    """Sizes of stat lines per quality and stat, from the relics at STAT_LEVEL and 0 stars."""
+    sizes: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+    counts: dict[str, list[int]] = defaultdict(list)
+    for row in rows:
+        quality = row.get("quality")
+        if quality not in FRAGMENTS:
+            continue
+        stats = calculated_stats(data, row["raw"], STAT_LEVEL, 0)
+        raw = row["raw"]
+        variable = set(raw.get("lp", [])) | set(raw.get("ep", []))
+        counts[quality].append(sum(stat["key"] in variable for stat in stats))
+        for stat in stats:
+            if stat["value"] > 0:
+                sizes[quality][stat["key"]].append(stat["value"])
+    typical = {q: {k: median(v) for k, v in by_key.items()} for q, by_key in sizes.items()}
+    warnings: list[str] = []
+    if not typical:
+        return StatScale({}, "", {}, {}), warnings
+
+    reference = max(typical, key=lambda q: (len(typical[q]), RELIC_VALUE[q]))
+    factor = {reference: 1.0}
+    for quality, table in typical.items():
+        ratios = [table[k] / typical[reference][k] for k in table if k in typical[reference]]
+        if quality != reference:
+            if ratios:
+                factor[quality] = median(ratios)
+            else:
+                warnings.append(f"{QUALITY_NAMES[quality]}: no stat in common with {QUALITY_NAMES[reference]}; its sets are ignored.")
+    base: dict[str, float] = {}
+    for key in {k for table in typical.values() for k in table}:
+        base[key] = median(typical[q][key] / factor[q] for q in typical if key in typical[q] and q in factor)
+    lines = {q: Counter(c).most_common(1)[0][0] for q, c in counts.items()}
+
+    # a set bonus stat that no relic carries takes the size of the stat that has the same value
+    # in the same kind of bonus (same quality and condition): Heal Boost 0.4% next to DMG Boost 0.4%
+    known: dict[tuple[str, str, float], set[float]] = defaultdict(set)
+    unknown: list[tuple[str, tuple[str, str, float]]] = []
+    for record in set_records or []:
+        for bonus in record.get("bonuses", []):
+            for stat in bonus.get("stats", []):
+                slot = (record.get("quality", ""), bonus["condition_key"], stat["value"])
+                if stat["key"] in base:
+                    known[slot].add(base[stat["key"]])
+                else:
+                    unknown.append((stat["key"], slot))
+    guessed: dict[str, set[float]] = defaultdict(set)
+    for key, slot in unknown:
+        guessed[key] |= known.get(slot) or {-1.0}
+    for key, found in guessed.items():
+        if len(found) == 1 and -1.0 not in found:
+            base[key] = next(iter(found))
+    return StatScale(lines, reference, base, factor), warnings
+
+
+def build_sets(records: list[dict], scale: StatScale) -> tuple[list[RelicSet], list[str]]:
+    """Set bonus power: each stat is worth  value / size of a line  lines of the set's quality.
+
+    A stat of the bonus has the same size scale as the stats on relics (the game stores 1% as
+    100), is added to the character and so is not a share of a relic; flat, percentage and
+    special stats are all compared through the size of their relic line."""
     ignored: set[str] = set()
     sets = []
     for record in records:
@@ -268,10 +364,11 @@ def build_sets(records: list[dict]) -> tuple[list[RelicSet], list[str]]:
         for bonus in record.get("bonuses", []):
             total = 0.0
             for stat in bonus.get("stats", []):
-                if not stat["key"].endswith("Percent"):
+                size = scale.size(quality, stat["key"])
+                if size is None or quality not in scale.lines:
                     ignored.add(stat["key"])
-                elif quality in RELIC_VALUE:
-                    total += stat["value"] / 10000 * RELIC_VALUE[quality]
+                else:
+                    total += stat["value"] / size * scale.line_value(quality)
             power[bonus["condition_key"]] = total
         sets.append(
             RelicSet(
@@ -282,7 +379,7 @@ def build_sets(records: list[dict]) -> tuple[list[RelicSet], list[str]]:
                 bonus_power=power,
             )
         )
-    warnings = ["Set bonus stats that are not percentages were ignored: " + ", ".join(sorted(ignored))] if ignored else []
+    warnings = ["Set bonus stats with no known size were ignored: " + ", ".join(sorted(ignored))] if ignored else []
     return sets, warnings
 
 
@@ -379,8 +476,9 @@ def pull_ev(values: dict[str, float | None], pull_quality: str) -> tuple[float, 
 def _setup(rows: list[dict], data: dict, set_records: list[dict] | None):
     growth, notes = star_growth(data, rows)
     relics = build_relics(rows, growth)
-    sets, set_notes = build_sets(set_records or [])
-    warnings = notes + set_notes
+    scale, scale_notes = stat_scale(data, rows, set_records)
+    sets, set_notes = build_sets(set_records or [], scale)
+    warnings = notes + scale_notes + set_notes
     if not set_records:
         warnings.append("No set bonuses loaded (outputs/set-bonuses.json): ranking ignores sets.")
     return relics, sets, warnings
@@ -520,6 +618,20 @@ def set_report(rows: list[dict], data: dict, set_records: list[dict]) -> dict[st
     }
 
 
+def stat_report(data: dict, rows: list[dict], set_records: list[dict]) -> list[tuple[str, dict[str, float | None], float]]:
+    """Per stat that a set bonus uses: (name, size of one relic line per quality, value of 1 unit
+    relative to the cheapest stat). Sorted from the most to the least valuable per unit."""
+    scale, _ = stat_scale(data, rows, set_records)
+    used = sorted({s["key"]: s.get("name", s["key"]) for r in set_records for b in r.get("bonuses", []) for s in b.get("stats", [])}.items())
+    items = []
+    for key, name in used:
+        sizes = {q: scale.size(q, key) for q in QUALITIES}
+        ref = scale.base.get(key)
+        items.append((f"{name} ({key})", sizes, ref))
+    best = max((r for _, _, r in items if r), default=1.0)
+    return [(name, sizes, best / ref if ref else 0.0) for name, sizes, ref in sorted(items, key=lambda x: x[2] or 1e18)]
+
+
 # --------------------------------------------------------------------------- CLI
 
 def load_inputs(output_dir: Path) -> tuple[list[dict], dict, dict[str, int], list[dict]]:
@@ -543,6 +655,7 @@ def main() -> None:
     parser.add_argument("--top", type=int, default=5, help="series to list per rarity")
     parser.add_argument("--max-pool", type=int, default=53, help="highest series to consider")
     parser.add_argument("--sets", action="store_true", help="print set bonus power vs relic power")
+    parser.add_argument("--stats", action="store_true", help="print the size of a stat line per quality (what a stat is worth)")
     parser.add_argument("--stars", action="store_true", help="print the game's star growth next to the model")
     args = parser.parse_args()
 
@@ -553,6 +666,13 @@ def main() -> None:
             for name, values in item.items():
                 print(f"  {rarity:<10}{name:<7}" + " ".join(f"{v:>6.2f}" for v in values))
         print()
+    if args.stats:
+        print("Stat sizes: one stat line of a relic (level %d, 0 stars) per quality; value = worth of one unit vs the weakest stat." % STAT_LEVEL)
+        print(f"{'stat':<34}{'Rare':>8}{'Epic':>8}{'Legendary':>11}{'Mythic':>8}{'value':>8}")
+        for name, sizes, value in stat_report(data, rows, set_records):
+            cells = "".join(f"{(sizes[q] or 0) / 100:>{w}.2f}" for q, w in zip(QUALITIES, (8, 8, 11, 8)))
+            print(f"{name[:33]:<34}{cells}{value:>8.2f}")
+        print("(percent stats in %, flat stats in game units)\n")
     if args.sets:
         print("Set bonus power relative to the relics of the set (average per rarity):")
         print(f"{'':<10}{'collected':>11}{'to 3 stars':>12}{'3 -> 6':>10}{'all bonuses vs 6-star relics':>31}")

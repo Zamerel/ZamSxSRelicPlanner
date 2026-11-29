@@ -35,7 +35,7 @@ or user data and stays local; a fresh clone contains just `outputs/.gitkeep`.
 1. Fetch and normalize the relic data:
 
 ```bash
-python scraper_relics.py --level 1 --stars 0
+python scraper_relics.py --level 16 --stars 0
 ```
 
 This writes:
@@ -53,9 +53,10 @@ This writes:
 python build_relics_app.py
 ```
 
-By default the app includes series pools `<= 53` (Verdantglade through
-Aethyris) plus relics without a series: 659 of the 1,379 relics. Use
-`--all-pools` to include everything, or `--max-pool N` to change the cutoff.
+By default the app includes every series pool (1,379 relics, 17 pullable
+series across eight maps) plus relics without a series. Use `--max-pool N`
+to build a smaller page with series pools `<= N` only; `--all-pools` is an
+alias for the default.
 
 Cached icons in `outputs/relic-icon-cache/` are referenced locally; missing
 icons fall back to the Purrwikimania URL.
@@ -72,15 +73,30 @@ Open <http://127.0.0.1:8765/relics-app.html>.
 The collection is stored in `outputs/collection.json` and mirrored in browser
 localStorage. `outputs/collection.json` is user data and is ignored by git.
 
+## Series unlock
+
+Series unlock in the game in a fixed order: Verdantglade, Cinder Ridge,
+Aqualis, Loong Haven (Celestial Crafts, Ethereal Oracle), Aethyris (Aurora
+Pact, Starfall Covenant, Gloomlit Tenet), Harpadia (Jocular Feast, Absurd
+Comedy, Wondrous Musing), Ignis (Frostfire Waltz, Frostfire Rhapsody,
+Equilibrium Axiom), Aeperis (Prismatic Radiance, Everlasting Covenant,
+Hallowed Verses). Within a map the order follows the series pool id.
+
+The **Unlocked through** selector on the page picks the last available
+series. All series are unlocked by default. Later series stay visible but
+locked, and are excluded from the relic list and from Pull advisor
+recommendations. The choice is saved in browser localStorage; it does not
+change the collection file.
+
 ## Pull advisor
 
 The page has a **Pull advisor** panel (collapsed by default) that shows, for each pull rarity (Rare/Epic/Legendary/Mythic), the five best series to spend it on. It recalculates live from your collection, works offline (also from `file://`), and clicking a series opens it. The score is the expected power gained per pull, including the shared per-rarity pity, set bonuses and awaken with universal fragments.
 
 The page needs `outputs/relics-source.json` and `outputs/set-bonuses.json` (both written by `scraper_relics.py`) when it is built; power values are precomputed by `pull_advisor.py` and embedded together with the engine `advisor.js`. Rebuild with `python build_relics_app.py` after scraping.
 
-Terminal version (reads `outputs/collection.json`): `python pull_advisor.py [--top 5] [--max-pool 53] [--sets]`; `--sets` prints how much power set bonuses give compared with the relics of the set.
+Terminal version (reads `outputs/collection.json`): `python pull_advisor.py [--top 5] [--max-pool N] [--sets]`; `--sets` prints how much power set bonuses give compared with the relics of the set.
 
-Power model: every relic of a quality is worth the same, `power(quality, stars) = RELIC_VALUE[quality] * (1 + 0.2 * stars)` for 0-5 stars (`RELIC_VALUE` defaults to the crafting cost in fragments), and awaken adds more than a normal star (calibrated from the game's star tables; `python pull_advisor.py --stars` prints the tables next to the model). A set bonus is a percentage of the power of a relic of the set's quality: `bonus = stat value / 10000 * RELIC_VALUE[quality]`. Relics without a series cannot be pulled and are never recommended. Model details and assumptions are in the `pull_advisor.py` docstring. Tests: `python tests/test_pull_advisor.py` (includes a check that `advisor.js` and `pull_advisor.py` agree; needs node).
+Power model: every relic of a quality is worth the same, `power(quality, stars) = RELIC_VALUE[quality] * (1 + 0.2 * stars)` for 0-5 stars (`RELIC_VALUE` defaults to the crafting cost in fragments), and awaken adds more than a normal star (calibrated from the game's star tables; `python pull_advisor.py --stars` prints the tables next to the model). A set bonus stat is not a share of a relic: it is a fixed number added to the character's own stats (Speed +1.2%, Crit DMG +5%, ...). What a stat is worth is worked out from the relics: every relic of a quality, and so its variable stat line, is worth the same, so the size of a stat line on a relic of that quality (level 16, 0 stars) is what one line is worth (Mythic: DMG Boost 2.5% = Crit Rate 5% = Crit DMG 7.5% = ATK% 12.5% = ...). Sizes of the qualities differ by one factor, so stats that a quality does not carry (Rare has only flat stats) are sized from the others, and a bonus stat that no relic carries (Heal Boost) takes the size of the stat with the same value in the same bonus. A bonus is worth `value / line size` lines, one line being `RELIC_VALUE[quality]` (a relic is worth its one variable stat line; the elemental line is identical on every relic of a quality). No other constants. `python pull_advisor.py --stats` prints the sizes. Relics without a series cannot be pulled and are never recommended. Model details and assumptions are in the `pull_advisor.py` docstring. Tests: `python tests/test_pull_advisor.py` (includes a check that `advisor.js` and `pull_advisor.py` agree; needs node).
 
 ## Screenshot import
 

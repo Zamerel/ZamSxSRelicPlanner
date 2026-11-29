@@ -31,7 +31,7 @@ def make_data(relics: list[dict]) -> dict:
 
 
 def make_row(rid: int, quality: str, pool: int, curve: int) -> dict:
-    raw = {"id": rid, "cv": curve, "sc": 1, "sp": ["atk"], "lp": [], "ep": []}
+    raw = {"id": rid, "cv": curve, "sc": 1, "sp": [], "lp": ["atk"], "ep": []}
     return {
         "id": rid, "name": f"R{rid}", "quality": quality, "pool_id": pool,
         "pool_name": f"Series {pool}", "map_name": f"Map {pool}", "raw": raw,
@@ -63,14 +63,15 @@ def simulate(values: dict, pull_quality: str, pulls: int, seed: int = 1) -> floa
 
 
 def make_set(set_id: int, relic_ids: list[int], quality: str, collected: int, three: int, awaken: int) -> dict:
-    stat = lambda v: [{"key": "atkPercent", "name": "ATK", "value": v, "display": ""}]
+    stat = lambda v: [{"key": "atk", "name": "ATK", "value": v, "display": ""}]
     return {
         "id": set_id, "name": f"Set {set_id}", "quality": quality, "element": "Light",
         "relic_ids": relic_ids,
+        # a value of 0 means the set has no bonus at that condition
         "bonuses": [
-            {"condition_key": "FullCollected", "stats": stat(collected)},
-            {"condition_key": "FullThreeStar", "stats": stat(three)},
-            {"condition_key": "FullMaxStar", "stats": stat(awaken)},
+            {"condition_key": key, "stats": stat(value)}
+            for key, value in (("FullCollected", collected), ("FullThreeStar", three), ("FullMaxStar", awaken))
+            if value
         ],
     }
 
@@ -79,7 +80,7 @@ def model(rows: list[dict], sets: list[dict], owned: dict, obtainable: set | Non
     data = make_data([r["raw"] for r in rows])
     growth, _ = pa.star_growth(data, rows)
     relics = pa.build_relics(rows, growth)
-    built, _ = pa.build_sets(sets)
+    built, _ = pa.build_sets(sets, pa.stat_scale(data, rows, sets)[0])
     ids = {r.id for r in relics if r.pool_id} if obtainable is None else obtainable
     values, universal = pa.value_model(relics, built, owned, ids)
     return {r.id: r for r in relics}, values, universal
@@ -165,26 +166,81 @@ def test_set_bonus_spread_over_remaining_cost() -> None:
     owned = {"1": 0, "2": 0, "3": 0}
     _, plain, _ = model(rows, [], owned)
     _, with_set, _ = model(rows, sets, owned)
-    bonus = 2000 / 10000 * pa.RELIC_VALUE["Blue"]            # 20% of a Rare relic's power
-    assert abs(pa.build_sets(sets)[0][0].bonus_power["FullCollected"] - bonus) < 1e-12
+    data = make_data([r["raw"] for r in rows])
+    # a line of "atk" is 1000 on these relics (1 line each): 2000 is two lines of a Rare relic
+    bonus = 2000 / 1000 * pa.RELIC_VALUE["Blue"]
+    built = pa.build_sets(sets, pa.stat_scale(data, rows, sets)[0])[0]
+    assert abs(built[0].bonus_power["FullCollected"] - bonus) < 1e-12
     # only relic 4 is missing: cost 20, so each of its fragments carries bonus / 20
     assert abs(with_set["4"] - plain["4"] - bonus / 20) < 1e-12
     # owned members already met "collected" and gain nothing from it
     assert with_set["1"] == plain["1"]
 
 
-def test_set_bonus_is_a_percentage_of_the_sets_quality() -> None:
-    gold = make_set(1, [1, 2, 3, 4], "Gold", collected=120, three=0, awaken=0)
-    blue = make_set(2, [5, 6, 7, 8], "Blue", collected=120, three=0, awaken=0)
-    built, notes = pa.build_sets([gold, blue])
-    assert notes == [] or "not percentages" in notes[0]
-    assert abs(built[0].bonus_power["FullCollected"] - 0.012 * pa.RELIC_VALUE["Gold"]) < 1e-12
-    assert abs(built[1].bonus_power["FullCollected"] - 0.012 * pa.RELIC_VALUE["Blue"]) < 1e-12
-    # a bonus on a stat that is not a percentage is ignored and reported
-    flat = make_set(3, [1], "Blue", 0, 0, 0)
-    flat["bonuses"][0]["stats"][0]["key"] = "BaseAttack"
-    sets, notes = pa.build_sets([flat])
-    assert sets[0].bonus_power["FullCollected"] == 0 and "BaseAttack" in notes[0]
+def stat_world() -> tuple[dict, list[dict]]:
+    """Relics shaped like the game's: Mythic carries flat and percentage stats of different
+    sizes, Rare only flat ones (every quality is 0.2 / 0.4 / 0.6 / 1.0 of the Mythic sizes)."""
+    gold = {"Atk": 9751, "Dmg": 250, "Crit": 500, "CritDmg": 750, "AtkPct": 1250, "Aegis": 575}
+    blue = {"Atk": 1950, "Aegis": 115}
+    data = {
+        "maxLv": 28, "props": {}, "star": {"1": {"0": {}}},
+        "curves": {"1": {"16": gold}, "2": {"16": blue}},
+    }
+    rows = []
+    for i, key in enumerate(("Dmg", "Crit", "CritDmg", "AtkPct")):
+        raw = {"id": 10 + i, "cv": 1, "sc": 1, "sp": ["Aegis"], "lp": [key], "ep": []}
+        rows.append({"id": 10 + i, "quality": "Gold", "raw": raw})
+    for i in range(3):
+        raw = {"id": 20 + i, "cv": 2, "sc": 1, "sp": ["Aegis"], "lp": ["Atk"], "ep": []}
+        rows.append({"id": 20 + i, "quality": "Blue", "raw": raw})
+    raw = {"id": 30, "cv": 1, "sc": 1, "sp": ["Aegis"], "lp": ["Atk"], "ep": []}
+    rows.append({"id": 30, "quality": "Gold", "raw": raw})
+    return data, rows
+
+
+def test_stat_sizes_come_from_the_relics() -> None:
+    data, rows = stat_world()
+    scale, notes = pa.stat_scale(data, rows)
+    assert notes == [] and scale.lines == {"Gold": 1, "Blue": 1}
+    # Mythic: DMG 2.5% = Crit Rate 5% = Crit DMG 7.5% = ATK% 12.5%
+    assert [scale.size("Gold", k) for k in ("Dmg", "Crit", "CritDmg", "AtkPct")] == [250, 500, 750, 1250]
+    assert abs(scale.factor["Blue"] - 0.2) < 1e-3
+    # Rare relics carry no percentage stat, its size comes from the other quality
+    assert abs(scale.size("Blue", "AtkPct") - 250) < 0.1   # data is rounded
+    assert scale.size("Blue", "Nope") is None
+
+
+def set_of(quality: str, key: str, value: int, extra: dict | None = None) -> dict:
+    record = make_set(1, [1], quality, value, 0, 0)
+    record["bonuses"][0]["stats"][0]["key"] = key
+    return record
+
+
+def test_set_bonus_value_follows_the_stat() -> None:
+    data, rows = stat_world()
+    sets = [set_of("Gold", "Crit", 120), set_of("Gold", "AtkPct", 120), set_of("Blue", "AtkPct", 100)]
+    scale, _ = pa.stat_scale(data, rows, sets)
+    gold_crit, gold_atk, blue_atk = (s.bonus_power["FullCollected"] for s in pa.build_sets(sets, scale)[0])
+    line = pa.RELIC_VALUE["Gold"]       # a relic is worth one variable stat line
+    assert abs(gold_crit - 120 / 500 * line) < 1e-9
+    # the same number of percent is worth 2.5x more as Crit Rate than as ATK% (5% vs 12.5% per line)
+    assert abs(gold_crit / gold_atk - 2.5) < 1e-9
+    # a Rare set bonus is sized in Rare lines, although Rare relics have no percentage stats
+    assert abs(blue_atk - 100 / 250 * pa.RELIC_VALUE["Blue"]) < 1e-3
+    # the number counts, the kind of stat does not
+    big = pa.build_sets([set_of("Gold", "Crit", 240)], scale)[0][0]
+    assert abs(big.bonus_power["FullCollected"] / gold_crit - 2) < 1e-9
+
+
+def test_set_bonus_stat_no_relic_carries() -> None:
+    data, rows = stat_world()
+    sets = [set_of("Gold", "Dmg", 70), set_of("Gold", "Heal", 70), set_of("Gold", "Mystery", 33)]
+    scale, _ = pa.stat_scale(data, rows, sets)
+    built, notes = pa.build_sets(sets, scale)
+    # Heal has the same value as Dmg in the same kind of bonus: it is sized like Dmg
+    assert built[1].bonus_power == built[0].bonus_power
+    # nothing to compare Mystery with: ignored and reported
+    assert built[2].bonus_power["FullCollected"] == 0 and "Mystery" in notes[0]
 
 
 def test_unreachable_set_is_worth_nothing() -> None:
@@ -218,8 +274,8 @@ def test_set_report() -> None:
     sets = [make_set(9, [1, 2, 3, 4], "Blue", 1000, 1000, 1000)]
     data = make_data([r["raw"] for r in rows])
     report = pa.set_report(rows, data, sets)["Rare"]
-    bonus = 0.1 * pa.RELIC_VALUE["Blue"]
-    assert abs(report["collected"] - bonus / (4 * pa.RELIC_VALUE["Blue"])) < 1e-12   # 2.5% of 4 relics
+    bonus = 1000 / 1000 * pa.RELIC_VALUE["Blue"]
+    assert abs(report["collected"] - bonus / (4 * pa.RELIC_VALUE["Blue"])) < 1e-12
     growth, _ = pa.star_growth(data, rows)
     power6 = 4 * pa.RELIC_VALUE["Blue"] * growth["Blue"][6]
     assert abs(report["all_in"] - 3 * bonus / power6) < 1e-12

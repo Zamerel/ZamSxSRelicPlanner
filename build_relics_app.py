@@ -1,7 +1,10 @@
 """Builds a local HTML app with the relic list and series/element filters.
 
 Run after scraper_relics.py:
-    python build_relics_app.py [--max-pool 53 | --all-pools]
+    python build_relics_app.py [--max-pool N]
+
+All series are included by default; --max-pool N limits the build to a given
+series pool, and --all-pools is kept as an alias for the default.
 """
 
 from __future__ import annotations
@@ -15,7 +18,29 @@ from pathlib import Path
 INPUT = Path("outputs/relics.json")
 OUTPUT = Path("outputs/relics-app.html")
 ICON_CACHE = Path("outputs/relic-icon-cache")
-DEFAULT_MAX_POOL = 53
+DEFAULT_MAX_POOL = None  # every series is unlocked in the app by default
+
+# Game unlock order: one entry per pullable series (map + series name from the
+# screenshots). Sorted by pool_id, which is the order the game unlocks them.
+SERIES_UNLOCK_ORDER = [
+    (11, "Verdantglade", "Sylvan Relics"),
+    (21, "Cinder Ridge", "Machina Trove"),
+    (31, "Aqualis", "Ukiyo Tales"),
+    (41, "Loong Haven", "Celestial Crafts"),
+    (42, "Loong Haven", "Ethereal Oracle"),
+    (51, "Aethyris", "Aurora Pact"),
+    (52, "Aethyris", "Starfall Covenant"),
+    (53, "Aethyris", "Gloomlit Tenet"),
+    (61, "Harpadia", "Jocular Feast"),
+    (62, "Harpadia", "Absurd Comedy"),
+    (63, "Harpadia", "Wondrous Musing"),
+    (71, "Ignis", "Frostfire Waltz"),
+    (72, "Ignis", "Frostfire Rhapsody"),
+    (73, "Ignis", "Equilibrium Axiom"),
+    (81, "Aeperis", "Prismatic Radiance"),
+    (82, "Aeperis", "Everlasting Covenant"),
+    (83, "Aeperis", "Hallowed Verses"),
+]
 
 
 HTML = """<!doctype html>
@@ -41,6 +66,13 @@ HTML = """<!doctype html>
     .series-map { display: block; font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
     .series-name { display: block; margin-top: 4px; color: #a6a6a6; font-size: .82rem; white-space: nowrap; }
     .series-button[aria-pressed="true"] .series-name { color: #5e6040; }
+    .series-button[data-locked="true"] { opacity: .4; cursor: not-allowed; }
+    .series-button[data-locked="true"]:hover { background: transparent; color: #f1f1f1; }
+    .series-button[data-locked="true"] .series-name { color: #a6a6a6; }
+    .unlock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 10px; }
+    .unlock-bar label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+    .unlock-select { min-width: 260px; padding: 8px 10px; border: 1px solid #555; border-radius: 18px; color: #eee; background: #252525; font: inherit; }
+    .unlock-note { margin: 0; font-size: .85rem; opacity: .8; }
     .collection-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 10px; }
     .collection-tabs button, .card-action, .star-control { border: 0; border-radius: 18px; padding: 8px 13px; font: inherit; cursor: pointer; }
     .collection-tabs button { background: #252525; color: #eee; }
@@ -148,6 +180,12 @@ HTML = """<!doctype html>
     <button id="series-mode" type="button" aria-pressed="true">Series</button>
     <button id="element-mode" type="button" aria-pressed="false">Element</button>
   </div>
+  <div class="unlock-bar">
+    <label>Unlocked through
+      <select id="unlock-through" class="unlock-select" aria-label="Last unlocked series"></select>
+    </label>
+    <p id="unlock-note" class="unlock-note" aria-live="polite"></p>
+  </div>
   <nav id="series" class="series-strip" aria-label="Select relic series"></nav>
   <nav id="elements" class="element-strip" aria-label="Select element" hidden>
     <button class="element-button" type="button" data-element="Light" aria-label="Light" aria-pressed="true"><img alt=""></button>
@@ -207,9 +245,12 @@ HTML = """<!doctype html>
 __ADVISOR_JS__
     const allRelics = JSON.parse(document.getElementById('relic-data').textContent);
     const elementIcons = __ELEMENT_ICONS__;
-    // The build already limits the embedded data to the configured series range.
+    // All series are embedded; the unlock selector below blocks later ones.
     const relics = allRelics;
+    const unlockOrder = __UNLOCK_ORDER__;
     const series = document.getElementById('series');
+    const unlockThrough = document.getElementById('unlock-through');
+    const unlockNote = document.getElementById('unlock-note');
     const elements = document.getElementById('elements');
     const seriesMode = document.getElementById('series-mode');
     const elementMode = document.getElementById('element-mode');
@@ -236,7 +277,13 @@ __ADVISOR_JS__
     const relicById = new Map(relics.map(r => [String(r.id), r]));
     const esc = value => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
     const collectionKey = 'purrwikimania-relic-collection-v1';
+    const unlockKey = 'purrwikimania-unlocked-series-v1';
     let owned = JSON.parse(localStorage.getItem(collectionKey) || '{}');
+    const savedUnlock = localStorage.getItem(unlockKey);
+    let unlockedCount = savedUnlock === null ? unlockOrder.length
+      : Math.max(0, Math.min(unlockOrder.length, Math.trunc(Number(savedUnlock) || 0)));
+    let unlockedPools = new Set(unlockOrder.slice(0, unlockedCount).map(s => Number(s.id)));
+    const isSeriesUnlocked = id => id === 'other' || !id || unlockedPools.has(Number(id));
     let collectionView = 'unowned';
     let saveQueue = Promise.resolve();
 
@@ -302,10 +349,35 @@ __ADVISOR_JS__
       render();
     }
 
+    const unlockIndex = new Map(unlockOrder.map((s, i) => [String(s.id), i]));
     const seriesItems = [...new Map(relics.filter(r => r.pool_id).map(r => [r.pool_id, r])).values()]
-      .sort((a, b) => Number(a.pool_id) - Number(b.pool_id));
+      .sort((a, b) => (unlockIndex.get(String(a.pool_id)) ?? unlockOrder.length)
+        - (unlockIndex.get(String(b.pool_id)) ?? unlockOrder.length)
+        || Number(a.pool_id) - Number(b.pool_id));
     seriesItems.push({ pool_id: 'other', map_name: 'Other', pool_name: 'No series' });
     let chosenSeries = String(seriesItems[0].pool_id);
+    unlockThrough.innerHTML = [
+      '<option value="0">None (all series blocked)</option>',
+      ...unlockOrder.map((s, i) => `<option value="${i + 1}">${i + 1}. ${esc(s.map)} — ${esc(s.name)}</option>`),
+    ].join('');
+    function updateUnlocked() {
+      unlockedPools = new Set(unlockOrder.slice(0, unlockedCount).map(s => Number(s.id)));
+      unlockThrough.value = String(unlockedCount);
+      const last = unlockOrder[unlockedCount - 1];
+      unlockNote.textContent = !last ? 'All pullable series are blocked.'
+        : `Unlocked ${unlockedCount} of ${unlockOrder.length} series (through ${last.map} — ${last.name}).`;
+      if (!isSeriesUnlocked(chosenSeries)) {
+        chosenSeries = String(seriesItems.find(item => isSeriesUnlocked(item.pool_id)).pool_id);
+      }
+      renderSeries();
+    }
+    unlockThrough.addEventListener('change', () => {
+      unlockedCount = Math.max(0, Math.min(unlockOrder.length, Number(unlockThrough.value) || 0));
+      localStorage.setItem(unlockKey, String(unlockedCount));
+      updateUnlocked();
+      render();
+    });
+    updateUnlocked();
     let chosenElement = 'Light';
     let filterMode = 'series';
     screenshotElement.value = chosenElement;
@@ -316,11 +388,17 @@ __ADVISOR_JS__
       });
     }
     renderElementIcons();
-    series.innerHTML = seriesItems.map(item => `
-      <button class="series-button" type="button" data-series="${esc(item.pool_id)}" aria-pressed="${String(item.pool_id) === chosenSeries}">
-        <span class="series-map">${esc(item.map_name)}</span>
+    function renderSeries() {
+      series.innerHTML = seriesItems.map(item => {
+        const locked = !isSeriesUnlocked(item.pool_id);
+        return `
+      <button class="series-button" type="button" data-series="${esc(item.pool_id)}" data-locked="${locked}" aria-pressed="${String(item.pool_id) === chosenSeries}"${locked ? ' disabled title="Blocked series"' : ''}>
+        <span class="series-map">${locked ? '🔒 ' : ''}${esc(item.map_name)}</span>
         <span class="series-name">${esc(item.pool_name)}</span>
-      </button>`).join('');
+      </button>`;
+      }).join('');
+    }
+    renderSeries();
 
     const qualityOrder = ['Gold', 'Orange', 'Purple', 'Blue'];
     const qualityNames = { Gold: 'Mythic', Orange: 'Legendary', Purple: 'Epic', Blue: 'Rare' };
@@ -356,6 +434,7 @@ __ADVISOR_JS__
       const term = search.value.trim().toLocaleLowerCase();
       const chosen = chosenSeries;
       const filtered = relics.filter(r =>
+        isSeriesUnlocked(r.pool_id) &&
         (term || (filterMode === 'series'
           ? (chosen === 'other' ? !r.pool_id : String(r.pool_id) === chosen)
           : r.element === chosenElement)) &&
@@ -380,6 +459,7 @@ __ADVISOR_JS__
       renderAdvisor();
     }
     function selectSeries(id) {
+      if (!isSeriesUnlocked(id)) return;
       chosenSeries = String(id);
       let chosen = null;
       series.querySelectorAll('[data-series]').forEach(item => {
@@ -872,9 +952,15 @@ __ADVISOR_JS__
       }
       if (!advisorBox.open) return;
       const result = advisor.recommend(owned);
+      const byRarity = Object.fromEntries(Object.entries(result.by_rarity).map(([rarity, options]) => {
+        const allowed = options.filter(o => isSeriesUnlocked(o.series_id));
+        const best = allowed.length ? allowed[0].ev : 0;
+        return [rarity, allowed.map(o => ({ ...o, index: best ? 100 * o.ev / best : 0 }))];
+      }));
       advisorNote.textContent = 'Best series for each pull rarity, updated with your collection (index: best series of that rarity = 100; owned/total relics of that rarity in the series). Click a series to open it. '
-        + result.warnings.join(' ');
-      advisorTable.innerHTML = Object.entries(result.by_rarity).map(([rarity, options]) => {
+        + result.warnings.join(' ')
+        + (unlockedCount < unlockOrder.length ? ' Blocked series are excluded.' : '');
+      advisorTable.innerHTML = Object.entries(byRarity).map(([rarity, options]) => {
         const items = options.length && options[0].ev > 0
           ? options.slice(0, 5).map((o, i) => `<li${i === 0 ? ' class="best"' : ''}><button type="button" data-advisor-series="${esc(o.series_id)}"><span>${esc(o.series)}</span><span>${o.index.toFixed(1)} <small>${o.owned}/${o.total}</small></span></button></li>`).join('')
           : '<li><button type="button" disabled>Nothing to gain</button></li>';
@@ -912,18 +998,16 @@ def load_advisor_payload(all_relics: list[dict], max_pool: int | None) -> dict |
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Builds the local relics HTML app.")
-    parser.add_argument("--max-pool", type=int, default=DEFAULT_MAX_POOL, help="highest relic series pool to include")
-    parser.add_argument("--all-pools", action="store_true", help="include every relic series")
+    parser.add_argument("--max-pool", type=int, default=DEFAULT_MAX_POOL, help="highest relic series pool to include (default: all)")
+    parser.add_argument("--all-pools", action="store_true", help="include every relic series (default)")
     args = parser.parse_args()
+    max_pool = None if args.all_pools else args.max_pool
 
     all_relics = json.loads(INPUT.read_text(encoding="utf-8"))
-    if args.all_pools:
-        relics = all_relics
-    else:
-        relics = [
-            relic for relic in all_relics
-            if not relic.get("pool_id") or int(relic["pool_id"]) <= args.max_pool
-        ]
+    relics = all_relics if max_pool is None else [
+        relic for relic in all_relics
+        if not relic.get("pool_id") or int(relic["pool_id"]) <= max_pool
+    ]
 
     browser_data = [
         {key: relic.get(key, "") for key in (
@@ -945,17 +1029,23 @@ def main() -> None:
         for path in Path("outputs/element-icons").glob("*.png")
         if path.stem.endswith(("-active", "-inactive"))
     }
-    advisor_payload = load_advisor_payload(all_relics, None if args.all_pools else args.max_pool)
+    advisor_payload = load_advisor_payload(all_relics, max_pool)
     advisor_data = json.dumps(advisor_payload, separators=(",", ":")).replace("<", "\\u003c")
     advisor_js = Path(__file__).with_name("advisor.js").read_text(encoding="utf-8")
+    unlock_data = json.dumps(
+        [{"id": pool, "map": map_name, "name": series_name}
+         for pool, map_name, series_name in SERIES_UNLOCK_ORDER],
+        ensure_ascii=False,
+    ).replace("<", "\\u003c")
     page = (
         HTML.replace("__DATA__", data)
         .replace("__ELEMENT_ICONS__", json.dumps(element_icons))
         .replace("__ADVISOR_DATA__", advisor_data)
         .replace("__ADVISOR_JS__", advisor_js)
+        .replace("__UNLOCK_ORDER__", unlock_data)
     )
     OUTPUT.write_text(page, encoding="utf-8")
-    pool_scope = "all" if args.all_pools else f"<= {args.max_pool}"
+    pool_scope = "all" if max_pool is None else f"<= {max_pool}"
     print(f"Created: {OUTPUT} ({len(relics)} relics, pools {pool_scope})")
 
 
