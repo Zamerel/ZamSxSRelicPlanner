@@ -17,7 +17,7 @@ PUBLIC_ORIGIN = "https://zamsxs-relic-backend.zamsxs.workers.dev"
 ALLOWED_ORIGINS = "https://zamerel.github.io"
 COOKIE_SECURE = "1"
 SESSION_TTL_SECONDS = "2592000"
-RENDER_HEALTH_URL = ""
+RENDER_HEALTH_URL = "https://zamsxsrelicplanner.onrender.com/api/health"
 
 [triggers]
 crons = ["*/10 * * * *"]
