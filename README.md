@@ -115,8 +115,11 @@ Setup with Fly.io (chosen default):
    ```
 
    Copy the Client ID and Client Secret. The app only requests `identify`.
-2. Install [flyctl](https://fly.io/docs/flyctl/install/), run `fly login`, then
-   from the project root:
+2. Install [flyctl](https://fly.io/docs/flyctl/install/) and log in with
+   `fly auth login` (or `fly login` in newer versions). On Windows the name
+   `fly` can resolve to another tool (e.g. Concourse CI); check with
+   `Get-Command fly, flyctl` and use `flyctl` or the full path
+   `%USERPROFILE%\.fly\bin\flyctl.exe` instead. Then, from the project root:
 
    ```bash
    fly apps create zamsxs-relic-backend
