@@ -166,7 +166,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
         if path == "/api/health":
-            self._send_json(HTTPStatus.OK, {"ok": True, "service": "relic-python"})
+            self._send_json(
+                HTTPStatus.OK,
+                {
+                    "ok": True,
+                    "service": "relic-python",
+                    "version": 2,
+                    "relic_data": (ROOT / "outputs" / "relics.json").is_file(),
+                },
+            )
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Unknown endpoint"})
 
