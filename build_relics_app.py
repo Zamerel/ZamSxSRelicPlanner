@@ -42,6 +42,26 @@ SERIES_UNLOCK_ORDER = [
     (83, "Aeperis", "Hallowed Verses"),
 ]
 
+# Label prefix for each series: S1 covers the three one-series maps, then each
+# later map is one stage. Individual series still get their own selector option.
+STAGE_RANGES = (
+    (11, 31, "S1"),
+    (41, 42, "S2"),
+    (51, 53, "S3"),
+    (61, 63, "S4"),
+    (71, 73, "S5"),
+    (81, 83, "S6"),
+)
+
+
+def stage_label(pool_id: int) -> str:
+    """Unlock stage label (S1-S6) for a series pool."""
+    for low, high, label in STAGE_RANGES:
+        if low <= pool_id <= high:
+            return label
+    return f"S{pool_id}"
+
+
 
 HTML = """<!doctype html>
 <html lang="en">
@@ -358,14 +378,14 @@ __ADVISOR_JS__
     let chosenSeries = String(seriesItems[0].pool_id);
     unlockThrough.innerHTML = [
       '<option value="0">None (all series blocked)</option>',
-      ...unlockOrder.map((s, i) => `<option value="${i + 1}">S${i + 1} — ${esc(s.map)} — ${esc(s.name)}</option>`),
+      ...unlockOrder.map((s, i) => `<option value="${i + 1}">${esc(s.stage)} — ${esc(s.map)} — ${esc(s.name)}</option>`),
     ].join('');
     function updateUnlocked() {
       unlockedPools = new Set(unlockOrder.slice(0, unlockedCount).map(s => Number(s.id)));
       unlockThrough.value = String(unlockedCount);
       const last = unlockOrder[unlockedCount - 1];
       unlockNote.textContent = !last ? 'All pullable series are blocked.'
-        : `Unlocked through S${unlockedCount} — ${last.map} — ${last.name} (${unlockedCount} of ${unlockOrder.length} series).`;
+        : `Unlocked through ${last.stage} — ${last.map} — ${last.name} (${unlockedCount} of ${unlockOrder.length} series).`;
       if (!isSeriesUnlocked(chosenSeries)) {
         chosenSeries = String(seriesItems.find(item => isSeriesUnlocked(item.pool_id)).pool_id);
       }
@@ -1033,7 +1053,7 @@ def main() -> None:
     advisor_data = json.dumps(advisor_payload, separators=(",", ":")).replace("<", "\\u003c")
     advisor_js = Path(__file__).with_name("advisor.js").read_text(encoding="utf-8")
     unlock_data = json.dumps(
-        [{"id": pool, "map": map_name, "name": series_name}
+        [{"id": pool, "stage": stage_label(pool), "map": map_name, "name": series_name}
          for pool, map_name, series_name in SERIES_UNLOCK_ORDER],
         ensure_ascii=False,
     ).replace("<", "\\u003c")

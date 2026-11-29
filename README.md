@@ -83,10 +83,13 @@ Equilibrium Axiom), Aeperis (Prismatic Radiance, Everlasting Covenant,
 Hallowed Verses). Within a map the order follows the series pool id.
 
 The **Unlocked through** selector on the page picks the last available
-series, labelled S1–S17 in that order (one option per series). All series are
-unlocked by default. Later series stay visible but locked, and are excluded
-from the relic list and from Pull advisor recommendations. The choice is
-saved in browser localStorage; it does not change the collection file.
+series. There are 17 options — one per series — each prefixed with its unlock
+stage: `S1` for Verdantglade, Cinder Ridge and Aqualis, `S2` for Loong Haven,
+`S3` for Aethyris, `S4` for Harpadia, `S5` for Ignis and `S6` for Aeperis.
+All series are unlocked by default. Later series stay visible but locked, and
+are excluded from the relic list and from Pull advisor recommendations. The
+choice is saved in browser localStorage; it does not change the collection
+file.
 
 ## Pull advisor
 
