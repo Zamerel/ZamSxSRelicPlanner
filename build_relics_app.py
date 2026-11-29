@@ -306,6 +306,22 @@ __ADVISOR_JS__
     const logoutButton = document.getElementById('logout-button');
     const apiOrigin = __API_ORIGIN__;
     const apiUrl = path => `${apiOrigin}${path}`;
+    // Cross-site cookies are often blocked, so OAuth also returns the session
+    // token in the URL fragment. Keep it for this tab only and send it as a
+    // Bearer header alongside the cookie.
+    const sessionKey = 'purrwikimania-session-v1';
+    const getSessionToken = () => { try { return sessionStorage.getItem(sessionKey); } catch { return null; } };
+    const setSessionToken = value => { try { sessionStorage.setItem(sessionKey, value); } catch {} };
+    const clearSessionToken = () => { try { sessionStorage.removeItem(sessionKey); } catch {} };
+    const authHeaders = headers => {
+      const token = getSessionToken();
+      return token ? { ...headers, Authorization: `Bearer ${token}` } : headers;
+    };
+    const hashToken = location.hash.match(/(?:^#|&)relic-session=([^&]+)/);
+    if (hashToken) {
+      setSessionToken(decodeURIComponent(hashToken[1]));
+      history.replaceState(null, '', location.pathname + location.search);
+    }
     // Same-origin localhost or a configured public backend can save server-side.
     const localApi = location.protocol === 'http:'
       && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
@@ -368,7 +384,7 @@ __ADVISOR_JS__
           const response = await fetch(apiUrl('/api/collection'), {
             method: 'POST',
             credentials: 'include',
-            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' },
+            headers: authHeaders({ 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' }),
             body: JSON.stringify({ owned: snapshot, unlocked }),
           });
           if (!response.ok) throw new Error('Failed to save collection');
@@ -397,6 +413,7 @@ __ADVISOR_JS__
         const response = await fetch(apiUrl('/api/collection'), {
           credentials: 'include',
           cache: 'no-store',
+          headers: authHeaders({}),
         });
         if (!response.ok) throw new Error('Failed to read collection');
         const data = await response.json();
@@ -425,10 +442,12 @@ __ADVISOR_JS__
         const response = await fetch(apiUrl('/api/auth/me'), {
           credentials: 'include',
           cache: 'no-store',
+          headers: authHeaders({}),
         });
         if (!response.ok) throw new Error('auth unavailable');
         const data = await response.json();
         authenticated = Boolean(data.authenticated && data.user);
+        if (!authenticated && getSessionToken()) clearSessionToken();
         serverSync = localApi || authenticated;
         screenshotImport = localApi || data.screenshot_import === true;
         updateScreenshotControls();
@@ -459,9 +478,10 @@ __ADVISOR_JS__
         const response = await fetch(apiUrl('/api/auth/logout'), {
           method: 'POST',
           credentials: 'include',
-          headers: { 'X-Requested-With': 'RelicApp' },
+          headers: authHeaders({ 'X-Requested-With': 'RelicApp' }),
         });
         if (!response.ok) throw new Error('Failed to sign out');
+        clearSessionToken();
         authenticated = false;
         serverSync = localApi;
         screenshotImport = localApi;
@@ -924,7 +944,7 @@ __ADVISOR_JS__
         const response = await fetch(apiUrl('/api/import-screenshot'), {
           method: 'POST',
           credentials: 'include',
-          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' },
+          headers: authHeaders({ 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' }),
           body: JSON.stringify({ image: entry.image, element: entry.element }),
         });
         const result = await response.json();

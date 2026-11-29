@@ -45,6 +45,7 @@
 
   <h2>4. Ciasteczka</h2>
   <p>Ciasteczko stanu logowania i adresu powrotu wygasa po 10 minutach. Ciasteczko sesji trwa domyślnie 30 dni. Wszystkie są <code>HttpOnly</code>, a na produkcji również <code>Secure</code>. Nie używamy ciasteczek reklamowych ani analitycznych.</p>
+  <p>Przeglądarki coraz częściej blokują ciasteczka innych domen (strona jest na <code>github.io</code>, backend na <code>workers.dev</code>). W takim przypadku po zalogowaniu jednorazowy token sesji jest przekazywany w fragmencie adresu (część po <code>#</code>, niewysyłana do serwera) i zapisywany na czas otwarcia karty w <code>sessionStorage</code>. Przy każdym żądaniu jest wysyłany jako nagłówek <code>Authorization: Bearer</code>. Token wygasa po 30 dniach razem z sesją; wylogowanie go usuwa.</p>
 
   <h2>5. Przechowywanie i usunięcie danych</h2>
   <p>Dane w <code>localStorage</code> możesz usunąć samodzielnie, czyszcząc dane witryny w przeglądarce. Dane konta na serwerze są przechowywane do momentu zgłoszenia prośby o usunięcie; wylogowanie usuwa sesję, ale nie samą kolekcję. Prośbę o usunięcie konta i kolekcji złóż przez <a href="https://github.com/Zamerel/ZamSxSRelicPlanner/issues">Issues</a>, podając identyfikator Discorda.</p>

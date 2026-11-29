@@ -179,6 +179,13 @@ Sessions are HttpOnly cookies; the Discord access token is never stored.
 Writes additionally require an allowlisted `Origin` and the `X-Requested-With`
 header (both sent automatically by the app), which blocks cross-site requests.
 
+Browsers increasingly block third-party cookies, so the callback also returns
+the session token in the URL fragment (`#relic-session=...`). The page moves it
+into `sessionStorage` and sends it as an `Authorization: Bearer` header on every
+API call. The worker accepts either that header or the `HttpOnly` cookie, so
+login works on both privacy settings. Fragment values are never sent in HTTP
+requests, and `history.replaceState` removes them from the address bar.
+
 Screenshot recognition needs the Python/OpenCV server and is only available in
 local mode; on the public Pages build the screenshot controls are disabled.
 Keep `DISCORD_CLIENT_SECRET` out of git (it lives in Worker secrets) and use

@@ -133,7 +133,12 @@ function sessionTtl(env) {
 }
 
 async function currentUser(request, env) {
-  const token = readCookies(request)[SESSION_COOKIE];
+  // Browsers increasingly block third-party cookies. The OAuth callback also
+  // returns the session token in the URL fragment, which the page sends as a
+  // Bearer token. Accept both so login works across github.io and workers.dev.
+  const authHeader = String(request.headers.get("Authorization") || "");
+  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const token = bearer || readCookies(request)[SESSION_COOKIE];
   if (!token) return null;
   const row = await env.DB.prepare(
     `SELECT s.expires_at, u.discord_id, u.username, u.display_name
@@ -320,11 +325,11 @@ async function handleCallback(request, env, url) {
   await env.DB.prepare(
     "INSERT INTO sessions (token, discord_id, created_at, expires_at) VALUES (?, ?, ?, ?)"
   ).bind(sessionToken, user.id, now, expiresAt).run();
-  const response = redirectResponse(
-    request,
-    env,
-    validateNext(cookies[NEXT_COOKIE], env),
-  );
+  // The fragment is never sent to a server, so the page can pick up the token
+  // without exposing it in logs or Referer headers when cookies are blocked.
+  const redirectUrl = new URL(validateNext(cookies[NEXT_COOKIE], env), publicOrigin(env));
+  redirectUrl.hash = `relic-session=${encodeURIComponent(sessionToken)}`;
+  const response = redirectResponse(request, env, redirectUrl.toString());
   for (const cookie of clearOauth) response.headers.append("Set-Cookie", cookie);
   response.headers.append(
     "Set-Cookie",
@@ -343,7 +348,7 @@ export default {
       if (headers["Access-Control-Allow-Origin"]) {
         headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
         headers["Access-Control-Allow-Headers"] =
-          request.headers.get("Access-Control-Request-Headers") || "Content-Type";
+          "Authorization, Content-Type, X-Requested-With";
         headers["Access-Control-Max-Age"] = "600";
       }
       return new Response(null, { status: 204, headers });
