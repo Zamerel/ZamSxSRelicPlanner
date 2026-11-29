@@ -153,10 +153,12 @@ Setup with Fly.io (chosen default):
    different app name, update `app` and `PUBLIC_ORIGIN` in `fly.toml` and the
    redirect URI in both Discord and `fly secrets`, then redeploy.
 
-   Fly requires a card, but this 256 MB machine plus 1 GB volume costs about
-   $2.34/month and fits inside the $5 monthly usage credit (check current
-   pricing). For a different host, use the variables in `.env.example` instead
-   of `fly.toml`.
+   Fly requires a card: on a trial account without one the machine is stopped
+   after about 5 minutes, and the app shows `Server sync unavailable`. Add a
+   card at <https://fly.io/trial> to keep it running. This 256 MB machine plus
+   1 GB volume costs about $2.34/month and fits inside the $5 monthly usage
+   credit (check current pricing). For a different host, use the variables in
+   `.env.example` instead of `fly.toml`.
 3. Build the Pages page with that same backend URL:
 
    ```bash
