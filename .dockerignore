@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+data/
+work/
+tests/
+docs/
+outputs/*
+!outputs/relics.json
+!outputs/.gitkeep
+*.md
