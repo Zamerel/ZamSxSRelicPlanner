@@ -44,6 +44,8 @@ This writes:
 - `outputs/relics.csv` — flat export;
 - `outputs/relics-source.json` — full raw snapshot, including curves and star
   tables.
+- `outputs/set-bonuses.json` — all sets with their decoded complete/3-star/
+  awakened bonuses and formatted values.
 
 2. Build the single-file app:
 

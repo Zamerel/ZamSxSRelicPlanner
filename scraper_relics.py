@@ -74,6 +74,58 @@ def format_stat(props: dict, key: str, value: int) -> str:
     return f"{value:,}"
 
 
+def set_bonus_records(data: dict) -> list[dict]:
+    """Turns the source set/suit tables into readable set bonuses."""
+    props = data.get("props", {})
+    suits = data.get("suit", {})
+    conditions = data.get("condName", {})
+    records: list[dict] = []
+
+    for item in data.get("sets", []):
+        bonuses: list[dict] = []
+        for condition_key, suit_id, stat_keys in item.get("b", []):
+            values = suits.get(str(suit_id), suits.get(suit_id, {}))
+            stats: list[dict] = []
+            for key in stat_keys:
+                value = values.get(key)
+                if value is None:
+                    continue
+                prop = props.get(key, {})
+                sign = "-" if value < 0 else "+"
+                stats.append({
+                    "key": key,
+                    "name": prop.get("name", key),
+                    "value": value,
+                    "display": f"{sign}{format_stat(props, key, abs(value))}",
+                })
+            bonuses.append({
+                "condition_key": condition_key,
+                "condition": conditions.get(condition_key, condition_key),
+                "suit_id": suit_id,
+                "stats": stats,
+            })
+        records.append({
+            "id": item.get("id"),
+            "name": item.get("n", ""),
+            "quality": item.get("q", ""),
+            "element": item.get("el", ""),
+            "relic_ids": item.get("r", []),
+            "bonuses": bonuses,
+        })
+    return records
+
+
+def save_set_bonuses(data: dict, output_dir: Path) -> Path:
+    """Writes every set with its decoded bonuses to set-bonuses.json."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / "set-bonuses.json"
+    path.write_text(
+        json.dumps(set_bonus_records(data), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return path
+
+
 def maximum_hits(relic: dict, level: int) -> int:
     task = relic.get("task")
     if not task:
@@ -228,10 +280,12 @@ def main() -> None:
         parser.error("--stars must be between 0 and 6")
     rows = normalise(data, args.level, args.stars)
     json_path, csv_path, source_path = save(rows, data, args.output, fetched_at)
+    bonuses_path = save_set_bonuses(data, args.output)
     print(f"Processed {len(rows)} relics (level {args.level}, stars: {args.stars}).")
     print(f"JSON: {json_path}")
     print(f"CSV:  {csv_path}")
     print(f"Full snapshot: {source_path}")
+    print(f"Set bonuses: {bonuses_path}")
 
 
 if __name__ == "__main__":
