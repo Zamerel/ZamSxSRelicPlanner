@@ -99,6 +99,14 @@ and `/docs`.
 After changing scraper output or the app, run `python build_relics_app.py`
 again and commit the regenerated `docs/index.html`.
 
+## Terms and privacy
+
+`docs/terms.html` and `docs/privacy.html` are published next to the app and
+linked from its footer. They describe browser-only storage, optional Discord
+account data, temporary screenshot processing, and the hosting providers.
+Those URLs are also entered in the Discord application settings. Update the
+pages whenever the data flows change, then commit and push.
+
 ## Discord account sync
 
 `relic_app_server.py` can also run as a public OAuth2 backend. It stores one
@@ -115,6 +123,12 @@ Setup with Fly.io (chosen default):
    ```
 
    Copy the Client ID and Client Secret. The app only requests `identify`.
+   In the application settings, fill in the policy URLs with:
+
+   ```text
+   https://zamerel.github.io/ZamSxSRelicPlanner/terms.html
+   https://zamerel.github.io/ZamSxSRelicPlanner/privacy.html
+   ```
 2. Install [flyctl](https://fly.io/docs/flyctl/install/) and log in with
    `fly auth login` (or `fly login` in newer versions). On Windows the name
    `fly` can resolve to another tool (e.g. Concourse CI); check with
@@ -246,6 +260,7 @@ template matching, edge/color signals, and SIFT. It downloads missing icons into
 | `build_relics_app.py` | Generates `outputs/relics-app.html` and `docs/index.html`; `PUBLIC_API_ORIGIN` enables server sync. |
 | `advisor.js` | In-page pull advisor engine, inlined by `build_relics_app.py`. |
 | `docs/index.html` | Published static GitHub Pages app (tracked build artifact). |
+| `docs/terms.html`, `docs/privacy.html` | Published terms of service and privacy policy, linked from the app footer. |
 | `.github/workflows/deploy-pages.yml` | Deploys `docs/` to GitHub Pages on pushes to `main`. |
 | `pull_advisor.py` | Power model, terminal advisor, and the data embedded in the app. |
 | `relic_app_server.py` | Serves the app, collection/import APIs, and optional Discord OAuth + SQLite accounts. |

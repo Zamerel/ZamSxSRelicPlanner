@@ -111,6 +111,8 @@ HTML = """<!doctype html>
     .account-bar button { border: 0; border-radius: 18px; padding: 8px 13px; color: #eee; background: #252525; font: inherit; cursor: pointer; }
     .account-bar button:hover { background: #343434; }
     #account-status { opacity: .85; }
+    .site-footer { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 8px; padding-top: 12px; border-top: 1px solid #2b3038; font-size: .82rem; opacity: .8; }
+    .site-footer a { color: inherit; }
     .advisor { margin: 0 0 14px; }
     .advisor summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
     .advisor-note { margin: 4px 0 0; font-size: .85rem; opacity: .8; }
@@ -1099,6 +1101,11 @@ __ADVISOR_JS__
       await loadCollection();
     })();
   </script>
+  <footer class="site-footer">
+    <a href="https://zamerel.github.io/ZamSxSRelicPlanner/terms.html">Warunki korzystania</a>
+    <span aria-hidden="true">·</span>
+    <a href="https://zamerel.github.io/ZamSxSRelicPlanner/privacy.html">Polityka prywatności</a>
+  </footer>
 </body>
 </html>"""
 
