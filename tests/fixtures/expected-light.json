@@ -1,0 +1,496 @@
+{
+  "relics": [
+    {
+      "id": 61509,
+      "stars": 1,
+      "name": "Immortal's Compass",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 76.9,
+      "slot": 1,
+      "alternatives": [
+        {
+          "id": 61509,
+          "name": "Immortal's Compass",
+          "quality": "Orange",
+          "confidence": 76.9
+        },
+        {
+          "id": 61505,
+          "name": "Thunder Wraith",
+          "quality": "Orange",
+          "confidence": 35.1
+        },
+        {
+          "id": 72000,
+          "name": "Puppet Beacon",
+          "quality": "Orange",
+          "confidence": 30.7
+        },
+        {
+          "id": 72012,
+          "name": "Multiverse Key",
+          "quality": "Orange",
+          "confidence": 29.3
+        },
+        {
+          "id": 61507,
+          "name": "Mirage Musicbox",
+          "quality": "Orange",
+          "confidence": 29.1
+        }
+      ]
+    },
+    {
+      "id": 61505,
+      "stars": 1,
+      "name": "Thunder Wraith",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 76.4,
+      "slot": 2,
+      "alternatives": [
+        {
+          "id": 61505,
+          "name": "Thunder Wraith",
+          "quality": "Orange",
+          "confidence": 76.4
+        },
+        {
+          "id": 72012,
+          "name": "Multiverse Key",
+          "quality": "Orange",
+          "confidence": 37.6
+        },
+        {
+          "id": 61507,
+          "name": "Mirage Musicbox",
+          "quality": "Orange",
+          "confidence": 31.2
+        },
+        {
+          "id": 72009,
+          "name": "Starry Pendant",
+          "quality": "Orange",
+          "confidence": 31.0
+        },
+        {
+          "id": 72007,
+          "name": "Golden Messenger",
+          "quality": "Orange",
+          "confidence": 29.9
+        }
+      ]
+    },
+    {
+      "id": 61502,
+      "stars": 1,
+      "name": "Omniscient Satchel",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 75.9,
+      "slot": 3,
+      "alternatives": [
+        {
+          "id": 61502,
+          "name": "Omniscient Satchel",
+          "quality": "Orange",
+          "confidence": 75.9
+        },
+        {
+          "id": 61505,
+          "name": "Thunder Wraith",
+          "quality": "Orange",
+          "confidence": 29.9
+        },
+        {
+          "id": 61507,
+          "name": "Mirage Musicbox",
+          "quality": "Orange",
+          "confidence": 28.8
+        },
+        {
+          "id": 72000,
+          "name": "Puppet Beacon",
+          "quality": "Orange",
+          "confidence": 26.5
+        },
+        {
+          "id": 61506,
+          "name": "Celestial Chime",
+          "quality": "Orange",
+          "confidence": 25.6
+        }
+      ]
+    },
+    {
+      "id": 72006,
+      "stars": 0,
+      "name": "Fate Dice",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 65.4,
+      "slot": 4,
+      "alternatives": [
+        {
+          "id": 72006,
+          "name": "Fate Dice",
+          "quality": "Orange",
+          "confidence": 65.4
+        },
+        {
+          "id": 72000,
+          "name": "Puppet Beacon",
+          "quality": "Orange",
+          "confidence": 32.9
+        },
+        {
+          "id": 72004,
+          "name": "Holy Grail",
+          "quality": "Orange",
+          "confidence": 30.7
+        },
+        {
+          "id": 61512,
+          "name": "Lotus Lantern",
+          "quality": "Orange",
+          "confidence": 30.6
+        },
+        {
+          "id": 72013,
+          "name": "Radiant Charm",
+          "quality": "Orange",
+          "confidence": 27.7
+        }
+      ]
+    },
+    {
+      "id": 72003,
+      "stars": 0,
+      "name": "Golden Peacock Hairpin",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 60.6,
+      "slot": 5,
+      "alternatives": [
+        {
+          "id": 72003,
+          "name": "Golden Peacock Hairpin",
+          "quality": "Orange",
+          "confidence": 60.6
+        },
+        {
+          "id": 72000,
+          "name": "Puppet Beacon",
+          "quality": "Orange",
+          "confidence": 31.9
+        },
+        {
+          "id": 61505,
+          "name": "Thunder Wraith",
+          "quality": "Orange",
+          "confidence": 30.7
+        },
+        {
+          "id": 61507,
+          "name": "Mirage Musicbox",
+          "quality": "Orange",
+          "confidence": 30.2
+        },
+        {
+          "id": 72015,
+          "name": "Stellar Emblem",
+          "quality": "Orange",
+          "confidence": 28.0
+        }
+      ]
+    },
+    {
+      "id": 61927,
+      "stars": 0,
+      "name": "Golden Loong Token",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 74.8,
+      "slot": 6,
+      "alternatives": [
+        {
+          "id": 61927,
+          "name": "Golden Loong Token",
+          "quality": "Orange",
+          "confidence": 74.8
+        },
+        {
+          "id": 61505,
+          "name": "Thunder Wraith",
+          "quality": "Orange",
+          "confidence": 30.2
+        },
+        {
+          "id": 72012,
+          "name": "Multiverse Key",
+          "quality": "Orange",
+          "confidence": 27.9
+        },
+        {
+          "id": 72000,
+          "name": "Puppet Beacon",
+          "quality": "Orange",
+          "confidence": 27.8
+        },
+        {
+          "id": 72008,
+          "name": "Grip of Light",
+          "quality": "Orange",
+          "confidence": 27.7
+        }
+      ]
+    },
+    {
+      "id": 61515,
+      "stars": 0,
+      "name": "Exalted Queen",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 55.0,
+      "slot": 7,
+      "alternatives": [
+        {
+          "id": 61515,
+          "name": "Exalted Queen",
+          "quality": "Orange",
+          "confidence": 55.0
+        },
+        {
+          "id": 61507,
+          "name": "Mirage Musicbox",
+          "quality": "Orange",
+          "confidence": 30.3
+        },
+        {
+          "id": 72004,
+          "name": "Holy Grail",
+          "quality": "Orange",
+          "confidence": 28.6
+        },
+        {
+          "id": 72012,
+          "name": "Multiverse Key",
+          "quality": "Orange",
+          "confidence": 28.2
+        },
+        {
+          "id": 72015,
+          "name": "Stellar Emblem",
+          "quality": "Orange",
+          "confidence": 26.8
+        }
+      ]
+    },
+    {
+      "id": 61513,
+      "stars": 0,
+      "name": "Flawless Band",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 62.3,
+      "slot": 8,
+      "alternatives": [
+        {
+          "id": 61513,
+          "name": "Flawless Band",
+          "quality": "Orange",
+          "confidence": 62.3
+        },
+        {
+          "id": 72013,
+          "name": "Radiant Charm",
+          "quality": "Orange",
+          "confidence": 29.6
+        },
+        {
+          "id": 72015,
+          "name": "Stellar Emblem",
+          "quality": "Orange",
+          "confidence": 29.1
+        },
+        {
+          "id": 72008,
+          "name": "Grip of Light",
+          "quality": "Orange",
+          "confidence": 25.2
+        },
+        {
+          "id": 72005,
+          "name": "Guiding Beacon",
+          "quality": "Orange",
+          "confidence": 24.4
+        }
+      ]
+    },
+    {
+      "id": 61512,
+      "stars": 0,
+      "name": "Lotus Lantern",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 65.9,
+      "slot": 9,
+      "alternatives": [
+        {
+          "id": 61512,
+          "name": "Lotus Lantern",
+          "quality": "Orange",
+          "confidence": 65.9
+        },
+        {
+          "id": 72015,
+          "name": "Stellar Emblem",
+          "quality": "Orange",
+          "confidence": 32.0
+        },
+        {
+          "id": 72000,
+          "name": "Puppet Beacon",
+          "quality": "Orange",
+          "confidence": 31.2
+        },
+        {
+          "id": 61507,
+          "name": "Mirage Musicbox",
+          "quality": "Orange",
+          "confidence": 31.0
+        },
+        {
+          "id": 61510,
+          "name": "Imperial Cauldron",
+          "quality": "Orange",
+          "confidence": 29.8
+        }
+      ]
+    },
+    {
+      "id": 61510,
+      "stars": 0,
+      "name": "Imperial Cauldron",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 74.4,
+      "slot": 10,
+      "alternatives": [
+        {
+          "id": 61510,
+          "name": "Imperial Cauldron",
+          "quality": "Orange",
+          "confidence": 74.4
+        },
+        {
+          "id": 61507,
+          "name": "Mirage Musicbox",
+          "quality": "Orange",
+          "confidence": 37.4
+        },
+        {
+          "id": 72012,
+          "name": "Multiverse Key",
+          "quality": "Orange",
+          "confidence": 29.8
+        },
+        {
+          "id": 72000,
+          "name": "Puppet Beacon",
+          "quality": "Orange",
+          "confidence": 29.7
+        },
+        {
+          "id": 72015,
+          "name": "Stellar Emblem",
+          "quality": "Orange",
+          "confidence": 28.1
+        }
+      ]
+    },
+    {
+      "id": 61508,
+      "stars": 0,
+      "name": "Dawnstone Beacon",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 69.3,
+      "slot": 11,
+      "alternatives": [
+        {
+          "id": 61508,
+          "name": "Dawnstone Beacon",
+          "quality": "Orange",
+          "confidence": 69.3
+        },
+        {
+          "id": 61507,
+          "name": "Mirage Musicbox",
+          "quality": "Orange",
+          "confidence": 32.5
+        },
+        {
+          "id": 72000,
+          "name": "Puppet Beacon",
+          "quality": "Orange",
+          "confidence": 31.6
+        },
+        {
+          "id": 61505,
+          "name": "Thunder Wraith",
+          "quality": "Orange",
+          "confidence": 30.3
+        },
+        {
+          "id": 72015,
+          "name": "Stellar Emblem",
+          "quality": "Orange",
+          "confidence": 29.0
+        }
+      ]
+    },
+    {
+      "id": 61507,
+      "stars": 0,
+      "name": "Mirage Musicbox",
+      "quality": "Orange",
+      "detected_quality": "Orange",
+      "confidence": 80.6,
+      "slot": 12,
+      "alternatives": [
+        {
+          "id": 61507,
+          "name": "Mirage Musicbox",
+          "quality": "Orange",
+          "confidence": 80.6
+        },
+        {
+          "id": 72000,
+          "name": "Puppet Beacon",
+          "quality": "Orange",
+          "confidence": 36.8
+        },
+        {
+          "id": 72003,
+          "name": "Golden Peacock Hairpin",
+          "quality": "Orange",
+          "confidence": 32.7
+        },
+        {
+          "id": 61510,
+          "name": "Imperial Cauldron",
+          "quality": "Orange",
+          "confidence": 30.2
+        },
+        {
+          "id": 72006,
+          "name": "Fate Dice",
+          "quality": "Orange",
+          "confidence": 30.1
+        }
+      ]
+    }
+  ]
+}

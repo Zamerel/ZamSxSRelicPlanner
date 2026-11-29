@@ -1,0 +1,242 @@
+"""Fetches relic data from Purrwikimania and saves it as JSON and CSV.
+
+No third-party libraries required:
+    python scraper_relics.py
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urljoin
+from urllib.request import Request, urlopen
+
+
+PAGE_URL = "https://www.purrwikimania.com/relics"
+USER_AGENT = "Mozilla/5.0 (compatible; SimpleRelicsScraper/1.0)"
+
+
+def fetch(url: str) -> str:
+    """Returns the content of a public HTTP resource as UTF-8 text."""
+    request = Request(url, headers={"User-Agent": USER_AGENT})
+    with urlopen(request, timeout=30) as response:
+        return response.read().decode("utf-8")
+
+
+def find_data_url(page_html: str) -> str:
+    """Reads the current data file URL referenced by the page."""
+    match = re.search(
+        r'<script\s+id=["\']relicdata["\']\s+type=["\']application/json["\']>(.*?)</script>',
+        page_html,
+        flags=re.DOTALL,
+    )
+    if not match:
+        raise ValueError("Could not find relic data reference on the page.")
+
+    metadata = json.loads(match.group(1))
+    data_url = metadata["url"]
+    version = metadata.get("v")
+    return urljoin(PAGE_URL, data_url) + (f"?v={version}" if version else "")
+
+
+def name_for(mapping: dict, key: object) -> str:
+    """Safely looks up a name in maps with numeric keys stored as strings."""
+    if key is None:
+        return ""
+    if isinstance(key, list):
+        return ", ".join(name_for(mapping, item) for item in key)
+    value = mapping.get(str(key), mapping.get(key, ""))
+    return value if isinstance(value, str) else value.get("n", "")
+
+
+def row_at(table: dict, identifier: int, level: int) -> dict:
+    """Returns the row for the level or the nearest boundary row."""
+    rows = table.get(str(identifier), table.get(identifier, {}))
+    if not rows:
+        return {}
+    row = rows.get(str(level), rows.get(level))
+    if row is not None:
+        return row
+    available = sorted(map(int, rows))
+    return rows[str(available[-1] if level > available[-1] else available[0])]
+
+
+def format_stat(props: dict, key: str, value: int) -> str:
+    """Formats a stat value the exact same way the website does."""
+    if props.get(key, {}).get("pct"):
+        percentage = value / 100
+        return f"{percentage:g}%"
+    return f"{value:,}"
+
+
+def maximum_hits(relic: dict, level: int) -> int:
+    task = relic.get("task")
+    if not task:
+        return 1
+    hits = task.get("hits", [])
+    return hits[min(level, len(hits)) - 1] if hits else task["max"]
+
+
+def calculated_stats(data: dict, relic: dict, level: int, stars: int) -> list[dict]:
+    """Calculates stats for the given level and stars, matching the website logic."""
+    curve = row_at(data["curves"], relic["cv"], level)
+    star = row_at(data["star"], relic["sc"], stars)
+    properties = []
+    keys = list(dict.fromkeys(relic.get("sp", []) + relic.get("lp", []) + relic.get("ep", [])))
+
+    for key in keys:
+        value = curve.get(key, 0)
+        value = value * star.get(key, 10_000) // 10_000
+        stat = {
+            "key": key,
+            "name": data["props"].get(key, {}).get("name", key).rstrip(),
+            "value": value,
+            "display": format_stat(data["props"], key, value),
+        }
+        if relic.get("task") and key in relic.get("ep", []):
+            hits = maximum_hits(relic, level)
+            per_trigger = max(1, value // hits)
+            value = per_trigger * hits
+            stat.update(
+                value=value,
+                display=format_stat(data["props"], key, value),
+                per_trigger=per_trigger,
+                per_trigger_display=format_stat(data["props"], key, per_trigger),
+                trigger_limit=hits,
+            )
+        properties.append(stat)
+    return properties
+
+
+def display_stats(stats: list[dict]) -> str:
+    """Formats a stat list as the compact text shown on relic cards."""
+    return "; ".join(f"{stat['name']} +{stat['display']}" for stat in stats)
+
+
+def normalise(data: dict, level: int, stars: int) -> list[dict]:
+    """Transforms abbreviated source fields into readable records."""
+    sets = {item["id"]: item for item in data.get("sets", [])}
+    pools = data.get("pools", {})
+    maps = data.get("maps", {})
+    regions = data.get("regions", {})
+    rows: list[dict] = []
+
+    for relic in data.get("relics", []):
+        pool = pools.get(str(relic.get("pool")), pools.get(relic.get("pool"), {}))
+        set_data = sets.get(relic.get("set"), {})
+        stats_by_star = {
+            str(star): calculated_stats(data, relic, level, star)
+            for star in range(7)
+        }
+        stats = stats_by_star[str(stars)]
+        rows.append(
+            {
+                "id": relic.get("id"),
+                "name": relic.get("n", ""),
+                "quality": relic.get("q", ""),
+                "element": relic.get("el", ""),
+                "set_id": relic.get("set", ""),
+                "set_name": set_data.get("n", ""),
+                "pool_id": relic.get("pool", ""),
+                "pool_name": pool.get("n", ""),
+                "map_id": pool.get("map", ""),
+                "map_name": name_for(maps, pool.get("map")),
+                "region_id": ", ".join(map(str, relic["reg"])) if isinstance(relic.get("reg"), list) else relic.get("reg", ""),
+                "region_name": name_for(regions, relic.get("reg")),
+                "stat_keys": ", ".join(relic.get("sp", [])),
+                "level_stat_keys": ", ".join(relic.get("lp", [])),
+                "effect_stat_keys": ", ".join(relic.get("ep", [])),
+                "level": level,
+                "stars": stars,
+                "calculated_stats": display_stats(stats),
+                "calculated_stats_by_star": {
+                    star: display_stats(star_stats)
+                    for star, star_stats in stats_by_star.items()
+                },
+                "stats": stats,
+                "raw": relic,
+            }
+        )
+    return rows
+
+
+def save(
+    rows: list[dict],
+    source_data: dict,
+    output_dir: Path,
+    fetched_at: str | None = None,
+) -> tuple[Path, Path, Path]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    json_path = output_dir / "relics.json"
+    csv_path = output_dir / "relics.csv"
+    source_path = output_dir / "relics-source.json"
+
+    with json_path.open("w", encoding="utf-8") as file:
+        json.dump(rows, file, ensure_ascii=False, indent=2)
+
+    # Full, untransformed snapshot — includes curves, star, fams, and bless.
+    snapshot = {
+        "source_page": PAGE_URL,
+        "fetched_at_utc": fetched_at or datetime.now(timezone.utc).isoformat(),
+        "data": source_data,
+    }
+    with source_path.open("w", encoding="utf-8") as file:
+        json.dump(snapshot, file, ensure_ascii=False, indent=2)
+
+    columns = [
+        key for key in rows[0]
+        if key not in {"raw", "stats", "calculated_stats_by_star"}
+    ] if rows else []
+    with csv_path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows({key: row[key] for key in columns} for row in rows)
+    return json_path, csv_path, source_path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Fetches relics from Purrwikimania.")
+    parser.add_argument("--output", type=Path, default=Path("outputs"), help="output directory")
+    parser.add_argument("--level", type=int, default=1, help="relic level (1-28)")
+    parser.add_argument("--stars", type=int, default=0, help="star count (0-6)")
+    parser.add_argument(
+        "--from-source",
+        type=Path,
+        help="read a saved relics-source.json snapshot instead of fetching the website",
+    )
+    args = parser.parse_args()
+
+    if args.from_source:
+        snapshot = json.loads(args.from_source.read_text(encoding="utf-8"))
+        data = snapshot.get("data")
+        if not isinstance(data, dict):
+            parser.error("--from-source must point to a relics-source.json snapshot")
+        fetched_at = snapshot.get("fetched_at_utc")
+    else:
+        page_html = fetch(PAGE_URL)
+        data_url = find_data_url(page_html)
+        data = json.loads(fetch(data_url))
+        fetched_at = None
+    if not 1 <= args.level <= data["maxLv"]:
+        parser.error(f"--level must be between 1 and {data['maxLv']}")
+    if not 0 <= args.stars <= 6:
+        parser.error("--stars must be between 0 and 6")
+    rows = normalise(data, args.level, args.stars)
+    json_path, csv_path, source_path = save(rows, data, args.output, fetched_at)
+    print(f"Processed {len(rows)} relics (level {args.level}, stars: {args.stars}).")
+    print(f"JSON: {json_path}")
+    print(f"CSV:  {csv_path}")
+    print(f"Full snapshot: {source_path}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print(f"Error: {error}", file=sys.stderr)
+        raise SystemExit(1)

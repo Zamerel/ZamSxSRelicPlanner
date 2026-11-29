@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.venv/
+outputs/relic-icon-cache/
+outputs/collection.json
+*.tmp
