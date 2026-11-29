@@ -78,7 +78,9 @@ The page has a **Pull advisor** panel (collapsed by default) that shows, for eac
 
 The page needs `outputs/relics-source.json` and `outputs/set-bonuses.json` (both written by `scraper_relics.py`) when it is built; power values are precomputed by `pull_advisor.py` and embedded together with the engine `advisor.js`. Rebuild with `python build_relics_app.py` after scraping.
 
-Terminal version (reads `outputs/collection.json`): `python pull_advisor.py [--top 5] [--max-pool 53] [--sets]`; `--sets` prints how much power set bonuses give compared with the relics of the set. Relic power is `sum_k w_k * floor(curve_k(level) * star_k(stars) / 10000) / ref_k`. Model details and assumptions are in the `pull_advisor.py` docstring. Tests: `python tests/test_pull_advisor.py` (includes a check that `advisor.js` and `pull_advisor.py` agree; needs node).
+Terminal version (reads `outputs/collection.json`): `python pull_advisor.py [--top 5] [--max-pool 53] [--sets]`; `--sets` prints how much power set bonuses give compared with the relics of the set.
+
+Power model: every relic of a quality is worth the same, `power(quality, stars) = RELIC_VALUE[quality] * (1 + 0.2 * stars)` for 0-5 stars (`RELIC_VALUE` defaults to the crafting cost in fragments), and awaken adds more than a normal star (calibrated from the game's star tables; `python pull_advisor.py --stars` prints the tables next to the model). A set bonus is a percentage of the power of a relic of the set's quality: `bonus = stat value / 10000 * RELIC_VALUE[quality]`. Relics without a series cannot be pulled and are never recommended. Model details and assumptions are in the `pull_advisor.py` docstring. Tests: `python tests/test_pull_advisor.py` (includes a check that `advisor.js` and `pull_advisor.py` agree; needs node).
 
 ## Screenshot import
 

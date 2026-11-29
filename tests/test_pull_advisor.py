@@ -63,7 +63,7 @@ def simulate(values: dict, pull_quality: str, pulls: int, seed: int = 1) -> floa
 
 
 def make_set(set_id: int, relic_ids: list[int], quality: str, collected: int, three: int, awaken: int) -> dict:
-    stat = lambda v: [{"key": "atk", "name": "ATK", "value": v, "display": ""}]
+    stat = lambda v: [{"key": "atkPercent", "name": "ATK", "value": v, "display": ""}]
     return {
         "id": set_id, "name": f"Set {set_id}", "quality": quality, "element": "Light",
         "relic_ids": relic_ids,
@@ -77,10 +77,10 @@ def make_set(set_id: int, relic_ids: list[int], quality: str, collected: int, th
 
 def model(rows: list[dict], sets: list[dict], owned: dict, obtainable: set | None = None):
     data = make_data([r["raw"] for r in rows])
-    reference = pa.stat_reference(data, rows, 5)
-    relics = pa.build_relics(rows, data, 5, reference)
-    built, _ = pa.build_sets(sets, reference)
-    ids = {r.id for r in relics} if obtainable is None else obtainable
+    growth, _ = pa.star_growth(data, rows)
+    relics = pa.build_relics(rows, growth)
+    built, _ = pa.build_sets(sets)
+    ids = {r.id for r in relics if r.pool_id} if obtainable is None else obtainable
     values, universal = pa.value_model(relics, built, owned, ids)
     return {r.id: r for r in relics}, values, universal
 
@@ -115,12 +115,13 @@ def test_power_and_fragment_values_without_sets() -> None:
     rows = [make_row(1, "Blue", 1, 1), make_row(2, "Gold", 1, 2)]
     relics, values, universal = model(rows, [], {"1": 2})
     blue, gold = relics["1"], relics["2"]
-    assert blue.power[6] / blue.power[0] == STAR_MULT[6] / STAR_MULT[0]
-    assert gold.power[0] > blue.power[0]
+    assert blue.power[0] == pa.RELIC_VALUE["Blue"] and gold.power[0] == pa.RELIC_VALUE["Gold"]
+    for stars in range(6):                                          # +20% of the base per star
+        assert abs(blue.power[stars] - blue.power[0] * (1 + 0.2 * stars)) < 1e-9
+    assert blue.power[6] - blue.power[5] > 0.2 * blue.power[0]      # awaken gives more
     gain = blue.power[3] - blue.power[2]
     assert abs(values["1"] - gain / (3 * 20)) < 1e-12              # owned at 2 stars
-    assert abs(values["2"] - gold.power[0] / 60) < 1e-12           # not owned: crafting
-    # awaken: universal fragments, 3 fragments of a >= 5 star relic make one
+    assert abs(values["2"] - 1.0) < 1e-12                          # not owned: crafting = 1 per fragment
     awaken_gain = blue.power[6] - blue.power[5]
     assert abs(universal - awaken_gain / 40) < 1e-12
     for stars in (5, 6):
@@ -130,17 +131,60 @@ def test_power_and_fragment_values_without_sets() -> None:
     assert u == 0 and v["1"] == 0                                   # nothing left to awaken
 
 
+def test_relics_of_one_quality_are_worth_the_same() -> None:
+    # same quality, different stat curves: still the same worth
+    rows = [make_row(1, "Blue", 1, 1), make_row(2, "Blue", 1, 2), make_row(3, "Gold", 1, 2)]
+    data = make_data([r["raw"] for r in rows])
+    growth, notes = pa.star_growth(data, rows)
+    relics = {r.id: r for r in pa.build_relics(rows, growth)}
+    assert notes == []
+    assert relics["1"].power == relics["2"].power
+    assert relics["3"].power[0] > relics["1"].power[0]              # qualities still differ
+    for stars in range(6):
+        assert abs(relics["1"].power[stars] - pa.RELIC_VALUE["Blue"] * (1 + 0.2 * stars)) < 1e-9
+    # awaken: k = awaken step / average normal step in the game's table (here 0.30 / 0.14)
+    k = (STAR_MULT[6] - STAR_MULT[5]) / ((STAR_MULT[5] - STAR_MULT[0]) / 5)
+    assert abs(growth["Blue"][6] - (1 + 0.2 * 5 + 0.2 * k)) < 1e-9
+    # tables that do not show a bigger awaken step: counted as a normal star, with a warning
+    flat = {**data, "star": {"1": {str(s): {"atk": 10000 + 1000 * s} for s in range(7)}}}
+    flat_growth, notes = pa.star_growth(flat, rows)
+    assert abs(flat_growth["Blue"][6] - (1 + 0.2 * 6)) < 1e-9 and "Rare" in notes[0]
+    # awaken bonus that differs between relics of one quality is averaged, with a warning
+    data["star"]["2"] = {str(s): {"atk": 10000 + 2 * (m - 10000)} for s, m in STAR_MULT.items()}
+    data["star"]["2"]["6"]["atk"] = 40000
+    rows[1]["raw"]["sc"] = 2
+    _, notes = pa.star_growth(data, rows)
+    assert any("different awaken" in n for n in notes)
+    report = pa.star_report(data, rows)
+    assert len(report["Rare"]["table"]) == 7 and report["Rare"]["model"][0] == 1.0
+
+
 def test_set_bonus_spread_over_remaining_cost() -> None:
     rows = [make_row(i, "Blue", 1, 1) for i in (1, 2, 3, 4)]
     sets = [make_set(9, [1, 2, 3, 4], "Blue", collected=2000, three=0, awaken=0)]
     owned = {"1": 0, "2": 0, "3": 0}
-    relics, plain, _ = model(rows, [], owned)
+    _, plain, _ = model(rows, [], owned)
     _, with_set, _ = model(rows, sets, owned)
-    bonus = pa.build_sets(sets, pa.stat_reference(make_data([r["raw"] for r in rows]), rows, 5))[0][0].bonus_power["FullCollected"]
+    bonus = 2000 / 10000 * pa.RELIC_VALUE["Blue"]            # 20% of a Rare relic's power
+    assert abs(pa.build_sets(sets)[0][0].bonus_power["FullCollected"] - bonus) < 1e-12
     # only relic 4 is missing: cost 20, so each of its fragments carries bonus / 20
     assert abs(with_set["4"] - plain["4"] - bonus / 20) < 1e-12
     # owned members already met "collected" and gain nothing from it
     assert with_set["1"] == plain["1"]
+
+
+def test_set_bonus_is_a_percentage_of_the_sets_quality() -> None:
+    gold = make_set(1, [1, 2, 3, 4], "Gold", collected=120, three=0, awaken=0)
+    blue = make_set(2, [5, 6, 7, 8], "Blue", collected=120, three=0, awaken=0)
+    built, notes = pa.build_sets([gold, blue])
+    assert notes == [] or "not percentages" in notes[0]
+    assert abs(built[0].bonus_power["FullCollected"] - 0.012 * pa.RELIC_VALUE["Gold"]) < 1e-12
+    assert abs(built[1].bonus_power["FullCollected"] - 0.012 * pa.RELIC_VALUE["Blue"]) < 1e-12
+    # a bonus on a stat that is not a percentage is ignored and reported
+    flat = make_set(3, [1], "Blue", 0, 0, 0)
+    flat["bonuses"][0]["stats"][0]["key"] = "BaseAttack"
+    sets, notes = pa.build_sets([flat])
+    assert sets[0].bonus_power["FullCollected"] == 0 and "BaseAttack" in notes[0]
 
 
 def test_unreachable_set_is_worth_nothing() -> None:
@@ -174,12 +218,11 @@ def test_set_report() -> None:
     sets = [make_set(9, [1, 2, 3, 4], "Blue", 1000, 1000, 1000)]
     data = make_data([r["raw"] for r in rows])
     report = pa.set_report(rows, data, sets)["Rare"]
-    reference = pa.stat_reference(data, rows, 5)
-    relics = pa.build_relics(rows, data, 5, reference)
-    bonus = 1000 / reference["atk"]
-    base = sum(r.power[0] for r in relics)
-    assert abs(report["collected"] - bonus / base) < 1e-12
-    assert abs(report["all_in"] - 3 * bonus / sum(r.power[6] for r in relics)) < 1e-12
+    bonus = 0.1 * pa.RELIC_VALUE["Blue"]
+    assert abs(report["collected"] - bonus / (4 * pa.RELIC_VALUE["Blue"])) < 1e-12   # 2.5% of 4 relics
+    growth, _ = pa.star_growth(data, rows)
+    power6 = 4 * pa.RELIC_VALUE["Blue"] * growth["Blue"][6]
+    assert abs(report["all_in"] - 3 * bonus / power6) < 1e-12
 
 
 def test_recommend_structure() -> None:
@@ -190,7 +233,8 @@ def test_recommend_structure() -> None:
             for _ in range(3):
                 rid += 1
                 rows.append(make_row(rid, quality, pool, 1))
-    rows.append({**make_row(999, "Blue", 0, 1), "pool_id": ""})  # no series: not pullable
+    for offset, pool in enumerate(("", 0, None)):               # no series, however it is stored
+        rows.append({**make_row(990 + offset, "Blue", 0, 1), "pool_id": pool})
     data = make_data([r["raw"] for r in rows])
 
     result = pa.recommend(rows, data, {})
@@ -205,6 +249,10 @@ def test_recommend_structure() -> None:
         assert options[1]["ev"] == 0
     assert result["by_rarity"]["Rare"][0]["relics"]["Rare"] == {"total": 3, "owned": 0, "maxed": 0}
     assert {o["series_id"] for o in pa.recommend(rows, data, {}, max_pool=1)["by_rarity"]["Rare"]} == {"1"}
+    for options in pa.recommend(rows, data, {})["by_rarity"].values():
+        assert {o["series_id"] for o in options} == {"1", "2"}         # no "0", "None" or "" series
+    payload = pa.advisor_payload(rows, data, [])
+    assert [r["o"] for r in payload["relics"] if r["id"] >= "990"] == [False] * 3
 
 
 def test_js_engine_matches_python() -> None:
