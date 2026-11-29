@@ -17,3 +17,4 @@ work/
 *.current.py
 *.current.json
 *.tmp
+*.patch

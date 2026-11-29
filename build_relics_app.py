@@ -49,6 +49,16 @@ HTML = """<!doctype html>
     .import-label input { display: none; }
     .element-select-label { display: inline-flex; align-items: center; gap: 6px; color: color-mix(in srgb, CanvasText 72%, Canvas); font-size: .85rem; }
     .element-select { padding: 8px 10px; border: 0; border-radius: 18px; color: #eee; background: #252525; font: inherit; cursor: pointer; }
+    .advisor { margin: 0 0 14px; }
+    .advisor summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+    .advisor-note { margin: 4px 0 0; font-size: .85rem; opacity: .8; }
+    .advisor-scroll { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 10px; }
+    .advisor-col h3 { margin: 0 0 6px; font-size: .95rem; }
+    .advisor-col ol { margin: 0; padding: 0; list-style: none; font-size: .85rem; }
+    .advisor-col button { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 10px; padding: 5px 10px; border: 0; border-bottom: 1px solid color-mix(in srgb, CanvasText 18%, Canvas); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .advisor-col button:hover { background: color-mix(in srgb, CanvasText 10%, Canvas); }
+    .advisor-col li.best button { background: #d5d85f; color: #1d211b; font-weight: 700; border-radius: 6px; }
+    .advisor-col small { opacity: .7; font-weight: 400; white-space: nowrap; }
     #count { margin: 12px 0 18px; font-weight: 600; }
     #list { display: grid; gap: 22px; }
     .quality-section { --quality: #5b9fdf; }
@@ -168,6 +178,11 @@ HTML = """<!doctype html>
     <label class="import-label">Choose screenshot<input id="screenshot-file" type="file" accept="image/*" multiple></label>
   </div>
   <p id="import-status" aria-live="polite"></p>
+  <details id="advisor" class="advisor">
+    <summary>Pull advisor</summary>
+    <p id="advisor-note" class="advisor-note"></p>
+    <div id="advisor-table" class="advisor-scroll"></div>
+  </details>
   <section id="screenshot-queue" class="screenshot-queue" aria-label="Queued screenshots" hidden></section>
   <div id="count" aria-live="polite"></div>
   <main id="list" aria-live="polite"></main>
@@ -187,7 +202,9 @@ HTML = """<!doctype html>
     </form>
   </dialog>
   <script id="relic-data" type="application/json">__DATA__</script>
+  <script id="advisor-data" type="application/json">__ADVISOR_DATA__</script>
   <script>
+__ADVISOR_JS__
     const allRelics = JSON.parse(document.getElementById('relic-data').textContent);
     const elementIcons = __ELEMENT_ICONS__;
     // The build already limits the embedded data to the configured series range.
@@ -360,14 +377,22 @@ HTML = """<!doctype html>
             <h3 class="quality-heading">${esc(qualityLabel(section.quality))} <span>(${section.items.length})</span></h3>
             <div class="quality-grid">${section.items.map(renderCard).join('')}</div>
           </section>`).join('');
+      renderAdvisor();
+    }
+    function selectSeries(id) {
+      chosenSeries = String(id);
+      let chosen = null;
+      series.querySelectorAll('[data-series]').forEach(item => {
+        const active = item.dataset.series === chosenSeries;
+        if (active) chosen = item;
+        item.setAttribute('aria-pressed', String(active));
+      });
+      chosen?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      render();
     }
     series.addEventListener('click', event => {
       const button = event.target.closest('[data-series]');
-      if (!button) return;
-      chosenSeries = button.dataset.series;
-      series.querySelectorAll('[data-series]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-      button.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-      render();
+      if (button) selectSeries(button.dataset.series);
     });
     list.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');
@@ -835,11 +860,54 @@ HTML = """<!doctype html>
       }
     });
     search.addEventListener('input', render);
+    const advisorData = JSON.parse(document.getElementById('advisor-data').textContent);
+    const advisor = advisorData ? createAdvisor(advisorData) : null;
+    const advisorBox = document.getElementById('advisor');
+    const advisorNote = document.getElementById('advisor-note');
+    const advisorTable = document.getElementById('advisor-table');
+    function renderAdvisor() {
+      if (!advisor) {
+        advisorNote.textContent = 'Pull advisor unavailable: run scraper_relics.py (needs outputs/relics-source.json) and rebuild the page.';
+        return;
+      }
+      if (!advisorBox.open) return;
+      const result = advisor.recommend(owned);
+      advisorNote.textContent = 'Best series for each pull rarity, updated with your collection (index: best series of that rarity = 100; owned/total relics of that rarity in the series). Click a series to open it. '
+        + result.warnings.join(' ');
+      advisorTable.innerHTML = Object.entries(result.by_rarity).map(([rarity, options]) => {
+        const items = options.length && options[0].ev > 0
+          ? options.slice(0, 5).map((o, i) => `<li${i === 0 ? ' class="best"' : ''}><button type="button" data-advisor-series="${esc(o.series_id)}"><span>${esc(o.series)}</span><span>${o.index.toFixed(1)} <small>${o.owned}/${o.total}</small></span></button></li>`).join('')
+          : '<li><button type="button" disabled>Nothing to gain</button></li>';
+        return `<div class="advisor-col"><h3>${esc(rarity)} pulls</h3><ol>${items}</ol></div>`;
+      }).join('');
+    }
+    advisorBox.addEventListener('toggle', renderAdvisor);
+    advisorTable.addEventListener('click', event => {
+      const button = event.target.closest('[data-advisor-series]');
+      if (!button) return;
+      setFilterMode('series');
+      selectSeries(button.dataset.advisorSeries);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
     render();
     loadCollection();
   </script>
 </body>
 </html>"""
+
+
+def load_advisor_payload(all_relics: list[dict], max_pool: int | None) -> dict | None:
+    """Power data for the in-page pull advisor; None (advisor disabled) if the source is missing."""
+    source = INPUT.parent / "relics-source.json"
+    if not source.is_file():
+        print(f"Pull advisor disabled: {source} not found (run scraper_relics.py).")
+        return None
+    import pull_advisor
+
+    data = json.loads(source.read_text(encoding="utf-8"))["data"]
+    set_file = INPUT.parent / "set-bonuses.json"
+    set_records = json.loads(set_file.read_text(encoding="utf-8")) if set_file.is_file() else []
+    return pull_advisor.advisor_payload(all_relics, data, set_records, max_pool=max_pool)
 
 
 def main() -> None:
@@ -877,7 +945,15 @@ def main() -> None:
         for path in Path("outputs/element-icons").glob("*.png")
         if path.stem.endswith(("-active", "-inactive"))
     }
-    page = HTML.replace("__DATA__", data).replace("__ELEMENT_ICONS__", json.dumps(element_icons))
+    advisor_payload = load_advisor_payload(all_relics, None if args.all_pools else args.max_pool)
+    advisor_data = json.dumps(advisor_payload, separators=(",", ":")).replace("<", "\\u003c")
+    advisor_js = Path(__file__).with_name("advisor.js").read_text(encoding="utf-8")
+    page = (
+        HTML.replace("__DATA__", data)
+        .replace("__ELEMENT_ICONS__", json.dumps(element_icons))
+        .replace("__ADVISOR_DATA__", advisor_data)
+        .replace("__ADVISOR_JS__", advisor_js)
+    )
     OUTPUT.write_text(page, encoding="utf-8")
     pool_scope = "all" if args.all_pools else f"<= {args.max_pool}"
     print(f"Created: {OUTPUT} ({len(relics)} relics, pools {pool_scope})")

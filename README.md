@@ -72,6 +72,14 @@ Open <http://127.0.0.1:8765/relics-app.html>.
 The collection is stored in `outputs/collection.json` and mirrored in browser
 localStorage. `outputs/collection.json` is user data and is ignored by git.
 
+## Pull advisor
+
+The page has a **Pull advisor** panel (collapsed by default) that shows, for each pull rarity (Rare/Epic/Legendary/Mythic), the five best series to spend it on. It recalculates live from your collection, works offline (also from `file://`), and clicking a series opens it. The score is the expected power gained per pull, including the shared per-rarity pity, set bonuses and awaken with universal fragments.
+
+The page needs `outputs/relics-source.json` and `outputs/set-bonuses.json` (both written by `scraper_relics.py`) when it is built; power values are precomputed by `pull_advisor.py` and embedded together with the engine `advisor.js`. Rebuild with `python build_relics_app.py` after scraping.
+
+Terminal version (reads `outputs/collection.json`): `python pull_advisor.py [--top 5] [--max-pool 53] [--sets]`; `--sets` prints how much power set bonuses give compared with the relics of the set. Relic power is `sum_k w_k * floor(curve_k(level) * star_k(stars) / 10000) / ref_k`. Model details and assumptions are in the `pull_advisor.py` docstring. Tests: `python tests/test_pull_advisor.py` (includes a check that `advisor.js` and `pull_advisor.py` agree; needs node).
+
 ## Screenshot import
 
 Use **Choose screenshot**, **Paste screenshot**, or Ctrl+V. Select the

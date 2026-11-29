@@ -1,0 +1,125 @@
+// Pull advisor engine, runs in the page (inlined by build_relics_app.py) and in node.
+// It is a port of pull_advisor.py; tests/test_pull_advisor.py checks that both agree.
+// Model and assumptions: see the docstring of pull_advisor.py.
+function createAdvisor(payload) {
+  const cfg = payload.config;
+  const byId = new Map(payload.relics.map(r => [r.id, r]));
+  const conv = quality => cfg.fragments[quality];
+  const upgradeCost = (stars, quality) => (stars < cfg.awaken_from ? (stars + 1) * conv(quality) : null);
+  const awakenCost = quality => cfg.awaken_cost_mult * conv(quality);
+  const meets = (stars, required) => stars !== undefined && stars >= required;
+
+  // Remaining cost in relic-fragment equivalents to bring a relic to `required` stars.
+  function costToReach(quality, stars, required) {
+    let cost = 0;
+    if (stars === undefined) { cost = conv(quality); stars = 0; }
+    while (stars < required) {
+      const step = upgradeCost(stars, quality);
+      cost += step !== null ? step : awakenCost(quality) * cfg.rf_per_universal;
+      stars += 1;
+    }
+    return cost;
+  }
+
+  // owned: { relicId: stars }. Returns power per fragment of every relic + per universal fragment.
+  function valueModel(owned) {
+    const setRate = new Map();
+    const maxRate = new Map();
+    for (const set of payload.sets) {
+      const members = set.ids.map(id => byId.get(id));
+      if (!members.length || members.includes(undefined)) continue;
+      if (!members.every(m => owned[m.id] !== undefined || m.o)) continue; // can never be completed
+      for (const [key, required] of Object.entries(cfg.thresholds)) {
+        const power = set.b[key] || 0;
+        const remaining = members.reduce((sum, m) => sum + costToReach(m.q, owned[m.id], required), 0);
+        if (power <= 0 || remaining <= 0) continue;
+        for (const m of members) {
+          if (meets(owned[m.id], required)) continue;
+          setRate.set(m.id, (setRate.get(m.id) || 0) + power / remaining);
+          if (key === 'FullMaxStar') maxRate.set(m.id, power / remaining);
+        }
+      }
+    }
+    let universal = 0;
+    for (const r of payload.relics) {
+      const stars = owned[r.id];
+      if (stars === undefined || stars >= cfg.max_stars) continue;
+      const gain = Math.max(0, r.p[cfg.max_stars] - r.p[cfg.awaken_from]);
+      universal = Math.max(universal, gain / awakenCost(r.q) + cfg.rf_per_universal * (maxRate.get(r.id) || 0));
+    }
+    const values = new Map();
+    for (const r of payload.relics) {
+      const stars = owned[r.id];
+      if (stars !== undefined && stars >= cfg.awaken_from) {
+        values.set(r.id, universal / cfg.rf_per_universal); // only good for conversion
+        continue;
+      }
+      const gain = stars === undefined ? r.p[0] : Math.max(0, r.p[stars + 1] - r.p[stars]);
+      const cost = stars === undefined ? conv(r.q) : upgradeCost(stars, r.q);
+      values.set(r.id, gain / cost + (setRate.get(r.id) || 0));
+    }
+    return { values, universal };
+  }
+
+  // Expected power per pull of `pullQuality`: [with pity, without pity].
+  function pullEv(perQuality, pullQuality) {
+    let pRelic = 0, vRelic = 0, vOther = 0;
+    for (const [percent, quality, fragments] of cfg.pull_tables[pullQuality]) {
+      const prob = percent / 100;
+      const perFragment = perQuality[quality] || 0;
+      if (fragments === null && quality === pullQuality) {
+        pRelic = prob;
+        vRelic = conv(quality) * perFragment;
+      } else {
+        vOther += prob * (fragments === null ? conv(quality) : fragments) * perFragment;
+      }
+    }
+    const noPity = vOther + pRelic * vRelic;
+    const length = (1 - Math.pow(1 - pRelic, cfg.pity_limit)) / pRelic;
+    return [((length - 1) * vOther / (1 - pRelic) + vRelic) / length, noPity];
+  }
+
+  // Best series for each pull rarity: { Rare: [option, ...best first], ... }
+  function recommend(owned) {
+    const { values, universal } = valueModel(owned);
+    const series = new Map();
+    for (const r of payload.relics) {
+      if (!r.o) continue;
+      if (!series.has(r.pool)) series.set(r.pool, []);
+      series.get(r.pool).push(r);
+    }
+    const byRarity = Object.fromEntries(cfg.qualities.map(q => [cfg.quality_names[q], []]));
+    for (const [pool, group] of series) {
+      const perQuality = {};
+      for (const q of cfg.qualities) {
+        const items = group.filter(r => r.q === q);
+        perQuality[q] = items.length ? items.reduce((sum, r) => sum + values.get(r.id), 0) / items.length : null;
+      }
+      for (const q of cfg.qualities) {
+        const [ev, evNoPity] = pullEv(perQuality, q);
+        const same = group.filter(r => r.q === q);
+        byRarity[cfg.quality_names[q]].push({
+          series_id: pool,
+          series: group[0].series,
+          quality: q,
+          rarity: cfg.quality_names[q],
+          ev,
+          ev_no_pity: evNoPity,
+          total: same.length,
+          owned: same.filter(r => owned[r.id] !== undefined).length,
+          maxed: same.filter(r => owned[r.id] >= cfg.max_stars).length,
+        });
+      }
+    }
+    for (const options of Object.values(byRarity)) {
+      options.sort((a, b) => b.ev - a.ev);
+      const best = options.length ? options[0].ev : 0;
+      for (const option of options) option.index = best ? 100 * option.ev / best : 0;
+    }
+    return { by_rarity: byRarity, universal_value: universal, warnings: payload.warnings };
+  }
+
+  return { recommend };
+}
+
+if (typeof module !== 'undefined') module.exports = { createAdvisor };
