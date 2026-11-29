@@ -288,7 +288,7 @@ icons into `outputs/relic-icon-cache/` on first use.
 | `.env.example` | Template for Discord OAuth, CORS, cookie and database settings. |
 | `Dockerfile`, `fly.toml`, `.dockerignore` | Fly.io deployment of the OAuth backend with a persistent `/data` volume. |
 | `data/` | Server-side SQLite user database for local runs (ignored by git). |
-| `outputs/` | Generated data, app, collection, and icon cache (local only; only `.gitkeep` is tracked). |
+| `outputs/` | Generated data, app, collection, and icon cache; `relics.json` is tracked as the Render importer input, everything else is local-only. |
 | `work/` | Local reference material from the source site (saved page, JS, screenshots). Not used at runtime and ignored by git. |
 | `tests/` | Regression tests; `test-results.json` is the importer baseline. |
 | `tests/fixtures/` | Screenshot fixtures for the importer regression tests. |

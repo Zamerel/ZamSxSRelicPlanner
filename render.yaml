@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     region: frankfurt
-    buildCommand: pip install --no-cache-dir -r requirements.txt
+    buildCommand: "pip install --no-cache-dir -r requirements.txt && (python scraper_relics.py --level 16 --stars 0 || echo 'Using committed outputs/relics.json')"
     startCommand: python render_server.py
     healthCheckPath: /api/health
     autoDeploy: true

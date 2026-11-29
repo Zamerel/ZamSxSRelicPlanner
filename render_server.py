@@ -90,6 +90,24 @@ ALLOWED_ORIGINS = {
 }
 
 
+def ensure_relic_data() -> None:
+    """Regenerate the importer input if a deploy missed outputs/relics.json."""
+    if (ROOT / "outputs" / "relics.json").is_file():
+        return
+    print("outputs/relics.json missing; generating it now", flush=True)
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scraper_relics.py"),
+            "--level", "16",
+            "--stars", "0",
+            "--output", str(ROOT / "outputs"),
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "RelicPythonRecognizer/1.0"
@@ -215,5 +233,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    ensure_relic_data()
     print(f"Relic Python backend listening on {HOST}:{PORT}", flush=True)
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

@@ -16,6 +16,8 @@ data/
 # placeholder is tracked so a fresh clone can run the pipeline.
 outputs/*
 !outputs/.gitkeep
+# Tracked backend input: Render needs this even though other outputs are local.
+!outputs/relics.json
 
 # Local icon archives
 dark-icons.zip
