@@ -21,6 +21,15 @@ only.
 
 Run every command from the project root; the scripts use paths relative to it.
 
+## What is in git
+
+Only the source scripts, `requirements.txt`, this README, and the tests with
+their fixtures are tracked. Everything under `outputs/` (scraped data, built
+HTML, element icons, downloaded icon cache, and your collection) is generated
+or user data and stays local; a fresh clone contains just `outputs/.gitkeep`.
+`work/` (reference material), `dark-icons.zip` (a generated icon package), and
+`*.current.py` / `*.current.json` snapshots are local-only as well.
+
 ## Pipeline
 
 1. Fetch and normalize the relic data:
@@ -80,9 +89,18 @@ template matching, edge/color signals, and SIFT. It downloads missing icons into
 | `relic_app_server.py` | Serves the app and collection/import APIs on localhost. |
 | `import_relics_from_screenshot.py` | OpenCV screenshot recognition. |
 | `prepare_element_icons.py` | One-off element-icon generator; accepts `--source-dir` and `--output`. |
-| `outputs/` | Generated data, app, collection, and icon cache. |
-| `work/` | Reference material from the source site (saved page, JS, screenshots). Not used at runtime. |
-| `tests/fixtures/` | Screenshot fixture and expected importer output for regression tests. |
+| `outputs/` | Generated data, app, collection, and icon cache (local only; only `.gitkeep` is tracked). |
+| `work/` | Local reference material from the source site (saved page, JS, screenshots). Not used at runtime and ignored by git. |
+| `tests/fixtures/` | Screenshot fixtures and expected importer output for regression tests. |
+
+Run the regression tests after generating `outputs/relics.json`:
+
+```bash
+python tests/run_tests.py
+```
+
+Dark-element cases need the Dark icons in `outputs/relic-icon-cache/`; the
+importer downloads them on first use.
 
 ## Fixtures
 
