@@ -24,9 +24,12 @@ MODEL (assumptions marked A):
   default its crafting cost in fragments); stars add to it:
       power(quality, stars) = RELIC_VALUE[quality] * (1 + STAR_STEP * stars)   stars 0-5
       awaken (6 stars)      = RELIC_VALUE[quality] * (1 + 5 * STAR_STEP + STAR_STEP * k)
-  STAR_STEP = 20% of the base power per star. Awaken gives more than a normal star: k is
-  how many times larger the awaken step is than a normal star step in the game's star
-  tables (k = 1 with a warning if the tables do not show it).
+  STAR_STEP = 20% of the base power per star. Only standard stats (Crit Rate, ATK, ...)
+  are read from the game's star tables; elemental damage lines and reward/HangUp
+  properties follow different curves and are ignored. For standard stats k = 10, so
+  awaken is exactly 4x the base power: 5 stars = 2x, 6 stars = 4x (+100% over 5 stars).
+  k is how many times larger the awaken step is than a normal star step in the tables
+  (k = 1 with a warning if the tables do not show it).
   A set bonus stat is NOT a share of a relic: it is a fixed number added to the character's
   own stats (Speed +1.2%, Crit DMG +5%, ...). Flat, percentage and special stats are all
   worth what the data says, which is worked out from the relics themselves:
@@ -164,18 +167,38 @@ def clean_pool(pool) -> str:
 
 STAR_STEP = 0.20  # every star 1-5 adds 20% of the base power; awaken adds more (see star_growth)
 
+# Elemental damage lines grow +10% per star (awaken 2x) and special reward lines
+# grow +40% per star. Neither is a normal stat, so both are left out of the
+# star-growth model: power follows Crit Rate, ATK, DEF, Speed and similar stats.
+ELEMENTAL_STATS = frozenset(
+    f"{element}{kind}"
+    for element in ("Fire", "Water", "Wind", "Light", "Dark")
+    for kind in ("DamageAdd", "DamageReduce")
+)
+REWARD_STAT_PREFIXES = ("HangUp", "DailyDungeon", "AddFinally", "GemAward", "TravelTreasure")
+
+
+def is_standard_stat(key: str) -> bool:
+    """True for ordinary combat stats; False for elemental damage and reward lines."""
+    return key not in ELEMENTAL_STATS and not key.startswith(REWARD_STAT_PREFIXES)
+
 
 def table_growth(data: dict, rows: list[dict]) -> dict[str, tuple[tuple[float, ...], float | None, bool]]:
     """What the game's star tables say, per quality: (growth curve, awaken ratio, curves differ).
 
-    growth curve = mean of star_k(stars) / 10000 over the stats of a relic, 1.0 at 0 stars.
+    growth curve = mean of star_k(stars) / 10000 over the standard stats of a relic,
+    1.0 at 0 stars. Elemental damage and reward stats are excluded.
     awaken ratio = (6-star step) / (average step over stars 0-5), None if it cannot be told."""
     level = data["maxLv"]
     table = data.get("star", {})
     curves: dict[str, list[list[float]]] = defaultdict(list)
     for row in rows:
         quality = row.get("quality")
-        keys = [stat["key"] for stat in calculated_stats(data, row["raw"], level, 0)]
+        keys = [
+            stat["key"]
+            for stat in calculated_stats(data, row["raw"], level, 0)
+            if is_standard_stat(stat["key"])
+        ]
         if quality not in FRAGMENTS or not keys:
             continue
         raw_curve = []

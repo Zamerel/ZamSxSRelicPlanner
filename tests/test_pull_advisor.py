@@ -160,6 +160,30 @@ def test_relics_of_one_quality_are_worth_the_same() -> None:
     assert len(report["Rare"]["table"]) == 7 and report["Rare"]["model"][0] == 1.0
 
 
+def test_elemental_and_reward_stats_are_ignored_in_star_growth() -> None:
+    # One normal stat (+20%/star, x4 at awaken) plus an elemental damage line
+    # (+10%/star, x2) and a reward line (+40%/star). Only the normal stat counts.
+    row = make_row(1, "Gold", 1, 1)
+    row["raw"]["lp"] = ["atk", "CritRatePercent", "FireDamageAdd", "HangUpMoneyAddPercent"]
+    data = make_data([row["raw"]])
+    multipliers = {s: 10000 + 2000 * s for s in range(6)}
+    multipliers[6] = 40000
+    data["star"]["1"] = {
+        str(s): {
+            "atk": m,
+            "CritRatePercent": m,
+            "FireDamageAdd": 10000 + 1000 * s,
+            "HangUpMoneyAddPercent": 10000 + 4000 * s,
+        }
+        for s, m in multipliers.items()
+    }
+    growth, notes = pa.star_growth(data, [row])
+    assert notes == []
+    assert growth["Gold"] == (1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 4.0)
+    report = pa.star_report(data, [row])
+    assert report["Mythic"]["table"] == growth["Gold"]
+
+
 def test_set_bonus_spread_over_remaining_cost() -> None:
     rows = [make_row(i, "Blue", 1, 1) for i in (1, 2, 3, 4)]
     sets = [make_set(9, [1, 2, 3, 4], "Blue", collected=2000, three=0, awaken=0)]

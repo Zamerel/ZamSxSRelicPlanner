@@ -223,9 +223,11 @@ compared with the relics of the set.
 
 Power model: every relic of a quality is worth the same,
 `power(quality, stars) = RELIC_VALUE[quality] * (1 + 0.2 * stars)` for 0-5
-stars (`RELIC_VALUE` defaults to the crafting cost in fragments), and awaken
-adds more than a normal star (calibrated from the game's star tables;
-`python pull_advisor.py --stars` prints the tables next to the model). A set
+stars (`RELIC_VALUE` defaults to the crafting cost in fragments). Star growth
+is read from standard combat stats only: elemental damage lines (+10%/star)
+and reward/HangUp properties are ignored. Awaken doubles the 5-star value, so
+`power(quality, 6) = 4 * RELIC_VALUE[quality]` (+100% over 5 stars);
+`python pull_advisor.py --stars` prints the tables next to the model. A set
 bonus stat is not a share of a relic: it is a fixed number added to the
 character's own stats (Speed +1.2%, Crit DMG +5%, ...). What a stat is worth is
 worked out from the relics: every relic of a quality, and so its variable stat
