@@ -10,10 +10,10 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "relic-users"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "4c6077a1-a150-412c-a7d7-5aab1b8feafb"
 
 [vars]
-PUBLIC_ORIGIN = "https://zamsxs-relic-backend.workers.dev"
+PUBLIC_ORIGIN = "https://zamsxs-relic-backend.zamsxs.workers.dev"
 ALLOWED_ORIGINS = "https://zamerel.github.io"
 COOKIE_SECURE = "1"
 SESSION_TTL_SECONDS = "2592000"

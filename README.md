@@ -118,7 +118,7 @@ Cloudflare plan needs **no credit card**, and the worker stays online.
    redirect URL and save it:
 
    ```text
-   https://zamsxs-relic-backend.workers.dev/api/auth/callback
+   https://zamsxs-relic-backend.zamsxs.workers.dev/api/auth/callback
    ```
 
    Copy the Client ID and Client Secret. The app only requests `identify`.
@@ -145,7 +145,7 @@ Cloudflare plan needs **no credit card**, and the worker stays online.
    npx wrangler d1 execute relic-users --remote --file=worker/schema.sql
    echo "YOUR_CLIENT_ID" | npx wrangler secret put DISCORD_CLIENT_ID
    echo "YOUR_CLIENT_SECRET" | npx wrangler secret put DISCORD_CLIENT_SECRET
-   echo "https://zamsxs-relic-backend.workers.dev/api/auth/callback" | npx wrangler secret put DISCORD_REDIRECT_URI
+   echo "https://zamsxs-relic-backend.zamsxs.workers.dev/api/auth/callback" | npx wrangler secret put DISCORD_REDIRECT_URI
    npx wrangler deploy
    ```
 
@@ -159,13 +159,13 @@ Cloudflare plan needs **no credit card**, and the worker stays online.
 3. Build the Pages page with that same backend URL:
 
    ```bash
-   PUBLIC_API_ORIGIN=https://zamsxs-relic-backend.workers.dev python build_relics_app.py
+   PUBLIC_API_ORIGIN=https://zamsxs-relic-backend.zamsxs.workers.dev python build_relics_app.py
    ```
 
    On Windows PowerShell:
 
    ```powershell
-   $env:PUBLIC_API_ORIGIN = "https://zamsxs-relic-backend.workers.dev"
+   $env:PUBLIC_API_ORIGIN = "https://zamsxs-relic-backend.zamsxs.workers.dev"
    python build_relics_app.py
    ```
 
