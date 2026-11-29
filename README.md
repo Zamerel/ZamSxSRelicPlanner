@@ -75,18 +75,16 @@ localStorage. `outputs/collection.json` is user data and is ignored by git.
 
 ## Series unlock
 
-Series unlock in the game in a fixed order: Verdantglade, Cinder Ridge,
-Aqualis, Loong Haven (Celestial Crafts, Ethereal Oracle), Aethyris (Aurora
-Pact, Starfall Covenant, Gloomlit Tenet), Harpadia (Jocular Feast, Absurd
-Comedy, Wondrous Musing), Ignis (Frostfire Waltz, Frostfire Rhapsody,
-Equilibrium Axiom), Aeperis (Prismatic Radiance, Everlasting Covenant,
-Hallowed Verses). Within a map the order follows the series pool id.
+Series unlock in the game in six stages: **S1** covers Verdantglade, Cinder
+Ridge and Aqualis (one series each), then every map is a stage with all of
+its series — **S2** Loong Haven, **S3** Aethyris, **S4** Harpadia, **S5**
+Ignis, **S6** Aeperis. Within a map the order follows the series pool id.
 
-The **Unlocked through** selector on the page picks the last available
-series. All series are unlocked by default. Later series stay visible but
-locked, and are excluded from the relic list and from Pull advisor
-recommendations. The choice is saved in browser localStorage; it does not
-change the collection file.
+The **Unlocked through** selector on the page picks the last unlocked stage
+(S1–S6, or none). All stages are unlocked by default. Later series stay
+visible but locked, and are excluded from the relic list and from Pull
+advisor recommendations. The choice is saved in browser localStorage; it
+does not change the collection file.
 
 ## Pull advisor
 
