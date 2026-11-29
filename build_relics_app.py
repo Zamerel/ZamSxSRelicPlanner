@@ -277,6 +277,7 @@ HTML = """<!doctype html>
   <script id="relic-data" type="application/json">__DATA__</script>
   <script id="advisor-data" type="application/json">__ADVISOR_DATA__</script>
   <script>
+__SCREENSHOT_RECOGNIZER_JS__
 __ADVISOR_JS__
     const elementIcons = __ELEMENT_ICONS__;
     // All series are embedded; the unlock selector below blocks later ones.
@@ -304,6 +305,8 @@ __ADVISOR_JS__
     const logoutButton = document.getElementById('logout-button');
     const apiOrigin = __API_ORIGIN__;
     const apiUrl = path => `${apiOrigin}${path}`;
+    const pythonApiOrigin = __PYTHON_API_ORIGIN__;
+    const pythonApi = Boolean(pythonApiOrigin);
     // Cross-site cookies are often blocked, so OAuth also returns the session
     // token in the URL fragment. Keep it for this tab only and send it as a
     // Bearer header alongside the cookie.
@@ -324,10 +327,15 @@ __ADVISOR_JS__
     const localApi = location.protocol === 'http:'
       && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
     const canUseServer = Boolean(apiOrigin) || localApi;
-    let screenshotImport = localApi;
+    // Recognition normally runs in the browser on GitHub Pages. A configured
+    // PUBLIC_PYTHON_API_ORIGIN (e.g. Render) switches it to the exact Python
+    // importer; the browser recognizer stays as the no-backend fallback build.
+    const browserRecognizer = localApi || typeof createScreenshotRecognizer !== 'function'
+      ? null : createScreenshotRecognizer({ relics });
+    let screenshotImport = localApi || pythonApi || Boolean(browserRecognizer);
     accountBar.hidden = !canUseServer;
     function updateScreenshotControls() {
-      const hint = screenshotImport ? '' : 'Screenshot recognition needs the local relic_app_server.py backend.';
+      const hint = screenshotImport ? '' : 'Screenshot recognition is unavailable in this build.';
       clipboardButton.disabled = !screenshotImport;
       screenshotFile.disabled = !screenshotImport;
       clipboardButton.title = hint;
@@ -447,7 +455,7 @@ __ADVISOR_JS__
         authenticated = Boolean(data.authenticated && data.user);
         if (!authenticated && getSessionToken()) clearSessionToken();
         serverSync = localApi || authenticated;
-        screenshotImport = localApi || data.screenshot_import === true;
+        screenshotImport = localApi || Boolean(browserRecognizer);
         updateScreenshotControls();
         if (authenticated) {
           accountStatus.textContent = `Signed in as ${data.user.display_name || data.user.username}`;
@@ -461,7 +469,7 @@ __ADVISOR_JS__
       } catch {
         authenticated = false;
         serverSync = localApi;
-        screenshotImport = localApi;
+        screenshotImport = localApi || Boolean(browserRecognizer);
         updateScreenshotControls();
         accountStatus.textContent = 'Server sync unavailable';
         loginButton.hidden = true;
@@ -482,7 +490,7 @@ __ADVISOR_JS__
         clearSessionToken();
         authenticated = false;
         serverSync = localApi;
-        screenshotImport = localApi;
+        screenshotImport = localApi || Boolean(browserRecognizer);
         updateScreenshotControls();
         importStatus.textContent = 'Signed out. Collection stays in this browser.';
         await updateAccountUI();
@@ -915,6 +923,7 @@ __ADVISOR_JS__
           id: index,
           label: `#${index} — ${name}`,
           image,
+          blob: file,
           element: screenshotElement.value,
           status: 'Ready — choose element and click Recognize.',
           busy: false,
@@ -931,7 +940,7 @@ __ADVISOR_JS__
       const entry = queuedScreenshots.find(item => item.id === entryId);
       if (!entry || entry.busy) return;
       if (!screenshotImport) {
-        entry.status = 'Screenshot recognition needs the local relic_app_server.py backend.';
+        entry.status = 'Screenshot recognition is unavailable in this build.';
         renderQueuedScreenshots();
         return;
       }
@@ -939,14 +948,25 @@ __ADVISOR_JS__
       entry.status = `Recognizing relics (${entry.element})…`;
       renderQueuedScreenshots();
       try {
-        const response = await fetch(apiUrl('/api/import-screenshot'), {
-          method: 'POST',
-          credentials: 'include',
-          headers: authHeaders({ 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' }),
-          body: JSON.stringify({ image: entry.image, element: entry.element }),
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Import error');
+        let result;
+        if (localApi || pythonApi) {
+          const recognitionOrigin = localApi ? apiOrigin : pythonApiOrigin;
+          const response = await fetch(`${recognitionOrigin}/api/import-screenshot`, {
+            method: 'POST',
+            credentials: localApi ? 'include' : 'omit',
+            headers: authHeaders({ 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' }),
+            body: JSON.stringify({ image: entry.image, element: entry.element }),
+          });
+          result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Import error');
+        } else {
+          if (!browserRecognizer) throw new Error('Browser recognizer is not loaded');
+          const blob = entry.blob || await (await fetch(entry.image)).blob();
+          result = await browserRecognizer.recognize(blob, entry.element, message => {
+            entry.status = message;
+            renderQueuedScreenshots();
+          });
+        }
         const slotLayout = result.slot_layout || [];
         const slotRecords = result.slots || [];
         const warnings = result.warnings || [];
@@ -1152,6 +1172,7 @@ def build_page(
     *,
     use_icon_cache: bool,
     api_origin: str,
+    python_api_origin: str = "",
 ) -> str:
     browser_data = [
         {key: relic.get(key, "") for key in (
@@ -1176,6 +1197,7 @@ def build_page(
     advisor_payload = load_advisor_payload(all_relics, max_pool)
     advisor_data = json.dumps(advisor_payload, separators=(",", ":")).replace("<", "\\u003c")
     advisor_js = Path(__file__).with_name("advisor.js").read_text(encoding="utf-8")
+    recognizer_js = Path(__file__).with_name("screenshot_recognizer.js").read_text(encoding="utf-8")
     unlock_data = json.dumps(
         [{"id": pool, "stage": stage_label(pool), "map": map_name, "name": series_name}
          for pool, map_name, series_name in SERIES_UNLOCK_ORDER],
@@ -1186,8 +1208,10 @@ def build_page(
         .replace("__ELEMENT_ICONS__", json.dumps(element_icons))
         .replace("__ADVISOR_DATA__", advisor_data)
         .replace("__ADVISOR_JS__", advisor_js)
+        .replace("__SCREENSHOT_RECOGNIZER_JS__", recognizer_js)
         .replace("__UNLOCK_ORDER__", unlock_data)
         .replace("__API_ORIGIN__", json.dumps(api_origin))
+        .replace("__PYTHON_API_ORIGIN__", json.dumps(python_api_origin))
     )
 
 
@@ -1198,6 +1222,7 @@ def main() -> None:
     args = parser.parse_args()
     max_pool = None if args.all_pools else args.max_pool
     api_origin = os.environ.get("PUBLIC_API_ORIGIN", "").rstrip("/")
+    python_api_origin = os.environ.get("PUBLIC_PYTHON_API_ORIGIN", "").rstrip("/")
 
     all_relics = json.loads(INPUT.read_text(encoding="utf-8"))
     relics = all_relics if max_pool is None else [
@@ -1205,8 +1230,14 @@ def main() -> None:
         if not relic.get("pool_id") or int(relic["pool_id"]) <= max_pool
     ]
 
-    local_page = build_page(relics, all_relics, max_pool, use_icon_cache=True, api_origin=api_origin)
-    pages_page = build_page(relics, all_relics, max_pool, use_icon_cache=False, api_origin=api_origin)
+    local_page = build_page(
+        relics, all_relics, max_pool,
+        use_icon_cache=True, api_origin=api_origin, python_api_origin="",
+    )
+    pages_page = build_page(
+        relics, all_relics, max_pool,
+        use_icon_cache=False, api_origin=api_origin, python_api_origin=python_api_origin,
+    )
     OUTPUT.write_text(local_page, encoding="utf-8")
     PAGES_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     PAGES_OUTPUT.write_text(pages_page, encoding="utf-8")
@@ -1214,6 +1245,7 @@ def main() -> None:
     print(f"Created: {OUTPUT} ({len(relics)} relics, pools {pool_scope})")
     print(f"Created: {PAGES_OUTPUT} (static GitHub Pages copy)")
     print(f"API origin: {api_origin or 'same origin'}")
+    print(f"Python recognition origin: {python_api_origin or 'browser recognizer'}")
 
 
 if __name__ == "__main__":

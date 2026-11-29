@@ -343,6 +343,18 @@ async function handleCallback(request, env, url) {
 }
 
 export default {
+  // Keeps a free Render web service awake. Set RENDER_HEALTH_URL in
+  // wrangler.toml once the Render service URL is known. No-op when unset.
+  async scheduled(controller, env) {
+    if (!env.RENDER_HEALTH_URL) return;
+    try {
+      const response = await fetch(env.RENDER_HEALTH_URL, { cache: "no-store" });
+      console.log(`render keepalive: ${response.status}`);
+    } catch (error) {
+      console.error(`render keepalive failed: ${error}`);
+    }
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;

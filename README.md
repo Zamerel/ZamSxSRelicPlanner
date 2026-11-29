@@ -9,7 +9,7 @@ credits the source and links back to it.
 ## Requirements
 
 - Python 3.11+
-- `numpy`, `opencv-python`, and `Pillow` only for the screenshot importer and
+- `numpy`, `opencv-python-headless`, and `Pillow` only for the screenshot importer and
   the one-off element-icon helper:
 
 ```bash
@@ -79,12 +79,12 @@ localStorage. `outputs/collection.json` is user data and is ignored by git.
 
 ## GitHub Pages
 
-`docs/index.html` is a self-contained static page: relic data and the pull
-advisor are embedded, so it works without a backend. Without
-`PUBLIC_API_ORIGIN`, the collection is kept in browser localStorage only and
-screenshot recognition is disabled; loading an already recognized JSON export
-still works. With a configured backend, the page offers Discord sign-in and
-server-side sync (see below).
+`docs/index.html` is a self-contained static page: relic data, the pull advisor,
+and screenshot recognition are embedded, so it works without a backend. Without
+`PUBLIC_API_ORIGIN`, the collection is kept in browser localStorage only, but
+screenshots are still recognized in the browser; loading an already recognized
+JSON export also works. With a configured backend, the page offers Discord
+sign-in and server-side sync (see below).
 
 Publishing:
 
@@ -175,10 +175,23 @@ header or the `HttpOnly` cookie, including on logout, so login works on both
 privacy settings. Fragment values are never sent in HTTP requests, and
 `history.replaceState` removes them from the address bar.
 
-Screenshot recognition needs the Python/OpenCV server and is only available in
-local mode; on the public Pages build the screenshot controls are disabled.
-Keep `DISCORD_CLIENT_SECRET` out of git (it lives in Worker secrets) and use
+Screenshot recognition runs in the browser on the public Pages build (OpenCV.js
+loaded on demand from a CDN; relic icons come from Purrwikimania with CORS).
+The local Python server still offers the same recognition when the page is
+served from localhost. Keep `DISCORD_CLIENT_SECRET` out of git (it lives in
+Worker secrets) and use
 `npx wrangler d1 export relic-users --remote --output=backup.sql` for backups.
+
+### Optional exact Python backend on Render (free, no card)
+
+`render.yaml` deploys `render_server.py` as a free Render web service. It wraps
+`import_relics_from_screenshot.py` behind `/api/import-screenshot` and exposes
+`/api/health`. To use it from the public Pages build, rebuild with
+`PUBLIC_PYTHON_API_ORIGIN=https://<service>.onrender.com` as well as
+`PUBLIC_API_ORIGIN`. If `PUBLIC_PYTHON_API_ORIGIN` is empty, the browser
+recognizer is used instead. Render free instances sleep after 15 idle minutes;
+set `RENDER_HEALTH_URL` in `wrangler.toml` to the Render `/api/health` URL and
+redeploy the Worker so its 10-minute Cron Trigger keeps the service warm.
 
 The old Fly.io files (`fly.toml`, `Dockerfile`, `relic_app_server.py`) are kept
 for self-hosting or local development. Fly requires a card: on a trial account
@@ -251,9 +264,11 @@ Use **Choose screenshot**, **Paste screenshot**, or Ctrl+V. Select the
 screenshot's element in the **Screenshot element** dropdown before importing;
 the importer only matches relics of that element.
 
-The importer detects cards, rarity, and star counts, then matches icons using
-template matching, edge/color signals, and SIFT. It downloads missing icons into
-`outputs/relic-icon-cache/` on first use.
+On GitHub Pages the importer runs entirely in the browser (`screenshot_recognizer.js`):
+it lazily loads OpenCV.js, matches icons using template/edge/color signals and
+ORB features, and caches the downloaded relic icons in memory. Locally, the
+Python importer detects cards, rarity, and star counts with SIFT and downloads
+icons into `outputs/relic-icon-cache/` on first use.
 
 ## Project layout
 
@@ -263,7 +278,8 @@ template matching, edge/color signals, and SIFT. It downloads missing icons into
 | `build_relics_app.py` | Generates `outputs/relics-app.html` and `docs/index.html`; `PUBLIC_API_ORIGIN` enables server sync. |
 | `advisor.js` | In-page pull advisor engine, inlined by `build_relics_app.py`. |
 | `docs/index.html` | Published static GitHub Pages app (tracked build artifact). |
-| `worker/index.js`, `worker/schema.sql`, `wrangler.toml` | Free Cloudflare Worker backend with a D1 database. |
+| `worker/index.js`, `worker/schema.sql`, `wrangler.toml` | Free Cloudflare Worker backend with a D1 database and a Render keep-alive cron. |
+| `render.yaml`, `render_server.py` | Free Render web service exposing the exact Python screenshot importer. |
 | `.github/workflows/deploy-pages.yml` | Deploys `docs/` to GitHub Pages on pushes to `main`. |
 | `pull_advisor.py` | Power model, terminal advisor, and the data embedded in the app. |
 | `relic_app_server.py` | Serves the app, collection/import APIs, and optional Discord OAuth + SQLite accounts. |
