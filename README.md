@@ -23,10 +23,11 @@ Run every command from the project root; the scripts use paths relative to it.
 
 ## What is in git
 
-Only the source scripts, `requirements.txt`, this README, and the tests with
-their fixtures are tracked. Everything under `outputs/` (scraped data, built
-HTML, element icons, downloaded icon cache, and your collection) is generated
-or user data and stays local; a fresh clone contains just `outputs/.gitkeep`.
+Only the source scripts, `requirements.txt`, this README, `docs/index.html`
+(the published static page), the Pages workflow, and the tests with their
+fixtures are tracked. Everything under `outputs/` (scraped data, built HTML,
+element icons, downloaded icon cache, and your collection) is generated or
+user data and stays local; a fresh clone contains just `outputs/.gitkeep`.
 `work/` (reference material) and `*.current.py` / `*.current.json`
 snapshots are local-only as well.
 
@@ -53,13 +54,15 @@ This writes:
 python build_relics_app.py
 ```
 
-By default the app includes every series pool (1,379 relics, 17 pullable
-series across eight maps) plus relics without a series. Use `--max-pool N`
-to build a smaller page with series pools `<= N` only; `--all-pools` is an
-alias for the default.
+This writes `outputs/relics-app.html` (local version) and `docs/index.html`
+(the GitHub Pages copy). By default the app includes every series pool
+(1,379 relics, 17 pullable series across eight maps) plus relics without a
+series. Use `--max-pool N` to build a smaller page with series pools `<= N`
+only; `--all-pools` is an alias for the default.
 
-Cached icons in `outputs/relic-icon-cache/` are referenced locally; missing
-icons fall back to the Purrwikimania URL.
+The local page uses cached icons from `outputs/relic-icon-cache/` and falls
+back to the Purrwikimania URL. The Pages copy always uses the remote URL,
+so it works without any generated files in `outputs/`.
 
 3. Start the local server:
 
@@ -72,6 +75,28 @@ Open <http://127.0.0.1:8765/relics-app.html>.
 
 The collection is stored in `outputs/collection.json` and mirrored in browser
 localStorage. `outputs/collection.json` is user data and is ignored by git.
+
+## GitHub Pages
+
+`docs/index.html` is a self-contained static page: relic data and the pull
+advisor are embedded, so no backend is needed. The collection is kept in
+browser localStorage only, so it stays on that device/browser. Screenshot
+recognition is disabled because it needs the Python server; loading an already
+recognized JSON export still works.
+
+Publishing:
+
+1. Commit and push `docs/index.html` to `main`.
+2. In the GitHub repo, open **Settings → Pages → Build and deployment** and set
+   **Source** to **GitHub Actions**. The workflow
+   `.github/workflows/deploy-pages.yml` deploys `docs/` on every push to `main`.
+3. The site will be at <https://zamerel.github.io/ZamSxSRelicPlanner/>.
+
+Alternatively set **Source** to **Deploy from a branch**, then choose `main`
+and `/docs`.
+
+After changing scraper output or the app, run `python build_relics_app.py`
+again and commit the regenerated `docs/index.html`.
 
 ## Series unlock
 
@@ -147,8 +172,10 @@ template matching, edge/color signals, and SIFT. It downloads missing icons into
 | Path | Purpose |
 |---|---|
 | `scraper_relics.py` | Fetches and normalizes relic data. |
-| `build_relics_app.py` | Generates `outputs/relics-app.html`. |
+| `build_relics_app.py` | Generates `outputs/relics-app.html` and `docs/index.html`. |
 | `advisor.js` | In-page pull advisor engine, inlined by `build_relics_app.py`. |
+| `docs/index.html` | Published static GitHub Pages app (tracked build artifact). |
+| `.github/workflows/deploy-pages.yml` | Deploys `docs/` to GitHub Pages on pushes to `main`. |
 | `pull_advisor.py` | Power model, terminal advisor, and the data embedded in the app. |
 | `relic_app_server.py` | Serves the app and collection/import APIs on localhost. |
 | `import_relics_from_screenshot.py` | OpenCV screenshot recognition. |

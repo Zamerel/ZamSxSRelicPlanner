@@ -1,10 +1,12 @@
-"""Builds a local HTML app with the relic list and series/element filters.
+"""Builds the local HTML app and its static GitHub Pages copy.
 
 Run after scraper_relics.py:
     python build_relics_app.py [--max-pool N]
 
-All series are included by default; --max-pool N limits the build to a given
-series pool, and --all-pools is kept as an alias for the default.
+Writes outputs/relics-app.html (local icon cache + collection/import APIs) and
+docs/index.html (static: remote icons, browser-only collection). All series
+are included by default; --max-pool N limits the build to a given series pool,
+and --all-pools is kept as an alias for the default.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from pathlib import Path
 
 INPUT = Path("outputs/relics.json")
 OUTPUT = Path("outputs/relics-app.html")
+PAGES_OUTPUT = Path("docs/index.html")
 ICON_CACHE = Path("outputs/relic-icon-cache")
 DEFAULT_MAX_POOL = None  # every series is unlocked in the app by default
 
@@ -97,6 +100,7 @@ HTML = """<!doctype html>
     .collection-tabs button { background: #252525; color: #eee; }
     .collection-tabs button[aria-pressed="true"] { color: #20211a; background: #d5d85f; }
     .import-label, .clipboard-button { display: inline-flex; align-items: center; padding: 8px 13px; border: 0; border-radius: 18px; color: #eee; background: #252525; font: inherit; cursor: pointer; }
+    .import-label:has(input:disabled), .clipboard-button:disabled { opacity: .45; cursor: not-allowed; }
     .import-label input { display: none; }
     .element-select-label { display: inline-flex; align-items: center; gap: 6px; color: color-mix(in srgb, CanvasText 72%, Canvas); font-size: .85rem; }
     .element-select { padding: 8px 10px; border: 0; border-radius: 18px; color: #eee; background: #252525; font: inherit; cursor: pointer; }
@@ -282,6 +286,16 @@ __ADVISOR_JS__
     const screenshotElement = document.getElementById('screenshot-element');
     const clipboardButton = document.getElementById('clipboard-button');
     const importStatus = document.getElementById('import-status');
+    // relic_app_server.py binds to 127.0.0.1 only; every other host is static.
+    const localApi = location.protocol === 'http:'
+      && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+    if (!localApi) {
+      const hint = 'Screenshot recognition needs relic_app_server.py (run it locally).';
+      clipboardButton.disabled = true;
+      screenshotFile.disabled = true;
+      clipboardButton.title = hint;
+      screenshotFile.title = hint;
+    }
     const screenshotQueue = document.getElementById('screenshot-queue');
     const importDialog = document.getElementById('import-dialog');
     const importDialogForm = document.getElementById('import-dialog-form');
@@ -313,7 +327,7 @@ __ADVISOR_JS__
       return normalized;
     }
     function persistToFile() {
-      if (location.protocol === 'file:') return Promise.resolve(false);
+      if (!localApi) return Promise.resolve(false);
       const snapshot = { ...owned };
       saveQueue = saveQueue
         .catch(() => {})
@@ -339,8 +353,9 @@ __ADVISOR_JS__
       if (persist) saveCollection();
     }
     async function loadCollection() {
-      if (location.protocol === 'file:') {
-        importStatus.textContent = 'Offline mode (file://): saving in browser only. Run relic_app_server.py to save to collection.json.';
+      if (!localApi) {
+        const where = location.protocol === 'file:' ? 'file://' : 'this static site';
+        importStatus.textContent = `${where}: collection is stored in this browser only. Run relic_app_server.py locally to sync collection.json and use screenshot import.`;
         return;
       }
       try {
@@ -801,8 +816,8 @@ __ADVISOR_JS__
     async function recognizeQueuedScreenshot(entryId) {
       const entry = queuedScreenshots.find(item => item.id === entryId);
       if (!entry || entry.busy) return;
-      if (location.protocol === 'file:') {
-        entry.status = 'Run relic_app_server.py to use image import.';
+      if (!localApi) {
+        entry.status = 'Screenshot import needs relic_app_server.py (local mode).';
         renderQueuedScreenshots();
         return;
       }
@@ -1012,19 +1027,7 @@ def load_advisor_payload(all_relics: list[dict], max_pool: int | None) -> dict |
     return pull_advisor.advisor_payload(all_relics, data, set_records, max_pool=max_pool)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Builds the local relics HTML app.")
-    parser.add_argument("--max-pool", type=int, default=DEFAULT_MAX_POOL, help="highest relic series pool to include (default: all)")
-    parser.add_argument("--all-pools", action="store_true", help="include every relic series (default)")
-    args = parser.parse_args()
-    max_pool = None if args.all_pools else args.max_pool
-
-    all_relics = json.loads(INPUT.read_text(encoding="utf-8"))
-    relics = all_relics if max_pool is None else [
-        relic for relic in all_relics
-        if not relic.get("pool_id") or int(relic["pool_id"]) <= max_pool
-    ]
-
+def build_page(relics: list[dict], all_relics: list[dict], max_pool: int | None, *, use_icon_cache: bool) -> str:
     browser_data = [
         {key: relic.get(key, "") for key in (
             "id", "name", "quality", "element", "set_name", "pool_id", "pool_name",
@@ -1036,7 +1039,7 @@ def main() -> None:
         cached_icon = ICON_CACHE / f"{relic['id']}.webp"
         relic["image_url"] = (
             f"relic-icon-cache/{relic['id']}.webp"
-            if cached_icon.is_file()
+            if use_icon_cache and cached_icon.is_file()
             else f"https://www.purrwikimania.com/assets/relics/{relic['id']}.webp"
         )
     data = json.dumps(browser_data, ensure_ascii=False).replace("<", "\\u003c")
@@ -1053,16 +1056,36 @@ def main() -> None:
          for pool, map_name, series_name in SERIES_UNLOCK_ORDER],
         ensure_ascii=False,
     ).replace("<", "\\u003c")
-    page = (
+    return (
         HTML.replace("__DATA__", data)
         .replace("__ELEMENT_ICONS__", json.dumps(element_icons))
         .replace("__ADVISOR_DATA__", advisor_data)
         .replace("__ADVISOR_JS__", advisor_js)
         .replace("__UNLOCK_ORDER__", unlock_data)
     )
-    OUTPUT.write_text(page, encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Builds the local relics HTML app and the Pages copy.")
+    parser.add_argument("--max-pool", type=int, default=DEFAULT_MAX_POOL, help="highest relic series pool to include (default: all)")
+    parser.add_argument("--all-pools", action="store_true", help="include every relic series (default)")
+    args = parser.parse_args()
+    max_pool = None if args.all_pools else args.max_pool
+
+    all_relics = json.loads(INPUT.read_text(encoding="utf-8"))
+    relics = all_relics if max_pool is None else [
+        relic for relic in all_relics
+        if not relic.get("pool_id") or int(relic["pool_id"]) <= max_pool
+    ]
+
+    local_page = build_page(relics, all_relics, max_pool, use_icon_cache=True)
+    pages_page = build_page(relics, all_relics, max_pool, use_icon_cache=False)
+    OUTPUT.write_text(local_page, encoding="utf-8")
+    PAGES_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    PAGES_OUTPUT.write_text(pages_page, encoding="utf-8")
     pool_scope = "all" if max_pool is None else f"<= {max_pool}"
     print(f"Created: {OUTPUT} ({len(relics)} relics, pools {pool_scope})")
+    print(f"Created: {PAGES_OUTPUT} (static GitHub Pages copy)")
 
 
 if __name__ == "__main__":
