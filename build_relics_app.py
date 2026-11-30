@@ -353,6 +353,26 @@ __ADVISOR_JS__
     const importCancel = document.getElementById('import-cancel');
     const relicById = new Map(relics.map(r => [String(r.id), r]));
     const esc = value => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
+    // The browser recognizer emits progress objects ({ phase, current, total, message });
+    // older code treated them as strings and displayed "[object Object]".
+    const progressText = progress => {
+      if (typeof progress === 'string') return progress;
+      if (!progress || typeof progress !== 'object') return String(progress ?? '');
+      const label = typeof progress.message === 'string' ? progress.message
+        : (typeof progress.phase === 'string' ? progress.phase : 'Recognition in progress');
+      return Number.isFinite(progress.current) && Number.isFinite(progress.total)
+        ? `${label} (${progress.current}/${progress.total})`
+        : label;
+    };
+    const errorText = error => {
+      if (error instanceof Error) return error.message;
+      if (error && typeof error === 'object') {
+        if (typeof error.message === 'string') return error.message;
+        if (typeof error.error === 'string') return error.error;
+        try { return JSON.stringify(error); } catch { return 'Unknown error'; }
+      }
+      return String(error || 'Unknown error');
+    };
     const collectionKey = 'purrwikimania-relic-collection-v1';
     const unlockKey = 'purrwikimania-unlocked-series-v1';
     let owned = JSON.parse(localStorage.getItem(collectionKey) || '{}');
@@ -400,7 +420,7 @@ __ADVISOR_JS__
     function saveCollection() {
       localStorage.setItem(collectionKey, JSON.stringify(owned));
       persistToFile().catch(error => {
-        importStatus.textContent = `Failed to save to server: ${error.message}`;
+        importStatus.textContent = `Failed to save to server: ${errorText(error)}`;
       });
     }
     function setOwned(id, stars = 0, persist = true) {
@@ -438,7 +458,7 @@ __ADVISOR_JS__
             : `Created collection file outputs/${data.file}.`;
         }
       } catch (error) {
-        importStatus.textContent = `Failed to load collection: ${error.message}`;
+        importStatus.textContent = `Failed to load collection: ${errorText(error)}`;
       }
     }
     async function updateAccountUI() {
@@ -494,7 +514,7 @@ __ADVISOR_JS__
         importStatus.textContent = 'Signed out. Collection stays in this browser.';
         await updateAccountUI();
       } catch (error) {
-        importStatus.textContent = `Failed to sign out: ${error.message}`;
+        importStatus.textContent = `Failed to sign out: ${errorText(error)}`;
       }
     });
     function setCollectionView(view) {
@@ -826,7 +846,9 @@ __ADVISOR_JS__
     }
 
     function renderImportPreviewRows() {
+      const scrollTop = importDialogList.scrollTop;
       importDialogList.innerHTML = renderPreviewRowsHtml(pendingImport);
+      importDialogList.scrollTop = scrollTop;
     }
 
     importDialogList.addEventListener('change', event => {
@@ -857,6 +879,11 @@ __ADVISOR_JS__
     });
 
     function renderQueuedScreenshots() {
+      // Rebuilding the queue must not yank the user back to the top of a review
+      // list (or the page) while another recognition is reporting progress.
+      const listScroll = new Map([...screenshotQueue.querySelectorAll('[data-review-list]')]
+        .map(el => [el.dataset.reviewList, el.scrollTop]));
+      const pageScroll = window.scrollY;
       screenshotQueue.hidden = queuedScreenshots.length === 0;
       screenshotQueue.innerHTML = queuedScreenshots.map(entry => {
         const elementOptions = screenshotElements.map(el =>
@@ -905,6 +932,32 @@ __ADVISOR_JS__
             ${reviewHtml}
           </section>`;
       }).join('');
+      screenshotQueue.querySelectorAll('[data-review-list]').forEach(el => {
+        const saved = listScroll.get(el.dataset.reviewList);
+        if (saved !== undefined) el.scrollTop = saved;
+      });
+      if (window.scrollY !== pageScroll) window.scrollTo(0, pageScroll);
+    }
+
+    function setEntryStatus(entry, text) {
+      entry.status = text;
+      const node = screenshotQueue.querySelector(`[data-queue-id="${entry.id}"] .screenshot-item-status`);
+      if (node) node.textContent = text;
+    }
+
+    function setEntryBusy(entry, busy) {
+      entry.busy = busy;
+      const item = screenshotQueue.querySelector(`[data-queue-id="${entry.id}"]`);
+      if (!item) return;
+      const runBtn = item.querySelector('[data-queue-run]');
+      if (runBtn) {
+        runBtn.disabled = busy;
+        runBtn.textContent = busy ? 'Recognizing…' : (entry.review ? 'Re-run' : 'Recognize');
+      }
+      const removeBtn = item.querySelector('[data-queue-remove]');
+      if (removeBtn) removeBtn.disabled = busy;
+      const select = item.querySelector('[data-queue-element]');
+      if (select) select.disabled = busy;
     }
 
     async function queueScreenshot(file, defaultLabel = 'Pasted screenshot') {
@@ -931,7 +984,7 @@ __ADVISOR_JS__
         renderQueuedScreenshots();
         importStatus.textContent = `Added ${name} to queue (${queuedScreenshots.length} queued).`;
       } catch (error) {
-        importStatus.textContent = `Failed to read screenshot: ${error.message}`;
+        importStatus.textContent = `Failed to read screenshot: ${errorText(error)}`;
       }
     }
 
@@ -939,13 +992,11 @@ __ADVISOR_JS__
       const entry = queuedScreenshots.find(item => item.id === entryId);
       if (!entry || entry.busy) return;
       if (!screenshotImport) {
-        entry.status = 'Screenshot recognition is unavailable in this build.';
-        renderQueuedScreenshots();
+        setEntryStatus(entry, 'Screenshot recognition is unavailable in this build.');
         return;
       }
-      entry.busy = true;
-      entry.status = `Recognizing relics (${entry.element})…`;
-      renderQueuedScreenshots();
+      setEntryBusy(entry, true);
+      setEntryStatus(entry, `Recognizing relics (${entry.element})…`);
       try {
         let result;
         let usedFallback = false;
@@ -960,25 +1011,22 @@ __ADVISOR_JS__
               body: JSON.stringify({ image: entry.image, element: entry.element }),
             });
             const serverResult = await response.json();
-            if (!response.ok) throw new Error(serverResult.error || 'Import error');
+            if (!response.ok) throw new Error(errorText(serverResult.error || 'Import error'));
             result = serverResult;
           } catch (apiError) {
             if (!browserRecognizer) throw apiError;
             usedFallback = true;
-            entry.status = `Server recognition failed (${apiError.message}); using the browser fallback.`;
-            renderQueuedScreenshots();
+            setEntryStatus(entry, `Server recognition failed (${errorText(apiError)}); using the browser fallback.`);
             const blob = entry.blob || await (await fetch(entry.image)).blob();
-            result = await browserRecognizer.recognize(blob, entry.element, message => {
-              entry.status = message;
-              renderQueuedScreenshots();
+            result = await browserRecognizer.recognize(blob, entry.element, progress => {
+              setEntryStatus(entry, progressText(progress));
             });
           }
         } else {
           if (!browserRecognizer) throw new Error('Browser recognizer is not loaded');
           const blob = entry.blob || await (await fetch(entry.image)).blob();
-          result = await browserRecognizer.recognize(blob, entry.element, message => {
-            entry.status = message;
-            renderQueuedScreenshots();
+          result = await browserRecognizer.recognize(blob, entry.element, progress => {
+            setEntryStatus(entry, progressText(progress));
           });
         }
         const fallbackPrefix = usedFallback ? 'Browser fallback: ' : '';
@@ -1004,9 +1052,9 @@ __ADVISOR_JS__
             : `Recognized ${rows.length} relics (${entry.element}).`);
         }
       } catch (error) {
-        entry.status = `Failed to recognize screenshot: ${error.message}`;
+        entry.status = `Failed to recognize screenshot: ${errorText(error)}`;
       } finally {
-        entry.busy = false;
+        setEntryBusy(entry, false);
         renderQueuedScreenshots();
       }
     }
@@ -1092,7 +1140,7 @@ __ADVISOR_JS__
         pendingSlotRecords = [];
         pendingWarnings = [];
         openImportPreview(items, `File ${file.name}`);
-      } catch (error) { alert(`Failed to load file: ${error.message}`); }
+      } catch (error) { alert(`Failed to load file: ${errorText(error)}`); }
       event.target.value = '';
     });
     screenshotFile.addEventListener('change', event => {
@@ -1111,7 +1159,7 @@ __ADVISOR_JS__
           }
         }
         if (!added) throw new Error('No image in clipboard');
-      } catch (error) { importStatus.textContent = `Paste an image with Ctrl+V or choose a file. (${error.message})`; }
+      } catch (error) { importStatus.textContent = `Paste an image with Ctrl+V or choose a file. (${errorText(error)})`; }
     });
     window.addEventListener('paste', event => {
       const files = [...(event.clipboardData?.files || [])].filter(item => item.type.startsWith('image/'));
@@ -1250,9 +1298,11 @@ def main() -> None:
         relics, all_relics, max_pool,
         use_icon_cache=False, api_origin=api_origin,
     )
-    OUTPUT.write_text(local_page, encoding="utf-8")
+    with OUTPUT.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(local_page)
     PAGES_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    PAGES_OUTPUT.write_text(pages_page, encoding="utf-8")
+    with PAGES_OUTPUT.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(pages_page)
     pool_scope = "all" if max_pool is None else f"<= {max_pool}"
     print(f"Created: {OUTPUT} ({len(relics)} relics, pools {pool_scope})")
     print(f"Created: {PAGES_OUTPUT} (static GitHub Pages copy)")
