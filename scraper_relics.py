@@ -6,6 +6,11 @@ No third-party libraries required:
 
 from __future__ import annotations
 
+"""Downloads relic data from Purrwikimania and writes the JSON files used by the app.
+
+Run: python scraper_relics.py --level 16 --stars 0
+"""
+
 import argparse
 import csv
 import json

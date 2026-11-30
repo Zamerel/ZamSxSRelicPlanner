@@ -1,3 +1,5 @@
+# Deploys cloud_server.py to Cloud Run, stores the callback URL as a secret,
+# and rebuilds the Pages page with the new API address.
 param(
     [Parameter(Mandatory = $true)]
     [string]$ProjectId,
@@ -80,7 +82,7 @@ Write-Host "Deploying $ServiceName to Cloud Run (first pass)..." -ForegroundColo
     --execution-environment=gen1 `
     --min-instances=0 `
     --max-instances=5 `
-    --concurrency=1 `
+    --concurrency=4 `
     --cpu=1 `
     --memory=1Gi `
     --cpu-boost `

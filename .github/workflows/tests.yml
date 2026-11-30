@@ -1,3 +1,4 @@
+# Runs the pull-advisor and screenshot-importer tests, plus advisory lint.
 name: Tests
 
 on:

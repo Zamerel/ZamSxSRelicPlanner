@@ -1,3 +1,5 @@
+// Browser UI for the relic app: series/element filters, collection tracking,
+// screenshot import and the pull advisor. Inlined into the page by build_relics_app.py.
     const elementIcons = __ELEMENT_ICONS__;
     // All series are embedded; the unlock selector below blocks later ones.
     const relics = JSON.parse(document.getElementById('relic-data').textContent);
@@ -95,9 +97,11 @@
     const isSeriesUnlocked = id => id === 'other' || !id || unlockedPools.has(Number(id));
     let collectionView = 'unowned';
     let saveQueue = Promise.resolve();
-    // The Python importer is CPU-bound. Cloud Run runs it with concurrency=1,
-    // so keep one screenshot request in flight from this tab at a time.
-    let recognitionChain = Promise.resolve();
+    // Recognition runs in parallel by default: every queued screenshot is sent
+    // to the API immediately, so multiple instances never block each other.
+    // A per-screenshot retry queue is used only when a request fails.
+    const MAX_RECOGNITION_RETRIES = 3;
+    const RETRY_BASE_DELAY_MS = 1000;
 
     function normalizeOwned(raw) {
       const normalized = {};
@@ -706,26 +710,19 @@
       }
     }
 
-    function enqueueRecognition(entryId) {
+    function startRecognition(entryId) {
       const entry = queuedScreenshots.find(item => item.id === entryId);
-      if (!entry || entry.busy || entry.queued) return;
+      if (!entry || entry.busy) return;
       if (!screenshotImport) {
         setEntryStatus(entry, 'Screenshot recognition is unavailable in this build.');
         return;
       }
-      entry.queued = true;
-      setEntryBusy(entry, true, 'Waiting…');
-      setEntryStatus(entry, 'Waiting for previous recognition…');
-      recognitionChain = recognitionChain
-        .catch(() => {})
-        .then(() => recognizeQueuedScreenshot(entryId));
-      return recognitionChain;
+      entry.attempts = 0;
+      entry.queued = false;
+      recognizeScreenshot(entry);
     }
 
-    async function recognizeQueuedScreenshot(entryId) {
-      const entry = queuedScreenshots.find(item => item.id === entryId);
-      if (!entry) return;
-      entry.queued = false;
+    async function recognizeScreenshot(entry) {
       if (!screenshotImport) {
         setEntryStatus(entry, 'Screenshot recognition is unavailable in this build.');
         setEntryBusy(entry, false);
@@ -772,12 +769,34 @@
             ? `Warning: ${warnings.join(' ')}`
             : `Recognized ${rows.length} relics (${entry.element}).`;
         }
-      } catch (error) {
-        entry.status = `Failed to recognize screenshot: ${apiErrorText(error)}`;
-      } finally {
+        entry.attempts = 0;
         setEntryBusy(entry, false);
+      } catch (error) {
+        handleRecognitionError(entry, error);
+      } finally {
         renderQueuedScreenshots();
       }
+    }
+
+    function handleRecognitionError(entry, error) {
+      entry.attempts = (entry.attempts || 0) + 1;
+      if (entry.attempts <= MAX_RECOGNITION_RETRIES) {
+        const delay = RETRY_BASE_DELAY_MS * 2 ** (entry.attempts - 1);
+        entry.queued = true;
+        setEntryBusy(entry, true, `Retrying (${entry.attempts}/${MAX_RECOGNITION_RETRIES})…`);
+        setEntryStatus(
+          entry,
+          `Failed (${apiErrorText(error)}) — retrying in ${delay / 1000}s (${entry.attempts}/${MAX_RECOGNITION_RETRIES}).`,
+        );
+        setTimeout(() => {
+          entry.queued = false;
+          recognizeScreenshot(entry);
+        }, delay);
+        return;
+      }
+      entry.queued = false;
+      setEntryBusy(entry, false);
+      entry.status = `Failed to recognize screenshot: ${apiErrorText(error)}`;
     }
 
     screenshotQueue.addEventListener('change', event => {
@@ -808,7 +827,7 @@
     screenshotQueue.addEventListener('click', event => {
       const runBtn = event.target.closest('[data-queue-run]');
       if (runBtn) {
-        enqueueRecognition(Number(runBtn.dataset.queueRun));
+        startRecognition(Number(runBtn.dataset.queueRun));
         return;
       }
       const removeBtn = event.target.closest('[data-queue-remove]');

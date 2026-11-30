@@ -1,3 +1,4 @@
+# Builds docs/index.html and deploys the docs/ folder to GitHub Pages.
 name: Deploy to GitHub Pages
 
 on:

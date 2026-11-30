@@ -1,3 +1,5 @@
+# One-time Google Cloud setup: enable APIs, create Firestore and a service
+# account, and store the Discord secrets. Safe to re-run.
 param(
     [Parameter(Mandatory = $true)]
     [string]$ProjectId,

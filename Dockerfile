@@ -1,3 +1,5 @@
+# Image for the Cloud Run API. The icon cache is baked in at build time, so a
+# cold start does not download 1200+ icons. Only the server and importer run here.
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -17,8 +19,8 @@ COPY cloud_server.py import_relics_from_screenshot.py scraper_relics.py ./
 COPY outputs/relics.json outputs/relics.json
 COPY outputs/relic-icon-cache/ outputs/relic-icon-cache/
 
-# Prefetch any icons missing from the build context so the first recognition
-# after a Cloud Run cold start does not have to download 1200+ files.
+# Download any icons missing from the build context, so the first recognition
+# after a cold start does not have to fetch 1200+ files.
 RUN python -c "import json, import_relics_from_screenshot as r; r.prefetch_icons([int(item['id']) for item in json.load(open('outputs/relics.json', encoding='utf-8'))])"
 
 EXPOSE 8080
