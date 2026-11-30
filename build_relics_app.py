@@ -358,6 +358,14 @@ __ADVISOR_JS__
       }
       return String(error || 'Unknown error');
     };
+    // A failed cross-origin fetch is reported generically by browsers. Cloud Run
+    // can also answer 429 without CORS headers, so JS cannot read that body.
+    const apiErrorText = error => {
+      const text = errorText(error);
+      return /NetworkError|Failed to fetch|Load failed|Network request failed/i.test(text)
+        ? 'API is busy or temporarily unavailable. Try again in a moment.'
+        : text;
+    };
     const collectionKey = 'purrwikimania-relic-collection-v1';
     const unlockKey = 'purrwikimania-unlocked-series-v1';
     let owned = JSON.parse(localStorage.getItem(collectionKey) || '{}');
@@ -368,6 +376,9 @@ __ADVISOR_JS__
     const isSeriesUnlocked = id => id === 'other' || !id || unlockedPools.has(Number(id));
     let collectionView = 'unowned';
     let saveQueue = Promise.resolve();
+    // The Python importer is CPU-bound. Cloud Run runs it with concurrency=1,
+    // so keep one screenshot request in flight from this tab at a time.
+    let recognitionChain = Promise.resolve();
 
     function normalizeOwned(raw) {
       const normalized = {};
@@ -908,7 +919,7 @@ __ADVISOR_JS__
                   <label class="element-select-label">Element
                     <select class="element-select" data-queue-element="${entry.id}" ${entry.busy ? 'disabled' : ''}>${elementOptions}</select>
                   </label>
-                  <button class="screenshot-run-button" type="button" data-queue-run="${entry.id}" ${entry.busy ? 'disabled' : ''}>${entry.busy ? 'Recognizing…' : (entry.review ? 'Re-run' : 'Recognize')}</button>
+                  <button class="screenshot-run-button" type="button" data-queue-run="${entry.id}" ${entry.busy ? 'disabled' : ''}>${entry.busy ? esc(entry.busyLabel || 'Recognizing…') : (entry.review ? 'Re-run' : 'Recognize')}</button>
                   <button class="screenshot-remove-button" type="button" data-queue-remove="${entry.id}" ${entry.busy ? 'disabled' : ''}>Remove</button>
                 </div>
                 <p class="screenshot-item-status">${esc(entry.status)}</p>
@@ -930,14 +941,15 @@ __ADVISOR_JS__
       if (node) node.textContent = text;
     }
 
-    function setEntryBusy(entry, busy) {
+    function setEntryBusy(entry, busy, label) {
       entry.busy = busy;
+      entry.busyLabel = busy ? (label || 'Recognizing…') : '';
       const item = screenshotQueue.querySelector(`[data-queue-id="${entry.id}"]`);
       if (!item) return;
       const runBtn = item.querySelector('[data-queue-run]');
       if (runBtn) {
         runBtn.disabled = busy;
-        runBtn.textContent = busy ? 'Recognizing…' : (entry.review ? 'Re-run' : 'Recognize');
+        runBtn.textContent = busy ? entry.busyLabel : (entry.review ? 'Re-run' : 'Recognize');
       }
       const removeBtn = item.querySelector('[data-queue-remove]');
       if (removeBtn) removeBtn.disabled = busy;
@@ -964,6 +976,8 @@ __ADVISOR_JS__
           element: screenshotElement.value,
           status: 'Ready — choose element and click Recognize.',
           busy: false,
+          busyLabel: '',
+          queued: false,
           review: null,
         });
         renderQueuedScreenshots();
@@ -973,14 +987,32 @@ __ADVISOR_JS__
       }
     }
 
-    async function recognizeQueuedScreenshot(entryId) {
+    function enqueueRecognition(entryId) {
       const entry = queuedScreenshots.find(item => item.id === entryId);
-      if (!entry || entry.busy) return;
+      if (!entry || entry.busy || entry.queued) return;
       if (!screenshotImport) {
         setEntryStatus(entry, 'Screenshot recognition is unavailable in this build.');
         return;
       }
-      setEntryBusy(entry, true);
+      entry.queued = true;
+      setEntryBusy(entry, true, 'Waiting…');
+      setEntryStatus(entry, 'Waiting for previous recognition…');
+      recognitionChain = recognitionChain
+        .catch(() => {})
+        .then(() => recognizeQueuedScreenshot(entryId));
+      return recognitionChain;
+    }
+
+    async function recognizeQueuedScreenshot(entryId) {
+      const entry = queuedScreenshots.find(item => item.id === entryId);
+      if (!entry) return;
+      entry.queued = false;
+      if (!screenshotImport) {
+        setEntryStatus(entry, 'Screenshot recognition is unavailable in this build.');
+        setEntryBusy(entry, false);
+        return;
+      }
+      setEntryBusy(entry, true, 'Recognizing…');
       setEntryStatus(entry, `Recognizing relics (${entry.element})…`);
       try {
         const response = await fetch(apiUrl('/api/import-screenshot'), {
@@ -1022,7 +1054,7 @@ __ADVISOR_JS__
             : `Recognized ${rows.length} relics (${entry.element}).`;
         }
       } catch (error) {
-        entry.status = `Failed to recognize screenshot: ${errorText(error)}`;
+        entry.status = `Failed to recognize screenshot: ${apiErrorText(error)}`;
       } finally {
         setEntryBusy(entry, false);
         renderQueuedScreenshots();
@@ -1057,7 +1089,7 @@ __ADVISOR_JS__
     screenshotQueue.addEventListener('click', event => {
       const runBtn = event.target.closest('[data-queue-run]');
       if (runBtn) {
-        recognizeQueuedScreenshot(Number(runBtn.dataset.queueRun));
+        enqueueRecognition(Number(runBtn.dataset.queueRun));
         return;
       }
       const removeBtn = event.target.closest('[data-queue-remove]');

@@ -79,7 +79,7 @@ Write-Host "Deploying $ServiceName to Cloud Run (first pass)..." -ForegroundColo
     --service-account=$serviceAccount `
     --execution-environment=gen1 `
     --min-instances=0 `
-    --max-instances=2 `
+    --max-instances=5 `
     --concurrency=1 `
     --cpu=1 `
     --memory=1Gi `

@@ -119,10 +119,12 @@ GitHub Pages  --CORS + Bearer-->  Cloud Run API
 
 Google Cloud's Always Free tier still requires a billing account; the Free
 Trial also requires a card for verification but has no charge. The deployment
-script keeps usage inside the free limits: `min-instances=0`, `max-instances=2`,
+script keeps usage inside the free limits: `min-instances=0`, `max-instances=5`,
 request-based billing, startup CPU boost, a 600 s request timeout, and no
 keep-alive cron. A cold start is typically a few seconds; there is no paid
-always-warm instance.
+always-warm instance. Screenshot imports are serialized in the browser, so one
+tab never sends more than one CPU-heavy request at a time; the extra instances
+leave room for other tabs/users.
 
 ### One-time setup
 
@@ -283,6 +285,11 @@ star counts with SIFT and uses the icon cache baked into the image. There is no
 browser-side recognizer: if the API request fails, the page shows the error
 instead of running a slower local fallback. The same Python importer is used by
 the local server, where missing icons go into `outputs/relic-icon-cache/`.
+
+The page sends only one import request at a time and queues further screenshots
+locally (`Waiting…`). If Cloud Run is briefly saturated it answers 429 without
+CORS headers; the browser reports a generic network error, which the UI shows as
+`API is busy or temporarily unavailable. Try again in a moment.`
 
 ## Project layout
 
