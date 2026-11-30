@@ -53,6 +53,12 @@
     <label class="import-label">Load recognized relics<input id="import-file" type="file" accept="application/json"></label>
     <label class="import-label">Choose screenshot<input id="screenshot-file" type="file" accept="image/*" multiple></label>
   </div>
+  <details id="slots-panel" class="slots-panel">
+    <summary>Relic slots</summary>
+    <p class="slots-note">4 slots per element. A slotted relic gets +20% stats. Slot levels across all elements differ by at most 1. A relic outside a slot uses the lowest slot level of its element.</p>
+    <div id="slots-elements" class="slots-elements"></div>
+    <div id="slots-body" class="slots-body"></div>
+  </details>
   <p id="import-status" aria-live="polite"></p>
   <details id="advisor" class="advisor">
     <summary>Pull advisor</summary>

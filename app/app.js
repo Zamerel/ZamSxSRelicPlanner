@@ -146,6 +146,105 @@
       owned[String(id)] = Math.max(0, Math.min(6, Number(stars) || 0));
       if (persist) saveCollection();
     }
+
+    // --- Relic slots and levels (normal + seasonal) ---
+    const ELEMENTS = ['Light', 'Dark', 'Wind', 'Water', 'Fire'];
+    const SLOTS_PER_ELEMENT = 4;
+    const slotsKey = 'purrwikimania-slots-v1';
+    const slotLevelsKey = 'purrwikimania-slot-levels-v1';
+    let slots = JSON.parse(localStorage.getItem(slotsKey) || '{}');
+    let slotLevels = JSON.parse(localStorage.getItem(slotLevelsKey) || '{}');
+    ELEMENTS.forEach(el => {
+      if (!Array.isArray(slots[el]) || slots[el].length !== SLOTS_PER_ELEMENT) slots[el] = [null, null, null, null];
+      if (!Array.isArray(slotLevels[el]) || slotLevels[el].length !== SLOTS_PER_ELEMENT) slotLevels[el] = [1, 1, 1, 1];
+    });
+    let chosenSlotElement = 'Light';
+    const slotsPanel = document.getElementById('slots-panel');
+    const slotsElements = document.getElementById('slots-elements');
+    const slotsBody = document.getElementById('slots-body');
+
+    function seasonNumber() {
+      const last = unlockOrder[unlockedCount - 1];
+      const match = last && /^S(\d+)$/.exec(last.stage || '');
+      return match ? Number(match[1]) : 1;
+    }
+    function normalLevelLimit() {
+      return 10 + 3 * (seasonNumber() - 1);
+    }
+    function allSlotLevels() {
+      return ELEMENTS.flatMap(el => slotLevels[el]);
+    }
+    function minSlotLevelOf(el) {
+      return Math.min(...slotLevels[el]);
+    }
+    function saveSlots() {
+      localStorage.setItem(slotsKey, JSON.stringify(slots));
+      localStorage.setItem(slotLevelsKey, JSON.stringify(slotLevels));
+    }
+    function setSlotLevel(el, idx, value) {
+      const flatIndex = ELEMENTS.indexOf(el) * SLOTS_PER_ELEMENT + idx;
+      const others = allSlotLevels().filter((_, i) => i !== flatIndex);
+      const minOther = others.length ? Math.min(...others) : 1;
+      const maxOther = others.length ? Math.max(...others) : 1;
+      const lo = Math.max(1, maxOther - 1);
+      const hi = minOther + 1;
+      const level = Math.max(lo, Math.min(hi, Math.trunc(Number(value) || 1)));
+      slotLevels[el][idx] = level;
+      saveSlots();
+    }
+    function renderSlots() {
+      slotsElements.innerHTML = ELEMENTS.map(el =>
+        `<button type="button" class="slot-element" data-slot-element="${el}" aria-pressed="${String(el) === chosenSlotElement}">${el}</button>`
+      ).join('');
+      const el = chosenSlotElement;
+      const limit = normalLevelLimit();
+      const outside = minSlotLevelOf(el);
+      slotsBody.innerHTML = slotLevels[el].map((level, idx) => {
+        const id = slots[el][idx];
+        const relic = id != null ? relicById.get(String(id)) : null;
+        const selectOptions = ['<option value="">— empty —</option>'].concat(
+          relics.filter(r => r.element === el)
+            .map(r => `<option value="${r.id}" ${String(id) === String(r.id) ? 'selected' : ''}>${esc(r.name)}</option>`)
+        ).join('');
+        const seasonal = level > limit;
+        return `
+          <div class="slot-card" data-slot-card="${idx}">
+            <div class="slot-head">Slot ${idx + 1} <span class="slot-boost">+20%</span></div>
+            <select class="slot-relic" data-slot-relic="${idx}">${selectOptions}</select>
+            <div class="slot-level">
+              <button type="button" data-slot-dec="${idx}" aria-label="Decrease level">−</button>
+              <span class="slot-level-num">${level}${seasonal ? ' (seasonal)' : ''}</span>
+              <button type="button" data-slot-inc="${idx}" aria-label="Increase level">+</button>
+            </div>
+            <div class="slot-meta">Normal limit: ${limit} · outside-slot level: ${outside}</div>
+          </div>`;
+      }).join('');
+    }
+    slotsElements.addEventListener('click', event => {
+      const button = event.target.closest('[data-slot-element]');
+      if (!button) return;
+      chosenSlotElement = button.dataset.slotElement;
+      renderSlots();
+    });
+    slotsBody.addEventListener('change', event => {
+      const select = event.target.closest('[data-slot-relic]');
+      if (!select) return;
+      const idx = Number(select.dataset.slotRelic);
+      const value = select.value;
+      slots[chosenSlotElement][idx] = value ? String(value) : null;
+      saveSlots();
+      renderSlots();
+    });
+    slotsBody.addEventListener('click', event => {
+      const inc = event.target.closest('[data-slot-inc]');
+      const dec = event.target.closest('[data-slot-dec]');
+      if (!inc && !dec) return;
+      const idx = Number((inc || dec).dataset.slotInc || (inc || dec).dataset.slotDec);
+      const current = slotLevels[chosenSlotElement][idx];
+      setSlotLevel(chosenSlotElement, idx, current + (inc ? 1 : -1));
+      renderSlots();
+    });
+
     async function loadCollection() {
       if (!serverSync) {
         importStatus.textContent = localApi
@@ -348,6 +447,7 @@
             <div class="quality-grid">${section.items.map(renderCard).join('')}</div>
           </section>`).join('');
       renderAdvisor();
+      renderSlots();
     }
     function selectSeries(id) {
       if (!isSeriesUnlocked(id)) return;
