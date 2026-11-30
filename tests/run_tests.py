@@ -1,8 +1,17 @@
-"""Runs the screenshot importer on every fixture and compares with test-results.json."""
+"""Runs the screenshot importer on every fixture and compares with the stored results.
+
+    python tests/run_tests.py           # default (fast) mode  -> tests/test-results.json
+    python tests/run_tests.py --exact   # full-resolution pre-screening -> tests/test-results.exact.json
+    python tests/run_tests.py --update  # rewrite the stored results of the selected mode
+
+--exact reproduces the original full-resolution shortlist (RELIC_PRESCREEN_SCALE=1); the
+default mode pre-screens candidates at half resolution, which is ~35-45% faster.
+"""
 
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -30,7 +39,16 @@ CASES = {
 
 
 def main() -> int:
-    expected = json.loads((ROOT / "tests" / "test-results.json").read_text(encoding="utf-8"))
+    exact = "--exact" in sys.argv
+    update = "--update" in sys.argv
+    results_path = ROOT / "tests" / ("test-results.exact.json" if exact else "test-results.json")
+    expected = {} if update else json.loads(results_path.read_text(encoding="utf-8"))
+    environment = dict(os.environ)
+    if exact:
+        environment["RELIC_PRESCREEN_SCALE"] = "1"
+    else:
+        environment.pop("RELIC_PRESCREEN_SCALE", None)
+    stored: dict = {}
     failures = 0
     for filename, element in CASES.items():
         with tempfile.TemporaryDirectory() as temporary:
@@ -48,17 +66,24 @@ def main() -> int:
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
+                env=environment,
             )
             if completed.returncode != 0:
                 print(f"FAIL {filename}: importer error\n{completed.stderr}")
                 failures += 1
                 continue
             actual = json.loads(output.read_text(encoding="utf-8"))
-            if actual != expected[filename]:
+            stored[filename] = actual
+            if update:
+                print(f"UPDATED {filename}: {len(actual['relics'])} relics")
+            elif actual != expected[filename]:
                 print(f"FAIL {filename}: output differs from test-results.json")
                 failures += 1
             else:
                 print(f"PASS {filename}: {len(actual['relics'])} relics, {len(actual['empty_slot_numbers'])} empty, warnings={actual['warnings']}")
+    if update and not failures:
+        results_path.write_text(json.dumps(stored, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"Wrote {results_path.name}")
     return 1 if failures else 0
 
 

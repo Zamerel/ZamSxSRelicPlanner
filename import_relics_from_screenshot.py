@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -56,6 +58,20 @@ FALLBACK_CARD_SIZE = 165
 
 COARSE_ICON_SIZES = (56, 72, 88)
 SHORTLIST_LIMIT = 24
+# Candidate pre-screening (coarse stage of score_candidates and the rescue pass) is done on
+# images shrunk by this factor: matchTemplate cost grows with image and template area, so
+# 0.5 is ~4x cheaper per call. Only the ranking that picks the shortlist uses it; every
+# shortlisted icon still gets the full-resolution _fine_score, so reported scores are exact.
+# Set RELIC_PRESCREEN_SCALE=1 to pre-screen at full resolution (original behaviour).
+PRESCREEN_SCALE = float(os.environ.get("RELIC_PRESCREEN_SCALE", "0.5"))
+# The reduced-resolution ranking is a little noisier than the full-resolution one (on the
+# regression fixtures the true icon was at worst 22nd of 24 slots), so the shortlist is
+# wider in that mode. Full-resolution mode keeps the original SHORTLIST_LIMIT.
+PRESCREEN_SHORTLIST_LIMIT = int(os.environ.get("RELIC_PRESCREEN_SHORTLIST", "32"))
+
+
+def _shortlist_limit() -> int:
+    return SHORTLIST_LIMIT if PRESCREEN_SCALE >= 1.0 else max(SHORTLIST_LIMIT, PRESCREEN_SHORTLIST_LIMIT)
 FINE_ICON_SIZES = (44, 56, 68, 76, 86, 96, 106)
 MATCH_BGR_WEIGHT = 0.46
 MATCH_EDGE_WEIGHT = 0.32
@@ -651,6 +667,58 @@ def prepare_slot_features(icon_crop: np.ndarray, sift: cv2.SIFT) -> dict:
     }
 
 
+# Decoded icons and their SIFT descriptors never change between slots, so they are
+# decoded / computed once. The caches are small (a few hundred icons) and are simply
+# cleared when they grow past _ICON_CACHE_LIMIT, which keeps a long-running server bounded.
+_ICON_CACHE_LIMIT = 700
+_ICON_CACHE: dict[tuple[str, int], np.ndarray] = {}
+_ICON_SIFT_CACHE: dict[int, tuple[np.ndarray, np.ndarray | None]] = {}
+
+
+def _load_icon(path: Path) -> np.ndarray | None:
+    """cv2.imread(path, IMREAD_UNCHANGED) with a cache keyed by path and mtime."""
+    try:
+        key = (str(path), path.stat().st_mtime_ns)
+    except OSError:
+        return None
+    icon = _ICON_CACHE.get(key)
+    if icon is None:
+        icon = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+        if icon is None:
+            return None
+        if len(_ICON_CACHE) >= _ICON_CACHE_LIMIT:
+            _ICON_CACHE.clear()
+            _ICON_SIFT_CACHE.clear()
+        _ICON_CACHE[key] = icon
+    return icon
+
+
+def _icon_sift_descriptors(icon: np.ndarray, sift: cv2.SIFT) -> np.ndarray | None:
+    entry = _ICON_SIFT_CACHE.get(id(icon))
+    if entry is not None and entry[0] is icon:
+        return entry[1]
+    icon_gray = cv2.cvtColor(icon[:, :, :3], cv2.COLOR_BGR2GRAY)
+    icon_mask = icon[:, :, 3] if icon.shape[2] == 4 else None
+    _, icon_desc = sift.detectAndCompute(icon_gray, icon_mask)
+    _ICON_SIFT_CACHE[id(icon)] = (icon, icon_desc)  # keeps `icon` alive so id() stays unique
+    return icon_desc
+
+
+def _prescreen_features(slot_features: dict) -> dict:
+    """Slot features shrunk by PRESCREEN_SCALE for the cheap pre-screening passes."""
+    if PRESCREEN_SCALE >= 1.0:
+        return slot_features
+    gray = cv2.resize(slot_features["gray"], None, fx=PRESCREEN_SCALE, fy=PRESCREEN_SCALE, interpolation=cv2.INTER_AREA)
+    return {
+        "bgr": cv2.resize(slot_features["bgr"], None, fx=PRESCREEN_SCALE, fy=PRESCREEN_SCALE, interpolation=cv2.INTER_AREA),
+        "grad": gradient_magnitude(gray),
+    }
+
+
+def _prescreen_size(size: int) -> int:
+    return size if PRESCREEN_SCALE >= 1.0 else max(8, round(size * PRESCREEN_SCALE))
+
+
 def _resize_icon(icon_bgra: np.ndarray, target_max: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     ih, iw = icon_bgra.shape[:2]
     scale = target_max / max(ih, iw)
@@ -668,7 +736,12 @@ def _resize_icon(icon_bgra: np.ndarray, target_max: int) -> tuple[np.ndarray, np
 
 
 def _sanitize_template_response(response: np.ndarray) -> np.ndarray:
-    return np.nan_to_num(response, nan=0.0, posinf=0.0, neginf=0.0)
+    # Same result as np.nan_to_num(response, nan=0.0, posinf=0.0, neginf=0.0), but in
+    # place and without nan_to_num's per-call overhead (it was ~4% of the runtime).
+    invalid = ~np.isfinite(response)
+    if invalid.any():
+        response[invalid] = 0.0
+    return response
 
 
 def _hist_correlation(patch_hsv: np.ndarray, template_hsv: np.ndarray, core_mask: np.ndarray) -> float:
@@ -725,9 +798,7 @@ def _fine_score(
     # SIFT bonus
     sift_norm = 0.0
     if slot_features["sift_desc"] is not None:
-        icon_gray = cv2.cvtColor(icon[:, :, :3], cv2.COLOR_BGR2GRAY)
-        icon_mask = icon[:, :, 3] if icon.shape[2] == 4 else None
-        _, icon_desc = sift.detectAndCompute(icon_gray, icon_mask)
+        icon_desc = _icon_sift_descriptors(icon, sift)
         if icon_desc is not None and len(icon_desc) >= 2:
             pairs = matcher.knnMatch(icon_desc, slot_features["sift_desc"], k=2)
             good = sum(1 for pair in pairs if len(pair) == 2 and pair[0].distance < SIFT_RATIO * pair[1].distance)
@@ -738,23 +809,24 @@ def _fine_score(
 
 def score_candidates(slot_features: dict, candidates: list[dict], icon_paths: dict[int, Path], sift: cv2.SIFT, matcher: cv2.BFMatcher) -> Ranking:
     coarse_ranking: list[tuple[float, dict, np.ndarray]] = []
+    coarse_features = _prescreen_features(slot_features)
 
     for relic in candidates:
         path = icon_paths.get(relic["id"])
         if not path:
             continue
-        icon = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+        icon = _load_icon(path)
         if icon is None:
             continue
         coarse_scores = []
         for coarse_size in COARSE_ICON_SIZES:
-            bgr_val, edge_val, _, _, _ = _template_match_at_scale(slot_features, icon, coarse_size)
+            bgr_val, edge_val, _, _, _ = _template_match_at_scale(coarse_features, icon, _prescreen_size(coarse_size))
             coarse_scores.append(0.60 * bgr_val + 0.40 * edge_val)
         coarse = max(coarse_scores)
         coarse_ranking.append((coarse, relic, icon))
 
     coarse_ranking.sort(key=lambda item: item[0], reverse=True)
-    shortlist = coarse_ranking[:SHORTLIST_LIMIT]
+    shortlist = coarse_ranking[:_shortlist_limit()]
 
     final_ranking: Ranking = []
     for _, relic, icon in shortlist:
@@ -785,10 +857,11 @@ def rescue_candidates(
     crop_side: int = 150,
 ) -> Ranking:
     """Scores every candidate at sizes relative to its own icon (see RESCUE_SCREEN_SCALES)."""
-    ranking: Ranking = []
+    prescreened: list[tuple[float, dict, np.ndarray, list[int]]] = []
+    prescreen_features = _prescreen_features(slot_features)
     for relic in candidates:
         path = icon_paths.get(relic["id"])
-        icon = cv2.imread(str(path), cv2.IMREAD_UNCHANGED) if path else None
+        icon = _load_icon(path) if path else None
         if icon is None:
             continue
         longest = max(icon.shape[:2])
@@ -796,7 +869,22 @@ def rescue_candidates(
             min(SLOT_NORM - 4, max(8, round(longest * scale * SLOT_NORM / crop_side)))
             for scale in RESCUE_SCREEN_SCALES
         })
-        ranking.append((_fine_score(slot_features, icon, sizes, sift, matcher), relic))
+        if PRESCREEN_SCALE >= 1.0:
+            prescreen = 0.0  # no pre-screening: every candidate gets the full fine score
+        else:
+            prescreen = 0.0
+            for size in sizes:
+                bgr_val, edge_val, _, _, _ = _template_match_at_scale(prescreen_features, icon, _prescreen_size(size))
+                prescreen = max(prescreen, 0.60 * bgr_val + 0.40 * edge_val)
+        prescreened.append((prescreen, relic, icon, sizes))
+    if PRESCREEN_SCALE < 1.0:
+        prescreened.sort(key=lambda item: item[0], reverse=True)
+        prescreened = prescreened[:_shortlist_limit()]
+
+    ranking: Ranking = [
+        (_fine_score(slot_features, icon, sizes, sift, matcher), relic)
+        for _, relic, icon, sizes in prescreened
+    ]
     ranking.sort(key=lambda item: item[0], reverse=True)
     return ranking
 
@@ -809,6 +897,19 @@ def merge_rankings(first: Ranking, second: Ranking) -> Ranking:
         if key not in best or score > best[key][0]:
             best[key] = (score, relic)
     return sorted(best.values(), key=lambda item: item[0], reverse=True)
+
+
+def _worker_count(slot_count: int) -> int:
+    """Threads used to score slots: RELIC_WORKERS if set, else the CPUs available (max 4)."""
+    configured = os.environ.get("RELIC_WORKERS", "").strip()
+    if configured.isdigit() and int(configured) > 0:
+        wanted = int(configured)
+    else:
+        try:
+            wanted = min(4, len(os.sched_getaffinity(0)))
+        except AttributeError:  # not available on Windows / macOS
+            wanted = min(4, os.cpu_count() or 1)
+    return max(1, min(wanted, slot_count))
 
 
 def _recognize_screenshot(
@@ -831,16 +932,25 @@ def _recognize_screenshot(
 
     slots, detection_mode, layout = detect_slots(screenshot)
 
-    sift = cv2.SIFT_create()
-    matcher = cv2.BFMatcher()
     by_quality = {q: [r for r in candidates if r["quality"] == q] for q in QUALITIES}
 
     print(f"Detected {len([s for s in slots if not s.get('empty')])} active cards and {len([s for s in slots if s.get('empty')])} empty slots ({detection_mode}) for element {element}…")
 
-    slot_rankings: dict[int, tuple[dict, Ranking]] = {}
-    for slot in slots:
-        if slot.get("empty"):
-            continue
+    # SIFT / BFMatcher objects are not guaranteed to be thread-safe, so every worker
+    # thread gets its own pair. cv2 releases the GIL inside matchTemplate / SIFT, so the
+    # per-slot scoring below runs in parallel on multi-core machines. Each slot is scored
+    # independently and deterministically, so the output does not depend on the number of
+    # workers.
+    thread_state = threading.local()
+
+    def _thread_detectors() -> tuple[cv2.SIFT, cv2.BFMatcher]:
+        if not hasattr(thread_state, "sift"):
+            thread_state.sift = cv2.SIFT_create()
+            thread_state.matcher = cv2.BFMatcher()
+        return thread_state.sift, thread_state.matcher
+
+    def _score_slot(slot: dict) -> tuple[dict, Ranking]:
+        sift, matcher = _thread_detectors()
         quality = slot["quality"]
         slot_features = prepare_slot_features(slot["icon_crop"], sift)
         ranking = score_candidates(slot_features, by_quality.get(quality, []), icon_paths, sift, matcher)
@@ -851,10 +961,22 @@ def _recognize_screenshot(
             different_winner = bool(rescued and ranking) and int(rescued[0][1]["id"]) != int(ranking[0][1]["id"])
             if best_score < RESCUE_BELOW_SCORE or (different_winner and rescued[0][0] >= best_score + RESCUE_MARGIN):
                 ranking = merge_rankings(ranking, rescued)
+        return slot, ranking
+
+    active_slots = [slot for slot in slots if not slot.get("empty")]
+    worker_count = _worker_count(len(active_slots))
+    if worker_count > 1:
+        with ThreadPoolExecutor(max_workers=worker_count) as pool:
+            scored = list(pool.map(_score_slot, active_slots))
+    else:
+        scored = [_score_slot(slot) for slot in active_slots]
+
+    slot_rankings: dict[int, tuple[dict, Ranking]] = {}
+    for slot, ranking in scored:
         slot_rankings[slot["slot"]] = (slot, ranking)
         if debug:
             preview = ", ".join(f"{relic['name']} ({score})" for score, relic in ranking[:3])
-            print(f"Slot {slot['slot']} [{quality}, ★{slot['stars']}]: {preview}")
+            print(f"Slot {slot['slot']} [{slot['quality']}, ★{slot['stars']}]: {preview}")
 
     # Assign unique relics starting from the highest-confidence matches.
     found: list[dict] = []

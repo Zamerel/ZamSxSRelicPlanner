@@ -10,7 +10,12 @@ data/
 work/
 tests/
 docs/
+cloudrun/
+scripts/
 outputs/*
-!outputs/relics.json
 !outputs/.gitkeep
+!outputs/relics.json
+!outputs/relic-icon-cache
+!outputs/relic-icon-cache/**
+!.dockerignore
 *.md

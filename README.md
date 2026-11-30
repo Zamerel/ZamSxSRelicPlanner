@@ -17,20 +17,20 @@ python -m pip install -r requirements.txt
 ```
 
 The scraper, build script, and local server use the Python standard library
-only.
+only. `cloud_server.py` additionally needs `google-cloud-firestore`.
 
 Run every command from the project root; the scripts use paths relative to it.
 
 ## What is in git
 
 Only the source scripts, `requirements.txt`, this README, `docs/index.html`
-(the published static page), the Pages workflow, and the tests with their
-fixtures are tracked. Everything under `outputs/` (scraped data, built HTML,
-element icons, downloaded icon cache, and your collection) is generated or
-user data and stays local; a fresh clone contains just `outputs/.gitkeep`.
-`work/` (reference material) and `data/` (local SQLite database) are created
-locally and are not part of the repository; `*.current.py` / `*.current.json`
-snapshots are local-only as well.
+(the published static page), the Pages workflow, the Cloud Run/sync scripts,
+and the tests with their fixtures are tracked. `outputs/relics.json` and the
+empty `outputs/relic-icon-cache/` directory are also tracked: the Cloud Run
+image needs them. Other files under `outputs/` (built HTML, element icons,
+downloaded icon files, and your collection) are generated or user data and
+stay local. `data/` (local SQLite database used only by `relic_app_server.py`)
+and `work/` are local-only as well.
 
 ## Pipeline
 
@@ -79,12 +79,11 @@ localStorage. `outputs/collection.json` is user data and is ignored by git.
 
 ## GitHub Pages
 
-`docs/index.html` is a self-contained static page: relic data, the pull advisor,
-and screenshot recognition are embedded, so it works without a backend. Without
-`PUBLIC_API_ORIGIN`, the collection is kept in browser localStorage only, but
-screenshots are still recognized in the browser; loading an already recognized
-JSON export also works. With a configured backend, the page offers Discord
-sign-in and server-side sync (see below).
+`docs/index.html` stays a self-contained static page: relic data, the pull
+advisor, and a browser fallback recognizer are embedded. Guests keep their
+collection in `localStorage`. When the page is built with
+`PUBLIC_API_ORIGIN=<Cloud Run URL>`, it additionally offers Discord sign-in,
+server-side collection sync, and exact Python screenshot recognition.
 
 Publishing:
 
@@ -98,104 +97,118 @@ Alternatively set **Source** to **Deploy from a branch**, then choose `main`
 and `/docs`.
 
 After changing scraper output or the app, run `python build_relics_app.py`
-again and commit the regenerated `docs/index.html`.
+again and commit the regenerated `docs/index.html`. The Cloud Run deploy script
+does this automatically with the correct API URL.
 
-## Discord account sync
+## Cloud Run API on Google Cloud free tier
 
-The public backend is a **Cloudflare Worker** (`worker/index.js`) with a **D1
-SQLite database**. It stores one row per Discord user (`users`, `sessions`,
-`collections`); anonymous visitors keep using localStorage as before. The free
-Cloudflare plan needs **no credit card**, and the worker stays online.
+There is one backend now: `cloud_server.py` on Cloud Run. It handles Discord
+OAuth, per-user collections in **Firestore**, and the exact Python/SIFT
+screenshot importer. GitHub Pages talks to it cross-origin with CORS and a
+Bearer token fallback. The old Worker, Render and Fly files and the second
+`PUBLIC_PYTHON_API_ORIGIN` variable have been removed.
 
-1. In the Discord Developer Portal create an application. Add this OAuth2
-   redirect URL and save it:
+```text
+GitHub Pages  --CORS + Bearer-->  Cloud Run API
+  docs/index.html                  ├─ /api/auth/*            -> Discord + Firestore
+                                   ├─ /api/collection        -> Firestore
+                                   └─ /api/import-screenshot -> import_relics_from_screenshot.py
+                                          ↑
+                                   Secret Manager -> Discord credentials
+```
 
-   ```text
-   https://zamsxs-relic-backend.zamsxs.workers.dev/api/auth/callback
-   ```
+Google Cloud's Always Free tier still requires a billing account; the Free
+Trial also requires a card for verification but has no charge. The deployment
+script keeps usage inside the free limits: `min-instances=0`, `max-instances=2`,
+request-based billing, startup CPU boost, a 600 s request timeout, and no
+keep-alive cron. A cold start is typically a few seconds; there is no paid
+always-warm instance.
 
-   Copy the Client ID and Client Secret. The app only requests `identify`.
+### One-time setup
 
-2. Create a free Cloudflare account at <https://dash.cloudflare.com/sign-up>,
-   then from the project root:
+From PowerShell in the project root, with `gcloud` installed and logged in:
 
-   ```bash
-   npx wrangler login
-   npx wrangler d1 create relic-users
-   ```
+```powershell
+$Project = "your-gcp-project-id"
+.\scripts\setup-gcp.ps1 -ProjectId $Project
+```
 
-   `wrangler.toml` already contains the `database_id` of the deployed
-   `relic-users` database. If you configure your own Cloudflare account,
-   replace that value with the `database_id` printed by the last command.
-   Then create the tables and set the secrets (they are never written to git):
+The script is idempotent — rerunning it after a partial failure is safe. It
+enables the APIs, creates the Firestore database and a dedicated service
+account, and grants it Firestore and Secret Manager access. It also grants
+`roles/run.builder` to the Compute Engine default service account used by
+Cloud Build for source deploys, plus the deployer roles required by
+`gcloud run deploy --source`. IAM changes can take a few minutes to propagate.
+It then creates these secrets:
 
-   ```bash
-   npx wrangler d1 execute relic-users --remote --file=worker/schema.sql
-   echo "YOUR_CLIENT_ID" | npx wrangler secret put DISCORD_CLIENT_ID
-   echo "YOUR_CLIENT_SECRET" | npx wrangler secret put DISCORD_CLIENT_SECRET
-   echo "https://zamsxs-relic-backend.zamsxs.workers.dev/api/auth/callback" | npx wrangler secret put DISCORD_REDIRECT_URI
-   npx wrangler deploy
-   ```
+- `relic-discord-client-id`
+- `relic-discord-client-secret`
+- `relic-discord-redirect-uri` (a placeholder is fine; deploy updates it)
 
-   On Windows PowerShell, use e.g.
-   `"YOUR_CLIENT_ID" | npx wrangler secret put DISCORD_CLIENT_ID`.
+Use the **existing Discord application** — no new one is needed. Copy its
+Client ID and Client Secret from <https://discord.com/developers/applications>.
+Wrangler cannot read back the old Cloudflare secrets, so enter them once here.
+You can either export them first:
 
-   If the worker name is taken, pick another one in `wrangler.toml`; then
-   update `PUBLIC_ORIGIN` there, the redirect URI in Discord, the
-   `DISCORD_REDIRECT_URI` secret and the Pages build URL below.
+```powershell
+$env:DISCORD_CLIENT_ID = "existing-client-id"
+$env:DISCORD_CLIENT_SECRET = "existing-client-secret"
+.\scripts\setup-gcp.ps1 -ProjectId $Project
+```
 
-3. Build the Pages page with that same backend URL:
+or let the script prompt for them. Secrets are written to Secret Manager via a
+temporary file and never printed or committed. Existing secrets are left
+untouched unless you set the matching environment variable.
 
-   ```bash
-   PUBLIC_API_ORIGIN=https://zamsxs-relic-backend.zamsxs.workers.dev python build_relics_app.py
-   ```
+Keep the old redirect URI if you want, and later just **add** the new Cloud Run
+callback URL to the same Discord application.
 
-   On Windows PowerShell:
+### Deploy
 
-   ```powershell
-   $env:PUBLIC_API_ORIGIN = "https://zamsxs-relic-backend.zamsxs.workers.dev"
-   python build_relics_app.py
-   ```
+```powershell
+.\scripts\deploy-gcp.ps1 -ProjectId $Project
+```
 
-4. Commit the regenerated `docs/index.html` and push to `main`; the Pages
-   workflow publishes it.
+The script:
+
+1. builds and deploys the container from `Dockerfile`;
+2. reads the resulting `https://<service>.a.run.app` URL;
+3. writes `<URL>/api/auth/callback` into the redirect secret and redeploys;
+4. rebuilds `docs/index.html` with that URL as the single API origin.
+
+Register the printed **Discord redirect URL** in the Discord Developer Portal,
+commit the regenerated `docs/index.html`, and push it to `main`. The first
+deploy works for screenshots immediately; Discord login starts working once the
+redirect URI is registered.
+
+Firestore stores `users/{discord_id}`, `sessions/{token}`, and
+`collections/{discord_id}`. No schema file is needed. Guests are not written to
+Firestore; only signed-in users get a server collection.
 
 On the page, **Sign in with Discord** starts OAuth. After the redirect the
-collection and the unlock selector are loaded from the server, and every
-change is saved there. Signing out switches back to browser-only storage.
-Sessions are HttpOnly cookies; the Discord access token is never stored.
-Writes additionally require an allowlisted `Origin` and the `X-Requested-With`
-header (both sent automatically by the app), which blocks cross-site requests.
+collection and the unlock selector are loaded from Firestore, and every change
+is saved there. Signing out switches back to browser-only storage. Sessions are
+HttpOnly cookies; the Discord access token is never stored. Writes additionally
+require an allowlisted `Origin` and the `X-Requested-With` header (both sent
+automatically by the app).
 
 Browsers increasingly block third-party cookies, so the callback also returns
 the session token in the URL fragment (`#relic-session=...`). The page moves it
 into `sessionStorage` and sends it as an `Authorization: Bearer` header on every
-API call. Both backends (Worker and local Python server) accept either that
-header or the `HttpOnly` cookie, including on logout, so login works on both
-privacy settings. Fragment values are never sent in HTTP requests, and
+API call. The Cloud Run API accepts either that header or the cookie, including
+on logout. Fragment values are never sent in HTTP requests, and
 `history.replaceState` removes them from the address bar.
 
-Screenshot recognition runs in the browser on the public Pages build (OpenCV.js
-loaded on demand from a CDN; relic icons come from Purrwikimania with CORS).
-The local Python server still offers the same recognition when the page is
-served from localhost. Keep `DISCORD_CLIENT_SECRET` out of git (it lives in
-Worker secrets) and use
-`npx wrangler d1 export relic-users --remote --output=backup.sql` for backups.
+Screenshot recognition uses the exact Python importer on Cloud Run. The icon
+cache is baked into the container image (and prefetched at build time if the
+local cache is empty), so a cold start does not download 1200+ icons. If the API
+is unreachable, the page falls back to the embedded browser recognizer
+(OpenCV.js + ORB). The local `relic_app_server.py` still offers the same APIs
+when developing on `localhost`.
 
-### Optional exact Python backend on Render (free, no card)
-
-`render.yaml` deploys `render_server.py` as a free Render web service. It wraps
-`import_relics_from_screenshot.py` behind `/api/import-screenshot` and exposes
-`/api/health`. To use it from the public Pages build, rebuild with
-`PUBLIC_PYTHON_API_ORIGIN=https://<service>.onrender.com` as well as
-`PUBLIC_API_ORIGIN`. If `PUBLIC_PYTHON_API_ORIGIN` is empty, the browser
-recognizer is used instead. Render free instances sleep after 15 idle minutes;
-set `RENDER_HEALTH_URL` in `wrangler.toml` to the Render `/api/health` URL and
-redeploy the Worker so its 10-minute Cron Trigger keeps the service warm.
-
-The old Fly.io files (`fly.toml`, `Dockerfile`, `relic_app_server.py`) are kept
-for self-hosting or local development. Fly requires a card: on a trial account
-without one the machine stops after about 5 minutes.
+CORS accepts the GitHub Pages origin plus localhost by default. Override with
+`ALLOWED_ORIGINS` if the Pages URL changes. `PUBLIC_ORIGIN` must be the Cloud Run
+URL; it is used as the safe OAuth redirect target and added to the allowlist.
 
 ## Series unlock
 
@@ -264,11 +277,13 @@ Use **Choose screenshot**, **Paste screenshot**, or Ctrl+V. Select the
 screenshot's element in the **Screenshot element** dropdown before importing;
 the importer only matches relics of that element.
 
-On GitHub Pages the importer runs entirely in the browser (`screenshot_recognizer.js`):
-it lazily loads OpenCV.js, matches icons using template/edge/color signals and
-ORB features, and caches the downloaded relic icons in memory. Locally, the
-Python importer detects cards, rarity, and star counts with SIFT and downloads
-icons into `outputs/relic-icon-cache/` on first use.
+With a Cloud Run API configured, GitHub Pages sends screenshots to
+`POST /api/import-screenshot`; the Python importer detects cards, rarity, and
+star counts with SIFT and uses the icon cache baked into the image. If that
+request fails, `screenshot_recognizer.js` runs locally in the browser: it lazily
+loads OpenCV.js, matches icons using template/edge/color signals and ORB
+features, and caches downloaded icons in memory. The same Python importer is
+used by the local server, where missing icons go into `outputs/relic-icon-cache/`.
 
 ## Project layout
 
@@ -278,26 +293,37 @@ icons into `outputs/relic-icon-cache/` on first use.
 | `build_relics_app.py` | Generates `outputs/relics-app.html` and `docs/index.html`; `PUBLIC_API_ORIGIN` enables server sync. |
 | `advisor.js` | In-page pull advisor engine, inlined by `build_relics_app.py`. |
 | `docs/index.html` | Published static GitHub Pages app (tracked build artifact). |
-| `worker/index.js`, `worker/schema.sql`, `wrangler.toml` | Free Cloudflare Worker backend with a D1 database and a Render keep-alive cron. |
-| `render.yaml`, `render_server.py` | Free Render web service exposing the exact Python screenshot importer. |
+| `cloud_server.py` | Cloud Run API: Discord OAuth, Firestore collections, and screenshot import. |
+| `scripts/setup-gcp.ps1` | One-time GCP setup: APIs, Firestore, service account, secret checks. |
+| `scripts/deploy-gcp.ps1` | Builds/deploys Cloud Run, updates the OAuth secret, rebuilds Pages. |
 | `.github/workflows/deploy-pages.yml` | Deploys `docs/` to GitHub Pages on pushes to `main`. |
 | `pull_advisor.py` | Power model, terminal advisor, and the data embedded in the app. |
-| `relic_app_server.py` | Serves the app, collection/import APIs, and optional Discord OAuth + SQLite accounts. |
+| `relic_app_server.py` | Local all-in-one server: app, collection/import APIs, Discord OAuth + SQLite. |
 | `import_relics_from_screenshot.py` | OpenCV screenshot recognition. |
 | `prepare_element_icons.py` | One-off element-icon generator; accepts `--source-dir` and `--output`. |
-| `.env.example` | Template for Discord OAuth, CORS, cookie and database settings. |
-| `Dockerfile`, `fly.toml`, `.dockerignore` | Fly.io deployment of the OAuth backend with a persistent `/data` volume. |
+| `.env.example` | Template for Discord OAuth, CORS, cookie, API origin, and server settings. |
+| `Dockerfile`, `.dockerignore` | Cloud Run image with the exact importer and pre-fetched icon cache. |
 | `data/` | Server-side SQLite user database for local runs (ignored by git). |
-| `outputs/` | Generated data, app, collection, and icon cache; `relics.json` is tracked as the Render importer input, everything else is local-only. |
+| `outputs/` | Generated data, app, collection, and icon cache; `relics.json` and the empty cache directory are tracked for the Cloud Run image, everything else is local-only. |
 | `work/` | Local reference material from the source site (saved page, JS, screenshots). Not used at runtime and ignored by git. |
-| `tests/` | Regression tests; `test-results.json` is the importer baseline. |
+| `tests/` | Regression tests; `test-results.json` (fast mode) and `test-results.exact.json` (original full-resolution mode) are the importer baselines. |
 | `tests/fixtures/` | Screenshot fixtures for the importer regression tests. |
 
 Run the regression tests after generating `outputs/relics.json`:
 
 ```bash
-python tests/run_tests.py
+python tests/run_tests.py            # default (fast) mode, baseline: tests/test-results.json
+python tests/run_tests.py --exact    # full-resolution pre-screening, baseline: tests/test-results.exact.json
+python tests/run_tests.py --update   # rewrite the baseline of the selected mode
 ```
+
+Importer speed settings (environment variables, all optional):
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `RELIC_PRESCREEN_SCALE` | `0.5` | Candidates are pre-screened on images shrunk by this factor, then the shortlist gets the full-resolution score. `1` restores the original full-resolution shortlist. |
+| `RELIC_PRESCREEN_SHORTLIST` | `32` | Shortlist size when pre-screening below full resolution (the original shortlist is 24). |
+| `RELIC_WORKERS` | CPUs available, max 4 | Threads used to score slots in parallel; the output does not depend on it. |
 
 The regression tests need the icons in `outputs/relic-icon-cache/`; the
 importer downloads any missing ones on first use (this can take a moment on a
@@ -307,8 +333,11 @@ fresh clone).
 
 - `tests/fixtures/light-collection.png` — 880x644 Light collection screenshot
   with 12 Orange relics (3 at 1 star, 9 at 0 stars).
-- `tests/test-results.json` — importer baseline for every fixture listed in
-  `tests/run_tests.py`; regenerate it after an intentional importer change.
+- `tests/test-results.json` — importer baseline for the default fast mode;
+  regenerate it with `python tests/run_tests.py --update` after an intentional
+  importer change.
+- `tests/test-results.exact.json` — baseline of the original full-resolution
+  shortlist (`--exact`); it must keep passing unchanged.
 
 ## Attribution
 

@@ -1,22 +1,26 @@
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
-    HOST=0.0.0.0 \
-    PORT=8080 \
-    PUBLIC_ORIGIN=https://zamsxs-relic-backend.fly.dev \
-    ALLOWED_ORIGINS=https://zamerel.github.io \
-    COOKIE_SECURE=1 \
-    RELIC_DB_PATH=/data/relic-users.db
+    PYTHONDONTWRITEBYTECODE=1 \
+    PORT=8080
 
 WORKDIR /app
 
-COPY relic_app_server.py import_relics_from_screenshot.py ./
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Only the normalized relic data is needed for screenshot recognition.
-COPY outputs/relics.json outputs/
-RUN mkdir -p /app/outputs/relic-icon-cache /data
+COPY cloud_server.py import_relics_from_screenshot.py scraper_relics.py ./
+COPY outputs/relics.json outputs/relics.json
+COPY outputs/relic-icon-cache/ outputs/relic-icon-cache/
+
+# Prefetch any icons missing from the build context so the first recognition
+# after a Cloud Run cold start does not have to download 1200+ files.
+RUN python -c "import json, import_relics_from_screenshot as r; r.prefetch_icons([int(item['id']) for item in json.load(open('outputs/relics.json', encoding='utf-8'))])"
 
 EXPOSE 8080
-CMD ["python", "relic_app_server.py"]
+
+CMD ["python", "cloud_server.py"]

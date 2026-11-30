@@ -16,11 +16,17 @@ data/
 # placeholder is tracked so a fresh clone can run the pipeline.
 outputs/*
 !outputs/.gitkeep
-# Tracked backend input: Render needs this even though other outputs are local.
+# Tracked backend input: the Cloud Run image needs this even though other outputs are local.
 !outputs/relics.json
+# Keep the icon cache directory so Docker builds work from a fresh clone.
+# Its contents stay local and are downloaded during the image build if missing.
+!outputs/relic-icon-cache/
+outputs/relic-icon-cache/*
+!outputs/relic-icon-cache/.gitkeep
 
-# Local icon archives
+# Local icon archives and reference bundles
 dark-icons.zip
+files*.zip
 
 # Local scratch material and superseded work files
 work/
