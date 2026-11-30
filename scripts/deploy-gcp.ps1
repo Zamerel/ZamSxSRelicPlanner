@@ -135,9 +135,5 @@ Write-Host "Health check:       $apiOrigin/api/health"
 Write-Host ""
 Write-Host "Next steps:"
 Write-Host "  1. Register '$redirectUri' in the Discord Developer Portal if it is not there yet."
-if (-not $SkipBuild) {
-    Write-Host "  2. Commit docs/index.html and push to main to publish it on GitHub Pages."
-    Write-Host "  3. Open the Pages URL and test login + screenshot recognition."
-} else {
-    Write-Host "  2. Build docs with PUBLIC_API_ORIGIN=$apiOrigin and push it to GitHub Pages."
-}
+Write-Host "  2. Push to main; GitHub Actions rebuilds docs/index.html and deploys GitHub Pages."
+Write-Host "  3. Open the Pages URL and test login + screenshot recognition."

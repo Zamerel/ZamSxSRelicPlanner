@@ -10,7 +10,6 @@ data/
 work/
 tests/
 docs/
-cloudrun/
 scripts/
 outputs/*
 !outputs/.gitkeep

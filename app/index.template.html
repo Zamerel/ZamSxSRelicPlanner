@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relics — Purrwikimania</title>
+  <style>{{STYLE}}</style>
+</head>
+<body>
+  <h1>Relics</h1>
+  <p>Source: <a href="https://www.purrwikimania.com/relics" target="_blank" rel="noopener">Purrwikimania</a>. Select a series to view its relics.</p>
+  <div id="account-bar" class="account-bar" hidden>
+    <span id="account-status"></span>
+    <button id="login-button" type="button">Sign in with Discord</button>
+    <button id="logout-button" type="button" hidden>Sign out</button>
+  </div>
+  <div class="filter-mode" role="group" aria-label="Filter mode">
+    <button id="series-mode" type="button" aria-pressed="true">Series</button>
+    <button id="element-mode" type="button" aria-pressed="false">Element</button>
+  </div>
+  <div class="unlock-bar">
+    <label>Unlocked through
+      <select id="unlock-through" class="unlock-select" aria-label="Last unlocked series"></select>
+    </label>
+    <p id="unlock-note" class="unlock-note" aria-live="polite"></p>
+  </div>
+  <nav id="series" class="series-strip" aria-label="Select relic series"></nav>
+  <nav id="elements" class="element-strip" aria-label="Select element" hidden>
+    <button class="element-button" type="button" data-element="Light" aria-label="Light" aria-pressed="true"><img alt=""></button>
+    <button class="element-button" type="button" data-element="Dark" aria-label="Dark" aria-pressed="false"><img alt=""></button>
+    <button class="element-button" type="button" data-element="Wind" aria-label="Wind" aria-pressed="false"><img alt=""></button>
+    <button class="element-button" type="button" data-element="Water" aria-label="Water" aria-pressed="false"><img alt=""></button>
+    <button class="element-button" type="button" data-element="Fire" aria-label="Fire" aria-pressed="false"><img alt=""></button>
+  </nav>
+  <div class="filters">
+    <label>Search
+      <input id="search" type="search" placeholder="Relic or set name">
+    </label>
+  </div>
+  <div class="collection-tabs" role="group" aria-label="Relic collection">
+    <button id="owned-tab" type="button" aria-pressed="false">Owned (0)</button>
+    <button id="unowned-tab" type="button" aria-pressed="true">Unowned</button>
+    <label class="element-select-label">Screenshot element
+      <select id="screenshot-element" class="element-select" aria-label="Element of the screenshot">
+        <option value="Light">Light</option>
+        <option value="Dark">Dark</option>
+        <option value="Wind">Wind</option>
+        <option value="Water">Water</option>
+        <option value="Fire">Fire</option>
+      </select>
+    </label>
+    <button id="clipboard-button" class="clipboard-button" type="button">Paste screenshot</button>
+    <label class="import-label">Load recognized relics<input id="import-file" type="file" accept="application/json"></label>
+    <label class="import-label">Choose screenshot<input id="screenshot-file" type="file" accept="image/*" multiple></label>
+  </div>
+  <p id="import-status" aria-live="polite"></p>
+  <details id="advisor" class="advisor">
+    <summary>Pull advisor</summary>
+    <p id="advisor-note" class="advisor-note"></p>
+    <div id="advisor-table" class="advisor-scroll"></div>
+  </details>
+  <section id="screenshot-queue" class="screenshot-queue" aria-label="Queued screenshots" hidden></section>
+  <div id="count" aria-live="polite"></div>
+  <main id="list" aria-live="polite"></main>
+  <dialog id="import-dialog" class="import-dialog" aria-labelledby="import-dialog-title">
+    <form method="dialog" id="import-dialog-form">
+      <div class="dialog-header">
+        <h2 id="import-dialog-title">Proposed collection changes</h2>
+        <p id="import-dialog-summary"></p>
+      </div>
+      <div id="import-slot-map" class="import-slot-map"></div>
+      <div id="import-dialog-list" class="dialog-list"></div>
+      <div class="dialog-footer">
+        <label class="confirm-check" id="import-confirm-check-wrap" hidden><input type="checkbox" id="import-confirm-check"> I confirm star counts are correct</label>
+        <button id="import-cancel" class="dialog-button cancel" type="button">Cancel</button>
+        <button id="import-confirm" class="dialog-button confirm" type="submit">Apply changes</button>
+      </div>
+    </form>
+  </dialog>
+  <script id="relic-data" type="application/json">__DATA__</script>
+  <script id="advisor-data" type="application/json">__ADVISOR_DATA__</script>
+  <script>
+{{SCRIPT}}
+</script>
+</body>
+</html>

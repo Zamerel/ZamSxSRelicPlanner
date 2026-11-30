@@ -1,0 +1,69 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (ruff + mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install linters
+        run: python -m pip install --upgrade pip ruff mypy
+      - name: Ruff
+        continue-on-error: true
+        run: ruff check .
+      - name: Mypy
+        continue-on-error: true
+        run: mypy .
+
+  test-advisor:
+    name: Pull advisor tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run pull advisor tests
+        run: python tests/test_pull_advisor.py
+
+  test-importer:
+    name: Screenshot importer regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install importer dependencies
+        run: python -m pip install --upgrade pip "numpy>=2.0,<3" "opencv-python-headless>=4.10,<5" "Pillow>=11.0,<12"
+      - name: Cache relic icon cache
+        uses: actions/cache@v4
+        with:
+          path: outputs/relic-icon-cache
+          key: relic-icons-${{ hashFiles('outputs/relics.json') }}
+          restore-keys: |
+            relic-icons-
+      - name: Run importer regression (fast mode)
+        run: python tests/run_tests.py
+      - name: Run importer regression (exact mode)
+        run: python tests/run_tests.py --exact

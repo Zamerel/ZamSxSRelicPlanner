@@ -25,6 +25,17 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build docs/index.html
+        env:
+          # Optional: the Cloud Run API origin so the Pages build enables
+          # Discord login, server sync and exact screenshot recognition.
+          # When empty, the page is built with same-origin (local) behaviour.
+          PUBLIC_API_ORIGIN: ${{ secrets.PUBLIC_API_ORIGIN }}
+        run: python build_relics_app.py
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

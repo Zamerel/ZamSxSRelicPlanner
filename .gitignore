@@ -9,7 +9,6 @@ __pycache__/
 .dev.vars
 !.env.example
 data/
-.wrangler/
 
 # Generated data, built app, user collection and downloaded icons.
 # Recreate with scraper_relics.py / build_relics_app.py; only the directory
@@ -18,11 +17,24 @@ outputs/*
 !outputs/.gitkeep
 # Tracked backend input: the Cloud Run image needs this even though other outputs are local.
 !outputs/relics.json
+# Tracked build inputs for the CI Pages build (docs/index.html is generated in CI).
+!outputs/relics-source.json
+!outputs/set-bonuses.json
+!outputs/element-icons/
+outputs/element-icons/*
+!outputs/element-icons/*.png
 # Keep the icon cache directory so Docker builds work from a fresh clone.
 # Its contents stay local and are downloaded during the image build if missing.
 !outputs/relic-icon-cache/
 outputs/relic-icon-cache/*
 !outputs/relic-icon-cache/.gitkeep
+
+# The published static page is generated in CI (deploy-pages.yml), not committed.
+docs/index.html
+
+# Local-only tools kept on disk but not tracked (not needed in CI or Cloud Run).
+prepare_element_icons.py
+relic_app_server.py
 
 # Local icon archives and reference bundles
 dark-icons.zip
