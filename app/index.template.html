@@ -15,8 +15,8 @@
     <button id="logout-button" type="button" hidden>Sign out</button>
   </div>
   <div class="filter-mode" role="group" aria-label="Filter mode">
-    <button id="series-mode" type="button" aria-pressed="true">Series</button>
-    <button id="element-mode" type="button" aria-pressed="false">Element</button>
+    <button id="series-mode" type="button" aria-pressed="false">Series</button>
+    <button id="element-mode" type="button" aria-pressed="true">Element</button>
   </div>
   <div class="unlock-bar">
     <label>Unlocked through
@@ -24,8 +24,8 @@
     </label>
     <p id="unlock-note" class="unlock-note" aria-live="polite"></p>
   </div>
-  <nav id="series" class="series-strip" aria-label="Select relic series"></nav>
-  <nav id="elements" class="element-strip" aria-label="Select element" hidden>
+  <nav id="series" class="series-strip" aria-label="Select relic series" hidden></nav>
+  <nav id="elements" class="element-strip" aria-label="Select element">
     <button class="element-button" type="button" data-element="Light" aria-label="Light" aria-pressed="true"><img alt=""></button>
     <button class="element-button" type="button" data-element="Dark" aria-label="Dark" aria-pressed="false"><img alt=""></button>
     <button class="element-button" type="button" data-element="Wind" aria-label="Wind" aria-pressed="false"><img alt=""></button>
@@ -38,8 +38,8 @@
     </label>
   </div>
   <div class="collection-tabs" role="group" aria-label="Relic collection">
-    <button id="owned-tab" type="button" aria-pressed="false">Owned (0)</button>
-    <button id="unowned-tab" type="button" aria-pressed="true">Unowned</button>
+    <button id="owned-tab" type="button" aria-pressed="true">Owned (0)</button>
+    <button id="unowned-tab" type="button" aria-pressed="false">Unowned</button>
     <label class="element-select-label">Screenshot element
       <select id="screenshot-element" class="element-select" aria-label="Element of the screenshot">
         <option value="Light">Light</option>

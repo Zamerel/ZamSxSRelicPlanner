@@ -95,7 +95,7 @@
       : Math.max(0, Math.min(unlockOrder.length, Math.trunc(Number(savedUnlock) || 0)));
     let unlockedPools = new Set(unlockOrder.slice(0, unlockedCount).map(s => Number(s.id)));
     const isSeriesUnlocked = id => id === 'other' || !id || unlockedPools.has(Number(id));
-    let collectionView = 'unowned';
+    let collectionView = 'owned';
     let saveQueue = Promise.resolve();
     // Recognition runs in parallel by default: every queued screenshot is sent
     // to the API immediately, so multiple instances never block each other.
@@ -193,6 +193,19 @@
       saveSlots();
     }
     function renderSlots() {
+      let dirty = false;
+      ELEMENTS.forEach(el => {
+        slotLevels[el].forEach((_, idx) => {
+          const id = slots[el][idx];
+          if (id == null) return;
+          const relic = relicById.get(String(id));
+          if (!relic || !Object.hasOwn(owned, String(relic.id))) {
+            slots[el][idx] = null;
+            dirty = true;
+          }
+        });
+      });
+      if (dirty) saveSlots();
       slotsElements.innerHTML = ELEMENTS.map(el =>
         `<button type="button" class="slot-element" data-slot-element="${el}" aria-pressed="${String(el) === chosenSlotElement}">${el}</button>`
       ).join('');
@@ -203,14 +216,24 @@
         const id = slots[el][idx];
         const relic = id != null ? relicById.get(String(id)) : null;
         const selectOptions = ['<option value="">— empty —</option>'].concat(
-          relics.filter(r => r.element === el)
+          relics.filter(r => r.element === el && Object.hasOwn(owned, String(r.id)))
             .map(r => `<option value="${r.id}" ${String(id) === String(r.id) ? 'selected' : ''}>${esc(r.name)}</option>`)
         ).join('');
         const seasonal = level > limit;
         return `
           <div class="slot-card" data-slot-card="${idx}">
             <div class="slot-head">Slot ${idx + 1} <span class="slot-boost">+20%</span></div>
-            <select class="slot-relic" data-slot-relic="${idx}">${selectOptions}</select>
+            ${relic
+              ? `<div class="slot-relic q-${esc(relic.quality)}">
+                  <img class="slot-relic-image" src="${esc(relic.image_url)}" alt="${esc(relic.name)}" loading="lazy">
+                  <div class="slot-relic-info">
+                    <div class="slot-relic-name">${esc(relic.name)}</div>
+                    <div class="slot-relic-stars">${owned[relic.id] === 6 ? '✦' : `${'★'.repeat(owned[relic.id] || 0)}${'☆'.repeat(5 - (owned[relic.id] || 0))}`}</div>
+                    <div class="slot-relic-quality">${esc(qualityLabel(relic.quality))}</div>
+                  </div>
+                  <button type="button" class="slot-relic-clear" data-slot-clear="${idx}" aria-label="Empty slot">✕</button>
+                </div>`
+              : `<select class="slot-relic" data-slot-relic="${idx}">${selectOptions}</select>`}
             <div class="slot-level">
               <button type="button" data-slot-dec="${idx}" aria-label="Decrease level">−</button>
               <span class="slot-level-num">${level}${seasonal ? ' (seasonal)' : ''}</span>
@@ -236,6 +259,14 @@
       renderSlots();
     });
     slotsBody.addEventListener('click', event => {
+      const clear = event.target.closest('[data-slot-clear]');
+      if (clear) {
+        const idx = Number(clear.dataset.slotClear);
+        slots[chosenSlotElement][idx] = null;
+        saveSlots();
+        renderSlots();
+        return;
+      }
       const inc = event.target.closest('[data-slot-inc]');
       const dec = event.target.closest('[data-slot-dec]');
       if (!inc && !dec) return;
@@ -243,6 +274,47 @@
       const current = slotLevels[chosenSlotElement][idx];
       setSlotLevel(chosenSlotElement, idx, current + (inc ? 1 : -1));
       renderSlots();
+    });
+
+    let draggedRelicId = null;
+    let dropTarget = null;
+
+    list.addEventListener('dragstart', event => {
+      const card = event.target.closest('article[data-relic-id]');
+      if (!card || collectionView !== 'owned') return;
+      draggedRelicId = card.dataset.relicId;
+      card.classList.add('is-dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', draggedRelicId);
+    });
+    list.addEventListener('dragend', () => {
+      list.querySelector('.is-dragging')?.classList.remove('is-dragging');
+      draggedRelicId = null;
+    });
+
+    slotsBody.addEventListener('dragover', event => {
+      event.preventDefault();
+      const card = event.target.closest('[data-slot-card]');
+      if (card !== dropTarget) {
+        dropTarget?.classList.remove('drop-over');
+        dropTarget = card;
+        card?.classList.add('drop-over');
+      }
+    });
+    slotsBody.addEventListener('dragleave', () => {
+      dropTarget?.classList.remove('drop-over');
+      dropTarget = null;
+    });
+    slotsBody.addEventListener('drop', event => {
+      event.preventDefault();
+      dropTarget?.classList.remove('drop-over');
+      dropTarget = null;
+      const card = event.target.closest('[data-slot-card]');
+      if (!card || !draggedRelicId) return;
+      slots[chosenSlotElement][Number(card.dataset.slotCard)] = draggedRelicId;
+      draggedRelicId = null;
+      saveSlots();
+      render();
     });
 
     async function loadCollection() {
@@ -371,7 +443,7 @@
     });
     updateUnlocked();
     let chosenElement = 'Light';
-    let filterMode = 'series';
+    let filterMode = 'element';
     screenshotElement.value = chosenElement;
     function renderElementIcons() {
       elements.querySelectorAll('[data-element]').forEach(item => {
@@ -399,7 +471,7 @@
       const stars = owned[r.id] ?? 0;
       const statsText = r.calculated_stats_by_star?.[String(stars)] ?? r.calculated_stats;
       return `
-        <article class="q-${esc(r.quality)}">
+        <article class="q-${esc(r.quality)}"${Object.hasOwn(owned, r.id) ? ' draggable="true" data-relic-id="' + String(r.id) + '"' : ''}>
           <div class="card-banner"><h2>${esc(r.name)}</h2>${statsText ? `<div class="stats">${esc(statsText)}</div>` : ''}</div>
           <div class="card-content">
             <p class="kind">Relic</p>
