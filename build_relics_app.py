@@ -278,7 +278,6 @@ HTML = """<!doctype html>
   <script id="relic-data" type="application/json">__DATA__</script>
   <script id="advisor-data" type="application/json">__ADVISOR_DATA__</script>
   <script>
-__SCREENSHOT_RECOGNIZER_JS__
 __ADVISOR_JS__
     const elementIcons = __ELEMENT_ICONS__;
     // All series are embedded; the unlock selector below blocks later ones.
@@ -326,12 +325,9 @@ __ADVISOR_JS__
     const localApi = location.protocol === 'http:'
       && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
     const canUseServer = Boolean(apiOrigin) || localApi;
-    // The browser recognizer stays embedded as a fallback: on GitHub Pages the
-    // exact Python importer runs on the same Cloud Run API as Discord sync, but
-    // if that API cannot be reached recognition still works locally in the tab.
-    const browserRecognizer = localApi || typeof createScreenshotRecognizer !== 'function'
-      ? null : createScreenshotRecognizer({ relics });
-    let screenshotImport = localApi || Boolean(apiOrigin) || Boolean(browserRecognizer);
+    // Screenshot recognition always runs on the server: Cloud Run in production,
+    // relic_app_server.py locally. There is no browser-side fallback.
+    let screenshotImport = localApi || Boolean(apiOrigin);
     accountBar.hidden = !canUseServer;
     function updateScreenshotControls() {
       const hint = screenshotImport ? '' : 'Screenshot recognition is unavailable in this build.';
@@ -353,17 +349,6 @@ __ADVISOR_JS__
     const importCancel = document.getElementById('import-cancel');
     const relicById = new Map(relics.map(r => [String(r.id), r]));
     const esc = value => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
-    // The browser recognizer emits progress objects ({ phase, current, total, message });
-    // older code treated them as strings and displayed "[object Object]".
-    const progressText = progress => {
-      if (typeof progress === 'string') return progress;
-      if (!progress || typeof progress !== 'object') return String(progress ?? '');
-      const label = typeof progress.message === 'string' ? progress.message
-        : (typeof progress.phase === 'string' ? progress.phase : 'Recognition in progress');
-      return Number.isFinite(progress.current) && Number.isFinite(progress.total)
-        ? `${label} (${progress.current}/${progress.total})`
-        : label;
-    };
     const errorText = error => {
       if (error instanceof Error) return error.message;
       if (error && typeof error === 'object') {
@@ -474,7 +459,7 @@ __ADVISOR_JS__
         authenticated = Boolean(data.authenticated && data.user);
         if (!authenticated && getSessionToken()) clearSessionToken();
         serverSync = localApi || authenticated;
-        screenshotImport = localApi || Boolean(apiOrigin) || Boolean(browserRecognizer);
+        screenshotImport = localApi || Boolean(apiOrigin);
         updateScreenshotControls();
         if (authenticated) {
           accountStatus.textContent = `Signed in as ${data.user.display_name || data.user.username}`;
@@ -488,7 +473,7 @@ __ADVISOR_JS__
       } catch {
         authenticated = false;
         serverSync = localApi;
-        screenshotImport = localApi || Boolean(apiOrigin) || Boolean(browserRecognizer);
+        screenshotImport = localApi || Boolean(apiOrigin);
         updateScreenshotControls();
         accountStatus.textContent = 'Server sync unavailable';
         loginButton.hidden = true;
@@ -509,7 +494,7 @@ __ADVISOR_JS__
         clearSessionToken();
         authenticated = false;
         serverSync = localApi;
-        screenshotImport = localApi || Boolean(apiOrigin) || Boolean(browserRecognizer);
+        screenshotImport = localApi || Boolean(apiOrigin);
         updateScreenshotControls();
         importStatus.textContent = 'Signed out. Collection stays in this browser.';
         await updateAccountUI();
@@ -998,45 +983,30 @@ __ADVISOR_JS__
       setEntryBusy(entry, true);
       setEntryStatus(entry, `Recognizing relics (${entry.element})…`);
       try {
-        let result;
-        let usedFallback = false;
-        if (localApi || apiOrigin) {
-          try {
-            const response = await fetch(apiUrl('/api/import-screenshot'), {
-              method: 'POST',
-              credentials: localApi ? 'include' : 'omit',
-              headers: localApi
-                ? authHeaders({ 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' })
-                : { 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' },
-              body: JSON.stringify({ image: entry.image, element: entry.element }),
-            });
-            const serverResult = await response.json();
-            if (!response.ok) throw new Error(errorText(serverResult.error || 'Import error'));
-            result = serverResult;
-          } catch (apiError) {
-            if (!browserRecognizer) throw apiError;
-            usedFallback = true;
-            setEntryStatus(entry, `Server recognition failed (${errorText(apiError)}); using the browser fallback.`);
-            const blob = entry.blob || await (await fetch(entry.image)).blob();
-            result = await browserRecognizer.recognize(blob, entry.element, progress => {
-              setEntryStatus(entry, progressText(progress));
-            });
-          }
-        } else {
-          if (!browserRecognizer) throw new Error('Browser recognizer is not loaded');
-          const blob = entry.blob || await (await fetch(entry.image)).blob();
-          result = await browserRecognizer.recognize(blob, entry.element, progress => {
-            setEntryStatus(entry, progressText(progress));
-          });
+        const response = await fetch(apiUrl('/api/import-screenshot'), {
+          method: 'POST',
+          credentials: localApi ? 'include' : 'omit',
+          headers: localApi
+            ? authHeaders({ 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' })
+            : { 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' },
+          body: JSON.stringify({ image: entry.image, element: entry.element }),
+        });
+        let serverResult;
+        try {
+          serverResult = await response.json();
+        } catch {
+          throw new Error(`Server returned an invalid response (HTTP ${response.status})`);
         }
-        const fallbackPrefix = usedFallback ? 'Browser fallback: ' : '';
-        const slotLayout = result.slot_layout || [];
-        const slotRecords = result.slots || [];
-        const warnings = result.warnings || [];
-        const rows = buildPendingImport(result.relics || [], slotRecords);
+        if (!response.ok) {
+          throw new Error(errorText(serverResult.error || `Import failed (HTTP ${response.status})`));
+        }
+        const slotLayout = serverResult.slot_layout || [];
+        const slotRecords = serverResult.slots || [];
+        const warnings = serverResult.warnings || [];
+        const rows = buildPendingImport(serverResult.relics || [], slotRecords);
         if (!rows.length) {
           entry.review = null;
-          entry.status = `${fallbackPrefix}No matching relics found to add.`;
+          entry.status = 'No matching relics found to add.';
         } else {
           const hasWarning = warnings.length > 0 || rows.some(row => row.starReliable === false);
           entry.review = {
@@ -1047,9 +1017,9 @@ __ADVISOR_JS__
             hasWarning,
             confirmChecked: !hasWarning,
           };
-          entry.status = fallbackPrefix + (warnings.length
+          entry.status = warnings.length
             ? `Warning: ${warnings.join(' ')}`
-            : `Recognized ${rows.length} relics (${entry.element}).`);
+            : `Recognized ${rows.length} relics (${entry.element}).`;
         }
       } catch (error) {
         entry.status = `Failed to recognize screenshot: ${errorText(error)}`;
@@ -1259,7 +1229,6 @@ def build_page(
     advisor_payload = load_advisor_payload(all_relics, max_pool)
     advisor_data = json.dumps(advisor_payload, separators=(",", ":")).replace("<", "\\u003c")
     advisor_js = Path(__file__).with_name("advisor.js").read_text(encoding="utf-8")
-    recognizer_js = Path(__file__).with_name("screenshot_recognizer.js").read_text(encoding="utf-8")
     unlock_data = json.dumps(
         [{"id": pool, "stage": stage_label(pool), "map": map_name, "name": series_name}
          for pool, map_name, series_name in SERIES_UNLOCK_ORDER],
@@ -1270,7 +1239,6 @@ def build_page(
         .replace("__ELEMENT_ICONS__", json.dumps(element_icons))
         .replace("__ADVISOR_DATA__", advisor_data)
         .replace("__ADVISOR_JS__", advisor_js)
-        .replace("__SCREENSHOT_RECOGNIZER_JS__", recognizer_js)
         .replace("__UNLOCK_ORDER__", unlock_data)
         .replace("__API_ORIGIN__", json.dumps(api_origin))
     )
@@ -1306,7 +1274,7 @@ def main() -> None:
     pool_scope = "all" if max_pool is None else f"<= {max_pool}"
     print(f"Created: {OUTPUT} ({len(relics)} relics, pools {pool_scope})")
     print(f"Created: {PAGES_OUTPUT} (static GitHub Pages copy)")
-    print(f"Pages API origin: {api_origin or 'same origin (browser fallback only)'}")
+    print(f"Pages API origin: {api_origin or 'same origin (local server)'}")
     print("Local page API origin: same origin (relic_app_server.py)")
 
 

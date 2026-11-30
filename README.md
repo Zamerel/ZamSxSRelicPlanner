@@ -279,11 +279,10 @@ the importer only matches relics of that element.
 
 With a Cloud Run API configured, GitHub Pages sends screenshots to
 `POST /api/import-screenshot`; the Python importer detects cards, rarity, and
-star counts with SIFT and uses the icon cache baked into the image. If that
-request fails, `screenshot_recognizer.js` runs locally in the browser: it lazily
-loads OpenCV.js, matches icons using template/edge/color signals and ORB
-features, and caches downloaded icons in memory. The same Python importer is
-used by the local server, where missing icons go into `outputs/relic-icon-cache/`.
+star counts with SIFT and uses the icon cache baked into the image. There is no
+browser-side recognizer: if the API request fails, the page shows the error
+instead of running a slower local fallback. The same Python importer is used by
+the local server, where missing icons go into `outputs/relic-icon-cache/`.
 
 ## Project layout
 
