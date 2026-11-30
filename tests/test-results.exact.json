@@ -8259,5 +8259,658 @@
     ],
     "warnings": [],
     "bottom_row_slots": []
+  },
+  "regress_light_epic_glow_first_slot.png": {
+    "relics": [
+      {
+        "id": 62015,
+        "stars": 1,
+        "name": "Thunderbolt Maul",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 66.2,
+        "slot": 1,
+        "alternatives": [
+          {
+            "id": 62015,
+            "name": "Thunderbolt Maul",
+            "quality": "Purple",
+            "confidence": 66.2
+          },
+          {
+            "id": 62013,
+            "name": "Gold Seeker",
+            "quality": "Purple",
+            "confidence": 28.7
+          },
+          {
+            "id": 73018,
+            "name": "Fragmented Time",
+            "quality": "Purple",
+            "confidence": 28.5
+          },
+          {
+            "id": 62003,
+            "name": "Thunderbolt Sigil",
+            "quality": "Purple",
+            "confidence": 28.0
+          },
+          {
+            "id": 73009,
+            "name": "Stargazer Telescope",
+            "quality": "Purple",
+            "confidence": 28.0
+          }
+        ]
+      },
+      {
+        "id": 62013,
+        "stars": 1,
+        "name": "Gold Seeker",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 62.3,
+        "slot": 2,
+        "alternatives": [
+          {
+            "id": 62013,
+            "name": "Gold Seeker",
+            "quality": "Purple",
+            "confidence": 62.3
+          },
+          {
+            "id": 73015,
+            "name": "Solemn Bell",
+            "quality": "Purple",
+            "confidence": 37.0
+          },
+          {
+            "id": 62009,
+            "name": "Thunderpulse Drum",
+            "quality": "Purple",
+            "confidence": 31.0
+          },
+          {
+            "id": 73025,
+            "name": "Box Dweller",
+            "quality": "Purple",
+            "confidence": 30.3
+          },
+          {
+            "id": 73001,
+            "name": "Lightweave Drum",
+            "quality": "Purple",
+            "confidence": 30.0
+          }
+        ]
+      },
+      {
+        "id": 62012,
+        "stars": 1,
+        "name": "Jade in Gold",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 77.8,
+        "slot": 3,
+        "alternatives": [
+          {
+            "id": 62012,
+            "name": "Jade in Gold",
+            "quality": "Purple",
+            "confidence": 77.8
+          },
+          {
+            "id": 73001,
+            "name": "Lightweave Drum",
+            "quality": "Purple",
+            "confidence": 45.4
+          },
+          {
+            "id": 73014,
+            "name": "Lumiblade",
+            "quality": "Purple",
+            "confidence": 36.2
+          },
+          {
+            "id": 62009,
+            "name": "Thunderpulse Drum",
+            "quality": "Purple",
+            "confidence": 33.7
+          },
+          {
+            "id": 73006,
+            "name": "Gleaming Mask",
+            "quality": "Purple",
+            "confidence": 33.4
+          }
+        ]
+      },
+      {
+        "id": 62010,
+        "stars": 1,
+        "name": "Jade Chime",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 66.7,
+        "slot": 4,
+        "alternatives": [
+          {
+            "id": 62010,
+            "name": "Jade Chime",
+            "quality": "Purple",
+            "confidence": 66.7
+          },
+          {
+            "id": 62009,
+            "name": "Thunderpulse Drum",
+            "quality": "Purple",
+            "confidence": 45.8
+          },
+          {
+            "id": 73029,
+            "name": "Bottled Hymn",
+            "quality": "Purple",
+            "confidence": 42.3
+          },
+          {
+            "id": 62005,
+            "name": "Mystic Scarab",
+            "quality": "Purple",
+            "confidence": 41.3
+          },
+          {
+            "id": 73015,
+            "name": "Solemn Bell",
+            "quality": "Purple",
+            "confidence": 38.7
+          }
+        ]
+      },
+      {
+        "id": 62009,
+        "stars": 1,
+        "name": "Thunderpulse Drum",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 78.5,
+        "slot": 5,
+        "alternatives": [
+          {
+            "id": 62009,
+            "name": "Thunderpulse Drum",
+            "quality": "Purple",
+            "confidence": 78.5
+          },
+          {
+            "id": 73001,
+            "name": "Lightweave Drum",
+            "quality": "Purple",
+            "confidence": 43.6
+          },
+          {
+            "id": 73004,
+            "name": "Starstone Plate",
+            "quality": "Purple",
+            "confidence": 41.7
+          },
+          {
+            "id": 73018,
+            "name": "Fragmented Time",
+            "quality": "Purple",
+            "confidence": 38.2
+          },
+          {
+            "id": 73025,
+            "name": "Box Dweller",
+            "quality": "Purple",
+            "confidence": 37.0
+          }
+        ]
+      },
+      {
+        "id": 62008,
+        "stars": 1,
+        "name": "Prismwing",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 77.2,
+        "slot": 6,
+        "alternatives": [
+          {
+            "id": 62008,
+            "name": "Prismwing",
+            "quality": "Purple",
+            "confidence": 77.2
+          },
+          {
+            "id": 73001,
+            "name": "Lightweave Drum",
+            "quality": "Purple",
+            "confidence": 29.7
+          },
+          {
+            "id": 62013,
+            "name": "Gold Seeker",
+            "quality": "Purple",
+            "confidence": 29.1
+          },
+          {
+            "id": 73017,
+            "name": "Laughter Lens",
+            "quality": "Purple",
+            "confidence": 29.0
+          },
+          {
+            "id": 73015,
+            "name": "Solemn Bell",
+            "quality": "Purple",
+            "confidence": 28.6
+          }
+        ]
+      },
+      {
+        "id": 62007,
+        "stars": 1,
+        "name": "Dawn's Scroll",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 67.5,
+        "slot": 7,
+        "alternatives": [
+          {
+            "id": 62007,
+            "name": "Dawn's Scroll",
+            "quality": "Purple",
+            "confidence": 67.5
+          },
+          {
+            "id": 73029,
+            "name": "Bottled Hymn",
+            "quality": "Purple",
+            "confidence": 42.6
+          },
+          {
+            "id": 62006,
+            "name": "Glowshroom Cap",
+            "quality": "Purple",
+            "confidence": 38.8
+          },
+          {
+            "id": 62005,
+            "name": "Mystic Scarab",
+            "quality": "Purple",
+            "confidence": 36.2
+          },
+          {
+            "id": 73028,
+            "name": "Moonlit Token",
+            "quality": "Purple",
+            "confidence": 35.5
+          }
+        ]
+      },
+      {
+        "id": 62006,
+        "stars": 1,
+        "name": "Glowshroom Cap",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 79.1,
+        "slot": 8,
+        "alternatives": [
+          {
+            "id": 62006,
+            "name": "Glowshroom Cap",
+            "quality": "Purple",
+            "confidence": 79.1
+          },
+          {
+            "id": 73015,
+            "name": "Solemn Bell",
+            "quality": "Purple",
+            "confidence": 45.1
+          },
+          {
+            "id": 62009,
+            "name": "Thunderpulse Drum",
+            "quality": "Purple",
+            "confidence": 44.3
+          },
+          {
+            "id": 73001,
+            "name": "Lightweave Drum",
+            "quality": "Purple",
+            "confidence": 37.0
+          },
+          {
+            "id": 73048,
+            "name": "Fungal Fieldnotes",
+            "quality": "Purple",
+            "confidence": 35.7
+          }
+        ]
+      },
+      {
+        "id": 62004,
+        "stars": 1,
+        "name": "Spiritforge Alloy",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 78.9,
+        "slot": 9,
+        "alternatives": [
+          {
+            "id": 62004,
+            "name": "Spiritforge Alloy",
+            "quality": "Purple",
+            "confidence": 78.9
+          },
+          {
+            "id": 73022,
+            "name": "Bullseye Shot",
+            "quality": "Purple",
+            "confidence": 41.0
+          },
+          {
+            "id": 73015,
+            "name": "Solemn Bell",
+            "quality": "Purple",
+            "confidence": 33.6
+          },
+          {
+            "id": 73001,
+            "name": "Lightweave Drum",
+            "quality": "Purple",
+            "confidence": 32.4
+          },
+          {
+            "id": 62009,
+            "name": "Thunderpulse Drum",
+            "quality": "Purple",
+            "confidence": 31.6
+          }
+        ]
+      },
+      {
+        "id": 73004,
+        "stars": 0,
+        "name": "Starstone Plate",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 82.6,
+        "slot": 10,
+        "alternatives": [
+          {
+            "id": 73004,
+            "name": "Starstone Plate",
+            "quality": "Purple",
+            "confidence": 82.6
+          },
+          {
+            "id": 73015,
+            "name": "Solemn Bell",
+            "quality": "Purple",
+            "confidence": 40.4
+          },
+          {
+            "id": 73031,
+            "name": "Tangled Pouch",
+            "quality": "Purple",
+            "confidence": 38.0
+          },
+          {
+            "id": 62005,
+            "name": "Mystic Scarab",
+            "quality": "Purple",
+            "confidence": 37.8
+          },
+          {
+            "id": 73029,
+            "name": "Bottled Hymn",
+            "quality": "Purple",
+            "confidence": 36.6
+          }
+        ]
+      },
+      {
+        "id": 62005,
+        "stars": 0,
+        "name": "Mystic Scarab",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 68.6,
+        "slot": 11,
+        "alternatives": [
+          {
+            "id": 62005,
+            "name": "Mystic Scarab",
+            "quality": "Purple",
+            "confidence": 68.6
+          },
+          {
+            "id": 73015,
+            "name": "Solemn Bell",
+            "quality": "Purple",
+            "confidence": 48.2
+          },
+          {
+            "id": 73029,
+            "name": "Bottled Hymn",
+            "quality": "Purple",
+            "confidence": 42.6
+          },
+          {
+            "id": 73048,
+            "name": "Fungal Fieldnotes",
+            "quality": "Purple",
+            "confidence": 36.0
+          },
+          {
+            "id": 62009,
+            "name": "Thunderpulse Drum",
+            "quality": "Purple",
+            "confidence": 35.9
+          }
+        ]
+      },
+      {
+        "id": 62003,
+        "stars": 0,
+        "name": "Thunderbolt Sigil",
+        "quality": "Purple",
+        "detected_quality": "Purple",
+        "confidence": 74.4,
+        "slot": 12,
+        "alternatives": [
+          {
+            "id": 62003,
+            "name": "Thunderbolt Sigil",
+            "quality": "Purple",
+            "confidence": 74.4
+          },
+          {
+            "id": 73048,
+            "name": "Fungal Fieldnotes",
+            "quality": "Purple",
+            "confidence": 37.9
+          },
+          {
+            "id": 62005,
+            "name": "Mystic Scarab",
+            "quality": "Purple",
+            "confidence": 37.7
+          },
+          {
+            "id": 62009,
+            "name": "Thunderpulse Drum",
+            "quality": "Purple",
+            "confidence": 37.7
+          },
+          {
+            "id": 62006,
+            "name": "Glowshroom Cap",
+            "quality": "Purple",
+            "confidence": 37.7
+          }
+        ]
+      }
+    ],
+    "empty_slot_numbers": [],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "recognized": true,
+        "id": 62015,
+        "name": "Thunderbolt Maul",
+        "quality": "Purple",
+        "stars": 1,
+        "confidence": 66.2,
+        "star_reliable": true
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "recognized": true,
+        "id": 62013,
+        "name": "Gold Seeker",
+        "quality": "Purple",
+        "stars": 1,
+        "confidence": 62.3,
+        "star_reliable": true
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "recognized": true,
+        "id": 62012,
+        "name": "Jade in Gold",
+        "quality": "Purple",
+        "stars": 1,
+        "confidence": 77.8,
+        "star_reliable": true
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "recognized": true,
+        "id": 62010,
+        "name": "Jade Chime",
+        "quality": "Purple",
+        "stars": 1,
+        "confidence": 66.7,
+        "star_reliable": true
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "recognized": true,
+        "id": 62009,
+        "name": "Thunderpulse Drum",
+        "quality": "Purple",
+        "stars": 1,
+        "confidence": 78.5,
+        "star_reliable": true
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "recognized": true,
+        "id": 62008,
+        "name": "Prismwing",
+        "quality": "Purple",
+        "stars": 1,
+        "confidence": 77.2,
+        "star_reliable": true
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "recognized": true,
+        "id": 62007,
+        "name": "Dawn's Scroll",
+        "quality": "Purple",
+        "stars": 1,
+        "confidence": 67.5,
+        "star_reliable": true
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "recognized": true,
+        "id": 62006,
+        "name": "Glowshroom Cap",
+        "quality": "Purple",
+        "stars": 1,
+        "confidence": 79.1,
+        "star_reliable": true
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "recognized": true,
+        "id": 62004,
+        "name": "Spiritforge Alloy",
+        "quality": "Purple",
+        "stars": 1,
+        "confidence": 78.9,
+        "star_reliable": true
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "recognized": true,
+        "id": 73004,
+        "name": "Starstone Plate",
+        "quality": "Purple",
+        "stars": 0,
+        "confidence": 82.6,
+        "star_reliable": true
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "recognized": true,
+        "id": 62005,
+        "name": "Mystic Scarab",
+        "quality": "Purple",
+        "stars": 0,
+        "confidence": 68.6,
+        "star_reliable": true
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "recognized": true,
+        "id": 62003,
+        "name": "Thunderbolt Sigil",
+        "quality": "Purple",
+        "stars": 0,
+        "confidence": 74.4,
+        "star_reliable": true
+      }
+    ],
+    "slot_layout": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        5,
+        6,
+        7,
+        8
+      ],
+      [
+        9,
+        10,
+        11,
+        12
+      ]
+    ],
+    "warnings": [],
+    "bottom_row_slots": []
   }
 }

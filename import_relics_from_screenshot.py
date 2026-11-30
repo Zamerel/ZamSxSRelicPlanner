@@ -78,6 +78,15 @@ MATCH_EDGE_WEIGHT = 0.32
 MATCH_COLOR_WEIGHT = 0.22
 MATCH_SCORE_WEIGHT = 0.88
 SIFT_SCORE_WEIGHT = 0.12
+# Saturation floor for the low-saturation ('colorful_all') vote tier of
+# classify_quality. Real card borders are clearly saturated (median saturation
+# ~73 for Blue and ~80 for Purple), while the pale rarity glow around an Epic
+# card sits at saturation 42-44 with a blue-ish hue (~112). Counting those glow
+# pixels as plain votes let a glow-filled border strip outvote the real purple
+# border and misclassify an Epic card as Blue, so each vote in the low tier is
+# weighted by (saturation - VOTE_SAT_FLOOR). The high tier (sat >= 80) and every
+# regression fixture are unaffected.
+VOTE_SAT_FLOOR = 45.0
 SIFT_RATIO = 0.75
 SIFT_FEATURE_CAP = 16
 # Rescue pass for weak slots. The match peak is only a few percent wide, so the
@@ -238,15 +247,23 @@ def classify_quality(card_bgr: np.ndarray) -> tuple[str | None, float]:
         return None, 0.0
 
     ch = hue[colorful]
+    csat = sat[colorful].astype(np.float32)
     cb = bbgr[colorful, 0]
     cg = bbgr[colorful, 1]
     cr = bbgr[colorful, 2]
 
-    blue_votes = int(np.count_nonzero((ch >= 90) & (ch <= 124)))
-    purple_votes = int(np.count_nonzero((ch >= 125) & (ch <= 165)))
+    # Low-saturation tier: weight every vote by (saturation - VOTE_SAT_FLOOR)
+    # so a pale rarity glow (sat 42-44) cannot outvote the real card border.
+    weight = np.maximum(0.0, csat - VOTE_SAT_FLOOR) if colorful is colorful_all else np.ones(len(ch), dtype=np.float32)
+    total_weight = float(weight.sum())
+    if total_weight <= 0.0:
+        return None, 0.0
 
+    blue_sel = (ch >= 90) & (ch <= 124)
+    purple_sel = (ch >= 125) & (ch <= 165)
     warm = (ch <= 40) | (ch >= 166)
     warm_h = ch[warm]
+    warm_w = weight[warm]
     warm_r = cr[warm]
     warm_g = cg[warm]
     warm_b = cb[warm]
@@ -257,14 +274,13 @@ def classify_quality(card_bgr: np.ndarray) -> tuple[str | None, float]:
     orange_mask = ((warm_h <= 18) | (warm_h >= 166) | ((warm_h <= 22) & (gb_ratio < 0.62))) & ~gold_mask
 
     votes = {
-        "Gold": int(np.count_nonzero(gold_mask)),
-        "Orange": int(np.count_nonzero(orange_mask)),
-        "Purple": purple_votes,
-        "Blue": blue_votes,
+        "Gold": float(warm_w[gold_mask].sum()),
+        "Orange": float(warm_w[orange_mask].sum()),
+        "Purple": float(weight[purple_sel].sum()),
+        "Blue": float(weight[blue_sel].sum()),
     }
     best_quality = max(votes, key=votes.get)
-    best_votes = votes[best_quality]
-    confidence = best_votes / max(1, colorful_count)
+    confidence = votes[best_quality] / max(1.0, total_weight)
     if confidence < 0.42:
         return None, 0.0
     return best_quality, confidence
@@ -524,20 +540,28 @@ def detect_cards(screenshot: np.ndarray) -> list[dict]:
     # Cards whose box was inflated by a glow have their star strip higher than
     # the default position. When the default strip found no yellow star (empty,
     # or only the glow), re-measure from the top of the box using the typical
-    # card height and keep the higher count.
-    for card in kept:
-        x, y, bw, bh = card["box"]
-        if bh <= median_height * OVERSIZED_CARD_RATIO:
-            continue
-        default_crop = screenshot[y: min(h_img, y + round(bh * 1.05)), x: x + bw]
-        default_blobs = _star_blobs(default_crop, bh)
-        if default_blobs is not None and default_blobs[1]:
-            continue
-        typical_height = round(median_height)
-        star_crop = screenshot[y: min(h_img, y + round(typical_height * 1.05)), x: x + bw]
-        card["stars"] = max(card["stars"], estimate_stars(star_crop, card_height=typical_height))
+    # card height and keep the higher count. The box top can sit far above the
+    # actual card (a glow merges into the contour), so the re-measure starts
+    # from the row's normal card top when one is available.
+    rows = _group_into_rows(kept, median_height)
+    for row in rows:
+        normal_tops = [card["box"][1] for card in row if card["box"][3] <= median_height * OVERSIZED_CARD_RATIO]
+        row_top = float(np.median(normal_tops)) if normal_tops else None
+        for card in row:
+            x, y, bw, bh = card["box"]
+            if bh <= median_height * OVERSIZED_CARD_RATIO:
+                continue
+            default_crop = screenshot[y: min(h_img, y + round(bh * 1.05)), x: x + bw]
+            default_blobs = _star_blobs(default_crop, bh)
+            if default_blobs is not None and default_blobs[1]:
+                continue
+            typical_height = round(median_height)
+            if row_top is not None:
+                y = int(round(row_top))
+            star_crop = screenshot[y: min(h_img, y + round(typical_height * 1.05)), x: x + bw]
+            card["stars"] = max(card["stars"], estimate_stars(star_crop, card_height=typical_height))
 
-    return [card for row in _group_into_rows(kept, median_height) for card in row]
+    return [card for row in rows for card in row]
 
 
 def fallback_slots(screenshot: np.ndarray) -> list[dict]:

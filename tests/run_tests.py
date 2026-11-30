@@ -35,6 +35,10 @@ CASES = {
     # columns or rows.
     "regress_fire_phantom_column.png": "Fire",
     "regress_fire_epic_divider.png": "Fire",
+    # The pale purple epic glow around the first card (screenshot edge) must not
+    # outvote the real purple border (Blue misclassification) or shift the star
+    # strip of the glow-inflated box.
+    "regress_light_epic_glow_first_slot.png": "Light",
 }
 
 
