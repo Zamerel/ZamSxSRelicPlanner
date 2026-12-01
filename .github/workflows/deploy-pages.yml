@@ -8,28 +8,45 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Needed to remove stale "github-pages" artifacts before uploading.
+      actions: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      - name: Remove stale "github-pages" artifacts
+        # Artifacts are scoped to the workflow run, not to an attempt. Re-running
+        # a job uploads a second artifact with the same name, and deploy-pages
+        # refuses to deploy when it finds more than one.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate \
+            "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+            --jq '.artifacts[] | select(.name == "github-pages") | .id' |
+          while read -r artifact_id; do
+            if [ -z "$artifact_id" ]; then
+              continue
+            fi
+            echo "Deleting stale artifact $artifact_id"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$artifact_id"
+          done
       - name: Build docs/index.html
         env:
           # Optional: the Cloud Run API origin so the Pages build enables
@@ -38,9 +55,45 @@ jobs:
           PUBLIC_API_ORIGIN: ${{ secrets.PUBLIC_API_ORIGIN }}
         run: python build_relics_app.py
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: docs
+          # Keep docs/.nojekyll so Pages serves the folder as static files.
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      # Needed to poll for the uploaded artifact before deploying.
+      actions: read
+    steps:
+      - name: Wait for the pages artifact
+        # The artifact store is eventually consistent: right after an upload,
+        # deploy-pages can fail with "No artifacts named ... were found" even
+        # though the upload step succeeded. Poll until it is visible.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 30); do
+            count=$(gh api \
+              "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages" \
+              --jq '.artifacts | length' 2>/dev/null || true)
+            count=${count:-0}
+            if [ "$count" -eq 1 ]; then
+              echo "Found the github-pages artifact"
+              exit 0
+            fi
+            echo "Attempt $attempt: $count github-pages artifacts visible, retrying in 2s"
+            sleep 2
+          done
+          echo "The github-pages artifact never became visible; aborting." >&2
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
