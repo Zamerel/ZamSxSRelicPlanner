@@ -68,6 +68,11 @@
     const importConfirmCheck = document.getElementById('import-confirm-check');
     const importConfirmButton = document.getElementById('import-confirm');
     const importCancel = document.getElementById('import-cancel');
+    const syncDialog = document.getElementById('sync-dialog');
+    const syncDialogSummary = document.getElementById('sync-dialog-summary');
+    const syncDialogOptions = document.getElementById('sync-dialog-options');
+    const syncUseLocal = document.getElementById('sync-use-local');
+    const syncUseServer = document.getElementById('sync-use-server');
     const relicById = new Map(relics.map(r => [String(r.id), r]));
     const esc = value => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
     const errorText = error => {
@@ -109,6 +114,81 @@
         normalized[String(id)] = Math.max(0, Math.min(6, Number(stars) || 0));
       });
       return normalized;
+    }
+    function ownedCount(data) {
+      return Object.keys(data || {}).length;
+    }
+    function ownedStars(data) {
+      return Object.values(data || {}).reduce((sum, stars) => sum + (Number(stars) || 0), 0);
+    }
+    function collectionsEqual(aOwned, bOwned, aUnlocked, bUnlocked) {
+      if (Number(aUnlocked) !== Number(bUnlocked)) return false;
+      const aKeys = Object.keys(aOwned || {});
+      const bKeys = Object.keys(bOwned || {});
+      if (aKeys.length !== bKeys.length) return false;
+      return aKeys.every(key => (aOwned[key] || 0) === (bOwned[key] || 0));
+    }
+    function hasCollectionData(data) {
+      return ownedCount(data) > 0;
+    }
+    function formatSyncDate(value) {
+      if (!value) return 'Date unavailable';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return 'Date unavailable';
+      return date.toLocaleString();
+    }
+    function normalizeUnlocked(raw) {
+      return Math.max(0, Math.min(unlockOrder.length, Math.trunc(Number(raw) || 0)));
+    }
+    function readLocalCollectionSnapshot() {
+      let localOwned = {};
+      let localUnlocked = unlockOrder.length;
+      try { localOwned = normalizeOwned(JSON.parse(localStorage.getItem(collectionKey) || '{}')); } catch {}
+      try {
+        const saved = localStorage.getItem(unlockKey);
+        localUnlocked = saved === null ? unlockOrder.length : normalizeUnlocked(saved);
+      } catch {}
+      return { owned: localOwned, unlocked: localUnlocked };
+    }
+    function syncOptionHtml(title, meta, details) {
+      return `
+        <section class="sync-option">
+          <h3>${esc(title)}</h3>
+          <p class="sync-meta">${esc(meta)}</p>
+          ${details.map(line => `<p>${esc(line)}</p>`).join('')}
+        </section>`;
+    }
+    function chooseCollectionSource(localSnapshot, serverSnapshot) {
+      const localMeta = `${ownedCount(localSnapshot.owned)} relics, ${ownedStars(localSnapshot.owned)} total stars`;
+      const serverMeta = `${ownedCount(serverSnapshot.owned)} relics, ${ownedStars(serverSnapshot.owned)} total stars`;
+      const localDetails = [
+        `Unlocked series: ${localSnapshot.unlocked}/${unlockOrder.length}`,
+        'Saved in this browser (local date unavailable).',
+      ];
+      const serverDetails = [
+        `Unlocked series: ${serverSnapshot.unlocked}/${unlockOrder.length}`,
+        `Last saved on server: ${formatSyncDate(serverSnapshot.updated_at)}`,
+      ];
+      syncDialogSummary.textContent = 'Both this browser and your Discord account have saved collection data. Choose which version to keep. The selected version will be used now and saved.';
+      syncDialogOptions.innerHTML = syncOptionHtml('Browser data', localMeta, localDetails) + syncOptionHtml('Discord account data', serverMeta, serverDetails);
+      syncDialog.showModal();
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = choice => {
+          if (settled) return;
+          settled = true;
+          syncUseLocal.removeEventListener('click', onLocal);
+          syncUseServer.removeEventListener('click', onServer);
+          syncDialog.removeEventListener('cancel', onCancel);
+          resolve(choice);
+        };
+        const onLocal = () => { syncDialog.close(); finish('local'); };
+        const onServer = () => { syncDialog.close(); finish('server'); };
+        const onCancel = event => { event.preventDefault(); };
+        syncUseLocal.addEventListener('click', onLocal);
+        syncUseServer.addEventListener('click', onServer);
+        syncDialog.addEventListener('cancel', onCancel);
+      });
     }
     let authenticated = false;
     let serverSync = localApi;
@@ -333,14 +413,39 @@
         if (!response.ok) throw new Error('Failed to read collection');
         const data = await response.json();
         const account = data.scope === 'account';
-        if (data.exists) {
-          owned = normalizeOwned(data.owned);
+        const serverOwned = normalizeOwned(data.owned);
+        const serverUnlocked = normalizeUnlocked(data.unlocked);
+        if (account && data.exists) {
+          const local = readLocalCollectionSnapshot();
+          const localHasData = hasCollectionData(local.owned);
+          const different = !collectionsEqual(local.owned, serverOwned, local.unlocked, serverUnlocked);
+          if (localHasData && different) {
+            const choice = await chooseCollectionSource(local, { owned: serverOwned, unlocked: serverUnlocked, updated_at: data.updated_at });
+            if (choice === 'local') {
+              owned = normalizeOwned(local.owned);
+              applyUnlockedCount(local.unlocked);
+              localStorage.setItem(collectionKey, JSON.stringify(owned));
+              render();
+              const ok = await persistToFile();
+              importStatus.textContent = ok
+                ? `Using browser data: ${ownedCount(owned)} relics, ${ownedStars(owned)} total stars. Saved to your Discord account.`
+                : `Using browser data: ${ownedCount(owned)} relics, ${ownedStars(owned)} total stars. Failed to save to server.`;
+              return;
+            }
+          }
+          owned = serverOwned;
           localStorage.setItem(collectionKey, JSON.stringify(owned));
-          if (data.unlocked !== undefined && data.unlocked !== null) applyUnlockedCount(data.unlocked);
+          applyUnlockedCount(serverUnlocked);
           render();
-          importStatus.textContent = account
-            ? `Loaded ${Object.keys(owned).length} relics from your Discord account.`
-            : `Loaded collection from outputs/${data.file}.`;
+          importStatus.textContent = `Loaded ${ownedCount(owned)} relics from your Discord account (${formatSyncDate(data.updated_at)}).`;
+          return;
+        }
+        if (data.exists) {
+          owned = serverOwned;
+          localStorage.setItem(collectionKey, JSON.stringify(owned));
+          if (data.unlocked !== undefined && data.unlocked !== null) applyUnlockedCount(serverUnlocked);
+          render();
+          importStatus.textContent = `Loaded collection from outputs/${data.file}.`;
         } else {
           await persistToFile();
           importStatus.textContent = account

@@ -102,6 +102,11 @@
     .slot-cell.empty { background: #1f2329; border-color: #3c4350; color: #6b7280; }
     .slot-cell.unmatched { background: #4d3b18; border-color: #d4a017; color: #ffd978; }
     .slot-cell.unreliable { background: #4a1f1f; border-color: #e53935; color: #ffcdd2; }
+    .sync-dialog-options { display: grid; gap: 12px; padding: 16px 20px; }
+    .sync-option { border: 1px solid #2d333d; border-radius: 10px; padding: 14px; background: #20242b; display: grid; gap: 4px; }
+    .sync-option h3 { margin: 0; font-size: .98rem; color: #f3f4f6; }
+    .sync-option p { margin: 0; font-size: .86rem; color: #aeb6c2; }
+    .sync-option .sync-meta { color: #d5d85f; font-weight: 600; }
     .preview-warning { padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: .73rem; background: #5a1f1f; color: #ffcdd2; }
     .confirm-check { display: inline-flex; align-items: center; gap: 6px; color: #ffcdd2; font-size: .85rem; margin-right: auto; }
     .screenshot-queue { display: grid; gap: 14px; margin: 14px 0 18px; }

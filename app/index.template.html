@@ -83,6 +83,19 @@
       </div>
     </form>
   </dialog>
+  <dialog id="sync-dialog" class="import-dialog sync-dialog" aria-labelledby="sync-dialog-title">
+    <form method="dialog" id="sync-dialog-form">
+      <div class="dialog-header">
+        <h2 id="sync-dialog-title">Choose collection to use</h2>
+        <p id="sync-dialog-summary">Both this browser and your Discord account have saved collection data. Choose which one to keep.</p>
+      </div>
+      <div id="sync-dialog-options" class="sync-dialog-options"></div>
+      <div class="dialog-footer">
+        <button id="sync-use-local" class="dialog-button cancel" type="button">Use browser data</button>
+        <button id="sync-use-server" class="dialog-button confirm" type="button">Use account data</button>
+      </div>
+    </form>
+  </dialog>
   <script id="relic-data" type="application/json">__DATA__</script>
   <script id="advisor-data" type="application/json">__ADVISOR_DATA__</script>
   <script>
