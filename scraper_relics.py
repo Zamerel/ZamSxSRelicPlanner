@@ -1,15 +1,12 @@
-"""Fetches relic data from Purrwikimania and saves it as JSON and CSV.
-
-No third-party libraries required:
-    python scraper_relics.py
-"""
-
-from __future__ import annotations
-
 """Downloads relic data from Purrwikimania and writes the JSON files used by the app.
+
+No third-party libraries are required. The script also writes a CSV export and
+the full source snapshot used by the pull advisor.
 
 Run: python scraper_relics.py --level 16 --stars 0
 """
+
+from __future__ import annotations
 
 import argparse
 import csv
@@ -180,7 +177,6 @@ def normalise(data: dict, level: int, stars: int) -> list[dict]:
     sets = {item["id"]: item for item in data.get("sets", [])}
     pools = data.get("pools", {})
     maps = data.get("maps", {})
-    regions = data.get("regions", {})
     rows: list[dict] = []
 
     for relic in data.get("relics", []):
@@ -197,25 +193,15 @@ def normalise(data: dict, level: int, stars: int) -> list[dict]:
                 "name": relic.get("n", ""),
                 "quality": relic.get("q", ""),
                 "element": relic.get("el", ""),
-                "set_id": relic.get("set", ""),
                 "set_name": set_data.get("n", ""),
                 "pool_id": relic.get("pool", ""),
                 "pool_name": pool.get("n", ""),
-                "map_id": pool.get("map", ""),
                 "map_name": name_for(maps, pool.get("map")),
-                "region_id": ", ".join(map(str, relic["reg"])) if isinstance(relic.get("reg"), list) else relic.get("reg", ""),
-                "region_name": name_for(regions, relic.get("reg")),
-                "stat_keys": ", ".join(relic.get("sp", [])),
-                "level_stat_keys": ", ".join(relic.get("lp", [])),
-                "effect_stat_keys": ", ".join(relic.get("ep", [])),
-                "level": level,
-                "stars": stars,
                 "calculated_stats": display_stats(stats),
                 "calculated_stats_by_star": {
                     star: display_stats(star_stats)
                     for star, star_stats in stats_by_star.items()
                 },
-                "stats": stats,
                 "raw": relic,
             }
         )
@@ -247,7 +233,7 @@ def save(
 
     columns = [
         key for key in rows[0]
-        if key not in {"raw", "stats", "calculated_stats_by_star"}
+        if key not in {"raw", "calculated_stats_by_star"}
     ] if rows else []
     with csv_path.open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=columns)

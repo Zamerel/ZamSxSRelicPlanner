@@ -61,7 +61,7 @@ time. If Cloud Run is briefly busy it returns 429 and the page shows
 | Path | Purpose |
 |---|---|
 | `app/` | Page source: `index.template.html`, `style.css`, `app.js`. |
-| `build_relics_app.py` | Builds `docs/index.html` from `app/`, `advisor.js` and the data. |
+| `build_relics_app.py` | Builds `docs/index.html` (published) and `outputs/relics-app.html` (local dev only) from `app/`, `advisor.js` and the data. |
 | `scraper_relics.py` | Downloads relic data from Purrwikimania. |
 | `cloud_server.py` | Backend API: Discord login, Firestore collections, screenshot import. |
 | `relic_common.py` | Shared helpers used by the server. |

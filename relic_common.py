@@ -1,10 +1,10 @@
-"""Shared helpers for the local and Cloud Run relic servers.
+"""Shared helpers for the Cloud Run relic server.
 
 Only pure, side-effect-free helpers live here: origin canonicalisation, the
 OAuth ``next`` allowlist, cookie building, UTC timestamps and collection
-normalisation. Both ``relic_app_server.py`` (SQLite) and ``cloud_server.py``
-(Firestore) import these and keep thin, module-specific wrappers so their
-call sites stay unchanged.
+normalisation. ``cloud_server.py`` (Firestore) imports these and keeps thin,
+module-specific wrappers so its call sites stay unchanged. The optional local
+development server is not tracked in this repository.
 """
 
 from __future__ import annotations

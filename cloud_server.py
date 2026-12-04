@@ -77,6 +77,7 @@ MAX_UNLOCKED = 17
 DEFAULT_UNLOCKED = MAX_UNLOCKED  # Old clients have every series unlocked.
 
 DEFAULT_PAGES_ORIGIN = "https://zamerel.github.io"
+# Port of the optional local development server, which is not tracked in this repo.
 DEFAULT_LOCAL_ORIGIN = "http://127.0.0.1:8765"
 AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
 TOKEN_URL = "https://discord.com/api/oauth2/token"
@@ -455,7 +456,6 @@ class Handler(BaseHTTPRequestHandler):
                     {
                         "authenticated": user is not None,
                         "auth_enabled": auth_configured(),
-                        "screenshot_import": True,
                         "user": user,
                     },
                 )
@@ -627,7 +627,7 @@ class Handler(BaseHTTPRequestHandler):
                 image_path = Path(temporary) / "screenshot.png"
                 result_path = Path(temporary) / "result.json"
                 image_path.write_bytes(image_data)
-                completed = subprocess.run(
+                subprocess.run(
                     [
                         sys.executable,
                         str(ROOT / "import_relics_from_screenshot.py"),
@@ -644,7 +644,6 @@ class Handler(BaseHTTPRequestHandler):
                     timeout=IMPORT_TIMEOUT_SECONDS,
                 )
                 response = json.loads(result_path.read_text(encoding="utf-8"))
-                response["message"] = completed.stdout.strip()
             self.send_json(HTTPStatus.OK, response)
         except subprocess.TimeoutExpired:
             self.send_json(HTTPStatus.GATEWAY_TIMEOUT, {"error": "Screenshot import timed out"})

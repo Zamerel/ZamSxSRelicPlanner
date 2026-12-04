@@ -1,6 +1,5 @@
-# Python dependencies. numpy/opencv/Pillow are only needed for screenshot
+# Python dependencies. numpy/opencv are only needed for screenshot
 # recognition; google-cloud-firestore only for the Cloud Run server.
 numpy>=2.0,<3
 opencv-python-headless>=4.10,<5
-Pillow>=11.0,<12
 google-cloud-firestore>=2.16,<3

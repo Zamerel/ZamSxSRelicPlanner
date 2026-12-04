@@ -172,7 +172,7 @@ def main() -> None:
     print(f"Created: {OUTPUT} ({len(relics)} relics, pools {pool_scope})")
     print(f"Created: {PAGES_OUTPUT} (static GitHub Pages copy)")
     print(f"Pages API origin: {api_origin or 'same origin (local server)'}")
-    print("Local page API origin: same origin (relic_app_server.py)")
+    print("Local page API origin: same origin (local development server, not tracked in this repo)")
 
 
 if __name__ == "__main__":

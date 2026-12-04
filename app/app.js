@@ -47,7 +47,8 @@
       && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
     const canUseServer = Boolean(apiOrigin) || localApi;
     // Screenshot recognition always runs on the server: Cloud Run in production,
-    // relic_app_server.py locally. There is no browser-side fallback.
+    // or the optional local development server (not tracked in this repo).
+    // There is no browser-side fallback.
     let screenshotImport = localApi || Boolean(apiOrigin);
     accountBar.hidden = !canUseServer;
     function updateScreenshotControls() {
@@ -239,7 +240,6 @@
       if (!Array.isArray(slotLevels[el]) || slotLevels[el].length !== SLOTS_PER_ELEMENT) slotLevels[el] = [1, 1, 1, 1];
     });
     let chosenSlotElement = 'Light';
-    const slotsPanel = document.getElementById('slots-panel');
     const slotsElements = document.getElementById('slots-elements');
     const slotsBody = document.getElementById('slots-body');
 
@@ -972,12 +972,10 @@
           id: index,
           label: `#${index} — ${name}`,
           image,
-          blob: file,
           element: screenshotElement.value,
           status: 'Ready — choose element and click Recognize.',
           busy: false,
           busyLabel: '',
-          queued: false,
           review: null,
         });
         renderQueuedScreenshots();
@@ -995,7 +993,6 @@
         return;
       }
       entry.attempts = 0;
-      entry.queued = false;
       recognizeScreenshot(entry);
     }
 
@@ -1059,19 +1056,16 @@
       entry.attempts = (entry.attempts || 0) + 1;
       if (entry.attempts <= MAX_RECOGNITION_RETRIES) {
         const delay = RETRY_BASE_DELAY_MS * 2 ** (entry.attempts - 1);
-        entry.queued = true;
         setEntryBusy(entry, true, `Retrying (${entry.attempts}/${MAX_RECOGNITION_RETRIES})…`);
         setEntryStatus(
           entry,
           `Failed (${apiErrorText(error)}) — retrying in ${delay / 1000}s (${entry.attempts}/${MAX_RECOGNITION_RETRIES}).`,
         );
         setTimeout(() => {
-          entry.queued = false;
           recognizeScreenshot(entry);
         }, delay);
         return;
       }
-      entry.queued = false;
       setEntryBusy(entry, false);
       entry.status = `Failed to recognize screenshot: ${apiErrorText(error)}`;
     }
