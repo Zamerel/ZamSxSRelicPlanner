@@ -1,9 +1,8 @@
 # Relics — Sword x Staff planner
 
-A web app for Sword x Staff players. Browse relics, track the ones you own, plan
-relic slots and levels, and get pull recommendations. All game data is scraped
-from the site where the game runs (the unofficial
-[Purrwikimania](https://www.purrwikimania.com/relics)).
+A web app for Sword x Staff players. Browse relics, track the ones you own and
+get pull recommendations. All game data is scraped from the site where the game
+runs (the unofficial [Purrwikimania](https://www.purrwikimania.com/relics)).
 
 The app is hosted online. The backend is required: it provides Discord login,
 saved collections and screenshot recognition. There is no local-only mode.
@@ -19,35 +18,23 @@ saved collections and screenshot recognition. There is no local-only mode.
    (0–6), or **Remove** to drop it.
 5. Use **Unlocked through** to mark how far you are in the game. Later series stay
    visible but locked and are left out of recommendations.
-6. Open **Relic slots** to assign relics to slots and set their levels (see below).
-7. Use **Pull advisor** for the best series to spend each pull rarity on.
-8. Add owned relics from a screenshot with **Choose screenshot**, **Paste
+6. Open **Pull advisor** for the best series to spend each pull rarity on.
+7. Add owned relics from a screenshot with **Choose screenshot**, **Paste
    screenshot** or Ctrl+V. Pick the element first; only relics of that element are
    matched. Screenshots are recognized in parallel; a failed one is retried up to
    3 times.
 
-## Relic slots and levels
-
-- Each element has **4 slots**. Assign 4 relics to them.
-- A relic in a slot gets **+20% stats**.
-- Each slot has a **level**. There are two kinds:
-  - **Normal** levels, up to the season limit.
-  - **Seasonal** levels, above the normal limit.
-- The normal limit is **10** in season S1 and grows by **3** each season
-  (S2 = 13, S3 = 16, ...).
-- Slot levels cannot differ by more than **1** across **all** slots (all elements,
-  not just one element).
-- A relic that is not in a slot has the level of the **lowest slot of its
-  element**.
-
-Levels are set in the browser and update instantly.
-
 ## Pull advisor
 
 The **Pull advisor** shows the five best series for each pull rarity, based on your
-collection. It works offline and updates live. Recommendations are computed for
-**level 10** relics. The score is the expected power gained per pull, including
-pity, set bonuses and awakening.
+collection. It works offline and updates live. Recommendations use **level 16**
+relic stats. The score is the expected power gained per pull, including pity, set
+bonuses and awakening.
+
+Open **Stat weights** inside the advisor to group relic stats and give each group a
+weight from 0 to 10. Unassigned stats count as 1.0, and equal weights keep the
+default ranking. A weight of 0 ignores the group. Stat groups are stored in the
+browser only.
 
 ## Screenshot import
 

@@ -160,6 +160,75 @@ def test_relics_of_one_quality_are_worth_the_same() -> None:
     assert len(report["Rare"]["table"]) == 7 and report["Rare"]["model"][0] == 1.0
 
 
+def test_stat_weights_scale_relic_power() -> None:
+    data, rows = stat_world()
+    growth, _ = pa.star_growth(data, rows)
+    scale, _ = pa.stat_scale(data, rows)
+    base = {r.id: r for r in pa.build_relics(rows, growth)}
+    weighted = {r.id: r for r in pa.build_relics(rows, growth, data, scale, {"Crit": 2.0})}
+    # relic 11 carries Aegis + Crit; relic 10 carries Aegis + Dmg
+    assert abs(weighted["11"].power[0] / base["11"].power[0] - 1.5) < 1e-4
+    assert weighted["10"].power[0] == base["10"].power[0]
+    for stars in range(7):
+        assert abs(weighted["11"].power[stars] / base["11"].power[stars] - 1.5) < 1e-4
+    disabled = {r.id: r for r in pa.build_relics(rows, growth, data, scale, {"Crit": 0.0})}
+    assert abs(disabled["11"].power[0] / base["11"].power[0] - 0.5) < 1e-4
+    assert disabled["10"].power[0] == base["10"].power[0]
+
+
+def test_set_bonus_power_uses_stat_weights() -> None:
+    data, rows = stat_world()
+    sets = [set_of("Gold", "Crit", 120), set_of("Gold", "AtkPct", 120)]
+    scale, _ = pa.stat_scale(data, rows, sets)
+    default, _ = pa.build_sets(sets, scale)
+    weighted, _ = pa.build_sets(sets, scale, {"Crit": 2.0})
+    assert abs(weighted[0].bonus_power["FullCollected"] - 2 * default[0].bonus_power["FullCollected"]) < 1e-9
+    assert weighted[1].bonus_power == default[1].bonus_power
+    assert weighted[0].bonus_parts["FullCollected"]["Crit"] == default[0].bonus_parts["FullCollected"]["Crit"]
+
+
+def test_reward_stats_are_ignored() -> None:
+    data, rows = stat_world()
+    scale, _ = pa.stat_scale(data, rows)
+    # a reward line on a relic does not contribute even if the game gives it a size
+    data["curves"]["1"]["16"]["HangUpMoneyAddPercent"] = 300
+    row = {"id": 99, "quality": "Gold", "raw": {"id": 99, "cv": 1, "sc": 1, "sp": [], "lp": ["Atk", "HangUpMoneyAddPercent"], "ep": []}}
+    assert set(pa.relic_stat_lines(data, row, scale)) == {"Atk"}
+    # a reward set-bonus stat never contributes and is not reported as unknown
+    sets = [set_of("Gold", "HangUpMoneyAddPercent", 300)]
+    built, notes = pa.build_sets(sets, scale)
+    assert built[0].bonus_power["FullCollected"] == 0
+    assert built[0].bonus_parts["FullCollected"] == {}
+    assert notes == []
+
+
+def test_equal_weights_match_default_recommendation() -> None:
+    data, rows = stat_world()
+    for row in rows:
+        row["pool_id"] = 1
+        row["pool_name"] = "Series 1"
+        row["map_name"] = "Map 1"
+    sets = [make_set(1, [10, 11, 12, 13], "Gold", 120, 120, 120)]
+    payload = pa.advisor_payload(rows, data, sets)
+    weights = {item["key"]: 1.0 for item in payload["stat_catalog"]}
+    default = pa.recommend(rows, data, {"10": 2}, sets)
+    weighted = pa.recommend(rows, data, {"10": 2}, sets, weights=weights)
+    assert abs(default["universal_value"] - weighted["universal_value"]) < 1e-12
+    for rarity, options in default["by_rarity"].items():
+        for a, b in zip(options, weighted["by_rarity"][rarity]):
+            assert a["series_id"] == b["series_id"]
+            assert abs(a["ev"] - b["ev"]) < 1e-12
+
+
+def test_stat_catalog_lists_non_reward_stats() -> None:
+    data, rows = stat_world()
+    scale, _ = pa.stat_scale(data, rows)
+    catalog = pa.stat_catalog(data, scale)
+    keys = {item["key"] for item in catalog}
+    assert {"Atk", "Dmg", "Crit", "CritDmg", "AtkPct", "Aegis"} <= keys
+    assert not any(key.startswith(pa.REWARD_STAT_PREFIXES) for key in keys)
+
+
 def test_elemental_and_reward_stats_are_ignored_in_star_growth() -> None:
     # One normal stat (+20%/star, x4 at awaken) plus an elemental damage line
     # (+10%/star, x2) and a reward line (+40%/star). Only the normal stat counts.
@@ -357,15 +426,16 @@ def test_js_engine_matches_python() -> None:
     payload = pa.advisor_payload(rows, data, sets, max_pool=4)
     script = (
         "const {createAdvisor} = require(process.argv[1]);"
-        "const {payload, owned} = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
-        "console.log(JSON.stringify(createAdvisor(payload).recommend(owned)));"
+        "const {payload, owned, weights} = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+        "console.log(JSON.stringify(createAdvisor(payload).recommend(owned, weights)));"
     )
     for trial in range(5):
         owned = {str(r["id"]): rng.randint(0, 6) for r in rows if rng.random() < 0.4 * trial / 4 + 0.1}
-        expected = pa.recommend(rows, data, owned, sets, max_pool=4)
+        weights = {"atk": 0.5 + trial}
+        expected = pa.recommend(rows, data, owned, sets, max_pool=4, weights=weights)
         out = subprocess.run(
             ["node", "-e", script, str(ROOT / "advisor.js")],
-            input=json.dumps({"payload": payload, "owned": owned}),
+            input=json.dumps({"payload": payload, "owned": owned, "weights": weights}),
             capture_output=True, text=True, check=True,
         ).stdout
         got = json.loads(out)

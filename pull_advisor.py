@@ -20,7 +20,7 @@ MODEL (assumptions marked A):
      RF_PER_UNIVERSAL is the only constant to change if it is the other way round.
   Fragments of a relic at >= 5 stars have no use except conversion: value = u / 3,
   where u = value of one UF = best awaken efficiency among owned relics below 6 stars.
-* Power: every relic of a quality is worth exactly the same (RELIC_VALUE[quality], by
+* Power: every relic of a quality starts from the same base (RELIC_VALUE[quality], by
   default its crafting cost in fragments); stars add to it:
       power(quality, stars) = RELIC_VALUE[quality] * (1 + STAR_STEP * stars)   stars 0-5
       awaken (6 stars)      = RELIC_VALUE[quality] * (1 + 5 * STAR_STEP + STAR_STEP * k)
@@ -30,6 +30,12 @@ MODEL (assumptions marked A):
   awaken is exactly 4x the base power: 5 stars = 2x, 6 stars = 4x (+100% over 5 stars).
   k is how many times larger the awaken step is than a normal star step in the tables
   (k = 1 with a warning if the tables do not show it).
+  The base is then scaled by the relic's own stats. Every stat line has the size the
+  game gives it at STAT_LEVEL, so one Crit Rate line is 5% and one Crit DMG line is
+  7.5%. A stat at weight w contributes w line-units; lines outside any weighted group
+  contribute 1. The multiplier is (weighted line-units) / (all line-units), so equal
+  weights leave the base power unchanged. Reward/HangUp stats are never counted.
+  The same stat weights are applied to set-bonus stats.
   A set bonus stat is NOT a share of a relic: it is a fixed number added to the character's
   own stats (Speed +1.2%, Crit DMG +5%, ...). Flat, percentage and special stats are all
   worth what the data says, which is worked out from the relics themselves:
@@ -73,7 +79,7 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import median
 
@@ -177,10 +183,26 @@ ELEMENTAL_STATS = frozenset(
 )
 REWARD_STAT_PREFIXES = ("HangUp", "DailyDungeon", "AddFinally", "GemAward", "TravelTreasure")
 
+# Display names for stats that the source labels only by key.
+STAT_NAME_OVERRIDES = {"CureAddPercent": "Healing Bonus"}
+
+# A stat the user has not put in any group counts like today.
+DEFAULT_STAT_WEIGHT = 1.0
+
+
+def is_reward_stat(key: str) -> bool:
+    """True for reward/HangUp lines, which cannot be obtained by pulling a relic."""
+    return key.startswith(REWARD_STAT_PREFIXES)
+
 
 def is_standard_stat(key: str) -> bool:
     """True for ordinary combat stats; False for elemental damage and reward lines."""
-    return key not in ELEMENTAL_STATS and not key.startswith(REWARD_STAT_PREFIXES)
+    return key not in ELEMENTAL_STATS and not is_reward_stat(key)
+
+
+def stat_weight(key: str, weights: dict[str, float] | None) -> float:
+    """Weight of one stat line; unassigned stats keep the neutral weight of 1."""
+    return DEFAULT_STAT_WEIGHT if not weights else float(weights.get(key, DEFAULT_STAT_WEIGHT))
 
 
 def table_growth(data: dict, rows: list[dict]) -> dict[str, tuple[tuple[float, ...], float | None, bool]]:
@@ -271,6 +293,7 @@ class Relic:
     pool_id: str  # "" = no series (cannot be pulled)
     series: str
     power: tuple[float, ...]  # index = stars 0..6
+    stat_lines: dict[str, float] = field(default_factory=dict)  # stat key -> line-units at 0 stars
 
 
 @dataclass(frozen=True)
@@ -279,22 +302,40 @@ class RelicSet:
     name: str
     quality: str
     relic_ids: tuple[str, ...]
-    bonus_power: dict[str, float]  # condition_key -> power
+    bonus_power: dict[str, float]  # condition_key -> weighted power
+    bonus_parts: dict[str, dict[str, float]] = field(default_factory=dict)  # condition -> stat -> power at weight 1
 
 
-def build_relics(rows: list[dict], growth: dict[str, tuple[float, ...]]) -> list[Relic]:
-    return [
-        Relic(
-            id=str(row["id"]),
-            name=row.get("name", ""),
-            quality=row["quality"],
-            pool_id=clean_pool(row.get("pool_id")),
-            series=" — ".join(x for x in (row.get("map_name"), row.get("pool_name")) if x),
-            power=tuple(relic_power(row["quality"], stars, growth) for stars in range(MAX_STARS + 1)),
+def build_relics(
+    rows: list[dict],
+    growth: dict[str, tuple[float, ...]],
+    data: dict | None = None,
+    scale: StatScale | None = None,
+    weights: dict[str, float] | None = None,
+) -> list[Relic]:
+    """Relics with base power and, when `scale` is given, a stat-weighted multiplier."""
+    relics = []
+    for row in rows:
+        if row.get("quality") not in FRAGMENTS:
+            continue
+        lines = relic_stat_lines(data, row, scale) if data is not None and scale is not None else {}
+        factor = 1.0
+        total = sum(lines.values())
+        if total > 0:
+            factor = sum(value * stat_weight(key, weights) for key, value in lines.items()) / total
+        base = tuple(relic_power(row["quality"], stars, growth) for stars in range(MAX_STARS + 1))
+        relics.append(
+            Relic(
+                id=str(row["id"]),
+                name=row.get("name", ""),
+                quality=row["quality"],
+                pool_id=clean_pool(row.get("pool_id")),
+                series=" — ".join(x for x in (row.get("map_name"), row.get("pool_name")) if x),
+                power=tuple(value * factor for value in base),
+                stat_lines=lines,
+            )
         )
-        for row in rows
-        if row.get("quality") in FRAGMENTS
-    ]
+    return relics
 
 
 @dataclass(frozen=True)
@@ -372,26 +413,78 @@ def stat_scale(data: dict, rows: list[dict], set_records: list[dict] | None = No
     return StatScale(lines, reference, base, factor), warnings
 
 
-def build_sets(records: list[dict], scale: StatScale) -> tuple[list[RelicSet], list[str]]:
+def relic_stat_lines(data: dict, row: dict, scale: StatScale) -> dict[str, float]:
+    """Stat key -> line-units at STAT_LEVEL, 0 stars (reward/HangUp lines excluded)."""
+    quality = row.get("quality", "")
+    if quality not in scale.factor:
+        return {}
+    lines: dict[str, float] = {}
+    for stat in calculated_stats(data, row["raw"], STAT_LEVEL, 0):
+        key = stat["key"]
+        if is_reward_stat(key) or stat["value"] <= 0:
+            continue
+        size = scale.size(quality, key)
+        if size:
+            lines[key] = stat["value"] / size
+    return lines
+
+
+def stat_catalog(data: dict, scale: StatScale, set_records: list[dict] | None = None) -> list[dict]:
+    """Every non-reward stat the weights can apply to, with a human-readable name."""
+    names: dict[str, str] = {}
+    for record in set_records or []:
+        for bonus in record.get("bonuses", []):
+            for stat in bonus.get("stats", []):
+                if stat.get("name"):
+                    names[stat["key"]] = stat["name"]
+    entries: list[tuple[str, str, int | None]] = []
+    for key in scale.base:
+        if is_reward_stat(key):
+            continue
+        props = data.get("props", {}).get(key, {})
+        name = (props.get("name") or names.get(key) or key).rstrip()
+        entries.append((key, STAT_NAME_OVERRIDES.get(key, name), props.get("pct")))
+    # flat and percentage lines often share a name ("ATK"); keep them distinguishable
+    counts = Counter(name for _, name, _ in entries)
+    catalog = []
+    for key, name, pct in entries:
+        if counts[name] > 1:
+            name += " (%)" if pct == 1 else " (flat)" if pct == 0 else ""
+        catalog.append({"key": key, "name": name})
+    return sorted(catalog, key=lambda item: (item["name"].casefold(), item["key"]))
+
+
+def build_sets(
+    records: list[dict],
+    scale: StatScale,
+    weights: dict[str, float] | None = None,
+) -> tuple[list[RelicSet], list[str]]:
     """Set bonus power: each stat is worth  value / size of a line  lines of the set's quality.
 
     A stat of the bonus has the same size scale as the stats on relics (the game stores 1% as
     100), is added to the character and so is not a share of a relic; flat, percentage and
-    special stats are all compared through the size of their relic line."""
+    special stats are all compared through the size of their relic line. A stat in a weighted
+    group is multiplied by that group's weight; an unassigned stat keeps weight 1."""
     ignored: set[str] = set()
     sets = []
     for record in records:
         quality = record.get("quality", "")
         power: dict[str, float] = {}
+        parts: dict[str, dict[str, float]] = {}
         for bonus in record.get("bonuses", []):
-            total = 0.0
+            condition = bonus["condition_key"]
+            contribution: dict[str, float] = {}
             for stat in bonus.get("stats", []):
+                if is_reward_stat(stat["key"]):
+                    continue
                 size = scale.size(quality, stat["key"])
                 if size is None or quality not in scale.lines:
                     ignored.add(stat["key"])
                 else:
-                    total += stat["value"] / size * scale.line_value(quality)
-            power[bonus["condition_key"]] = total
+                    value = stat["value"] / size * scale.line_value(quality)
+                    contribution[stat["key"]] = contribution.get(stat["key"], 0.0) + value
+            parts[condition] = contribution
+            power[condition] = sum(value * stat_weight(key, weights) for key, value in contribution.items())
         sets.append(
             RelicSet(
                 id=str(record["id"]),
@@ -399,6 +492,7 @@ def build_sets(records: list[dict], scale: StatScale) -> tuple[list[RelicSet], l
                 quality=quality,
                 relic_ids=tuple(str(i) for i in record.get("relic_ids", [])),
                 bonus_power=power,
+                bonus_parts=parts,
             )
         )
     warnings = ["Set bonus stats with no known size were ignored: " + ", ".join(sorted(ignored))] if ignored else []
@@ -495,15 +589,20 @@ def pull_ev(values: dict[str, float | None], pull_quality: str) -> tuple[float, 
 
 # --------------------------------------------------------------------------- recommend
 
-def _setup(rows: list[dict], data: dict, set_records: list[dict] | None):
+def _setup(
+    rows: list[dict],
+    data: dict,
+    set_records: list[dict] | None,
+    weights: dict[str, float] | None = None,
+):
     growth, notes = star_growth(data, rows)
-    relics = build_relics(rows, growth)
     scale, scale_notes = stat_scale(data, rows, set_records)
-    sets, set_notes = build_sets(set_records or [], scale)
+    relics = build_relics(rows, growth, data, scale, weights)
+    sets, set_notes = build_sets(set_records or [], scale, weights)
     warnings = notes + scale_notes + set_notes
     if not set_records:
         warnings.append("No set bonuses loaded (outputs/set-bonuses.json): ranking ignores sets.")
-    return relics, sets, warnings
+    return relics, sets, scale, warnings
 
 
 def recommend(
@@ -513,12 +612,15 @@ def recommend(
     set_records: list[dict] | None = None,
     *,
     max_pool: int | None = None,
+    weights: dict[str, float] | None = None,
 ) -> dict:
     """Best series per pull rarity (relics without a series are not part of any series).
 
+    `weights` maps a stat key to its weight; missing keys count as 1.0.
+
     {"by_rarity": {"Rare": [option, ...best first], ...}, "universal_value": float,
      "warnings": [...]}; option["index"] = 100 * ev / best ev of that rarity."""
-    relics, sets, warnings = _setup(rows, data, set_records)
+    relics, sets, _, warnings = _setup(rows, data, set_records, weights)
 
     series_relics: dict[str, list[Relic]] = defaultdict(list)
     for relic in relics:
@@ -569,9 +671,10 @@ def advisor_payload(
     *,
     max_pool: int | None = None,
 ) -> dict:
-    """Everything the in-page advisor (advisor.js) needs: game constants, the power of
-    every relic at 0-6 stars and the power of every set bonus. Built once at page build."""
-    relics, sets, warnings = _setup(rows, data, set_records)
+    """Everything the in-page advisor (advisor.js) needs: game constants, the base power of
+    every relic at 0-6 stars, its stat lines, the set-bonus parts and the stat catalog.
+    Built once at page build; the page applies the user's current stat weights."""
+    relics, sets, scale, warnings = _setup(rows, data, set_records)
     return {
         "config": {
             "fragments": FRAGMENTS,
@@ -594,13 +697,21 @@ def advisor_payload(
                 # obtainable from pulls in the configured scope (never without a series)
                 "o": bool(relic.pool_id) and (max_pool is None or int(relic.pool_id) <= max_pool),
                 "p": [_round(x) for x in relic.power],
+                "s": {key: _round(value) for key, value in relic.stat_lines.items()},
             }
             for relic in relics
         ],
         "sets": [
-            {"ids": list(item.relic_ids), "b": {k: _round(v) for k, v in item.bonus_power.items()}}
+            {
+                "ids": list(item.relic_ids),
+                "b": {
+                    condition: {key: _round(value) for key, value in parts.items()}
+                    for condition, parts in item.bonus_parts.items()
+                },
+            }
             for item in sets
         ],
+        "stat_catalog": stat_catalog(data, scale, set_records),
         "warnings": warnings,
     }
 
@@ -613,7 +724,7 @@ def set_report(rows: list[dict], data: dict, set_records: list[dict]) -> dict[st
     awaken    = bonus / power gained by taking them from 3 to 6 stars
     all_in    = all three bonuses / power of the 4 relics at 6 stars
     (averages over the sets of that rarity)"""
-    relics, sets, _ = _setup(rows, data, set_records)
+    relics, sets, _, _ = _setup(rows, data, set_records)
     by_id = {r.id: r for r in relics}
     ratios: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     for relic_set in sets:
@@ -679,7 +790,20 @@ def main() -> None:
     parser.add_argument("--sets", action="store_true", help="print set bonus power vs relic power")
     parser.add_argument("--stats", action="store_true", help="print the size of a stat line per quality (what a stat is worth)")
     parser.add_argument("--stars", action="store_true", help="print the game's star growth next to the model")
+    parser.add_argument(
+        "--stat-weight",
+        action="append",
+        default=[],
+        metavar="KEY=WEIGHT",
+        help="stat weight, e.g. CritRatePercent=2 (repeatable; unassigned stats count as 1)",
+    )
     args = parser.parse_args()
+    weights = {}
+    for item in args.stat_weight:
+        key, _, value = item.partition("=")
+        if not key or not value:
+            parser.error(f"invalid --stat-weight {item!r}; expected KEY=WEIGHT")
+        weights[key] = float(value)
 
     rows, data, owned, set_records = load_inputs(args.output)
     if args.stars:
@@ -701,7 +825,7 @@ def main() -> None:
         for rarity, r in set_report(rows, data, set_records).items():
             print(f"{rarity:<10}{r['collected']:>11.1%}{r['three']:>12.1%}{r['awaken']:>10.1%}{r['all_in']:>31.1%}")
         print()
-    result = recommend(rows, data, owned, set_records, max_pool=args.max_pool)
+    result = recommend(rows, data, owned, set_records, max_pool=args.max_pool, weights=weights)
     print(f"Owned relics: {len(owned)}. Index: best series for that rarity = 100.")
     for rarity, options in result["by_rarity"].items():
         print(f"\n{rarity} pulls")

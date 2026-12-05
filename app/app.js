@@ -228,175 +228,6 @@
       if (persist) saveCollection();
     }
 
-    // --- Relic slots and levels (normal + seasonal) ---
-    const ELEMENTS = ['Light', 'Dark', 'Wind', 'Water', 'Fire'];
-    const SLOTS_PER_ELEMENT = 4;
-    const slotsKey = 'purrwikimania-slots-v1';
-    const slotLevelsKey = 'purrwikimania-slot-levels-v1';
-    let slots = JSON.parse(localStorage.getItem(slotsKey) || '{}');
-    let slotLevels = JSON.parse(localStorage.getItem(slotLevelsKey) || '{}');
-    ELEMENTS.forEach(el => {
-      if (!Array.isArray(slots[el]) || slots[el].length !== SLOTS_PER_ELEMENT) slots[el] = [null, null, null, null];
-      if (!Array.isArray(slotLevels[el]) || slotLevels[el].length !== SLOTS_PER_ELEMENT) slotLevels[el] = [1, 1, 1, 1];
-    });
-    let chosenSlotElement = 'Light';
-    const slotsElements = document.getElementById('slots-elements');
-    const slotsBody = document.getElementById('slots-body');
-
-    function seasonNumber() {
-      const last = unlockOrder[unlockedCount - 1];
-      const match = last && /^S(\d+)$/.exec(last.stage || '');
-      return match ? Number(match[1]) : 1;
-    }
-    function normalLevelLimit() {
-      return 10 + 3 * (seasonNumber() - 1);
-    }
-    function allSlotLevels() {
-      return ELEMENTS.flatMap(el => slotLevels[el]);
-    }
-    function minSlotLevelOf(el) {
-      return Math.min(...slotLevels[el]);
-    }
-    function saveSlots() {
-      localStorage.setItem(slotsKey, JSON.stringify(slots));
-      localStorage.setItem(slotLevelsKey, JSON.stringify(slotLevels));
-    }
-    function setSlotLevel(el, idx, value) {
-      const flatIndex = ELEMENTS.indexOf(el) * SLOTS_PER_ELEMENT + idx;
-      const others = allSlotLevels().filter((_, i) => i !== flatIndex);
-      const minOther = others.length ? Math.min(...others) : 1;
-      const maxOther = others.length ? Math.max(...others) : 1;
-      const lo = Math.max(1, maxOther - 1);
-      const hi = minOther + 1;
-      const level = Math.max(lo, Math.min(hi, Math.trunc(Number(value) || 1)));
-      slotLevels[el][idx] = level;
-      saveSlots();
-    }
-    function renderSlots() {
-      let dirty = false;
-      ELEMENTS.forEach(el => {
-        slotLevels[el].forEach((_, idx) => {
-          const id = slots[el][idx];
-          if (id == null) return;
-          const relic = relicById.get(String(id));
-          if (!relic || !Object.hasOwn(owned, String(relic.id))) {
-            slots[el][idx] = null;
-            dirty = true;
-          }
-        });
-      });
-      if (dirty) saveSlots();
-      slotsElements.innerHTML = ELEMENTS.map(el =>
-        `<button type="button" class="slot-element" data-slot-element="${el}" aria-pressed="${String(el) === chosenSlotElement}">${el}</button>`
-      ).join('');
-      const el = chosenSlotElement;
-      const limit = normalLevelLimit();
-      const outside = minSlotLevelOf(el);
-      slotsBody.innerHTML = slotLevels[el].map((level, idx) => {
-        const id = slots[el][idx];
-        const relic = id != null ? relicById.get(String(id)) : null;
-        const selectOptions = ['<option value="">— empty —</option>'].concat(
-          relics.filter(r => r.element === el && Object.hasOwn(owned, String(r.id)))
-            .map(r => `<option value="${r.id}" ${String(id) === String(r.id) ? 'selected' : ''}>${esc(r.name)}</option>`)
-        ).join('');
-        const seasonal = level > limit;
-        return `
-          <div class="slot-card" data-slot-card="${idx}">
-            <div class="slot-head">Slot ${idx + 1} <span class="slot-boost">+20%</span></div>
-            ${relic
-              ? `<div class="slot-relic q-${esc(relic.quality)}">
-                  <img class="slot-relic-image" src="${esc(relic.image_url)}" alt="${esc(relic.name)}" loading="lazy">
-                  <div class="slot-relic-info">
-                    <div class="slot-relic-name">${esc(relic.name)}</div>
-                    <div class="slot-relic-stars">${owned[relic.id] === 6 ? '✦' : `${'★'.repeat(owned[relic.id] || 0)}${'☆'.repeat(5 - (owned[relic.id] || 0))}`}</div>
-                    <div class="slot-relic-quality">${esc(qualityLabel(relic.quality))}</div>
-                  </div>
-                  <button type="button" class="slot-relic-clear" data-slot-clear="${idx}" aria-label="Empty slot">✕</button>
-                </div>`
-              : `<select class="slot-relic" data-slot-relic="${idx}">${selectOptions}</select>`}
-            <div class="slot-level">
-              <button type="button" data-slot-dec="${idx}" aria-label="Decrease level">−</button>
-              <span class="slot-level-num">${level}${seasonal ? ' (seasonal)' : ''}</span>
-              <button type="button" data-slot-inc="${idx}" aria-label="Increase level">+</button>
-            </div>
-            <div class="slot-meta">Normal limit: ${limit} · outside-slot level: ${outside}</div>
-          </div>`;
-      }).join('');
-    }
-    slotsElements.addEventListener('click', event => {
-      const button = event.target.closest('[data-slot-element]');
-      if (!button) return;
-      chosenSlotElement = button.dataset.slotElement;
-      renderSlots();
-    });
-    slotsBody.addEventListener('change', event => {
-      const select = event.target.closest('[data-slot-relic]');
-      if (!select) return;
-      const idx = Number(select.dataset.slotRelic);
-      const value = select.value;
-      slots[chosenSlotElement][idx] = value ? String(value) : null;
-      saveSlots();
-      renderSlots();
-    });
-    slotsBody.addEventListener('click', event => {
-      const clear = event.target.closest('[data-slot-clear]');
-      if (clear) {
-        const idx = Number(clear.dataset.slotClear);
-        slots[chosenSlotElement][idx] = null;
-        saveSlots();
-        renderSlots();
-        return;
-      }
-      const inc = event.target.closest('[data-slot-inc]');
-      const dec = event.target.closest('[data-slot-dec]');
-      if (!inc && !dec) return;
-      const idx = Number((inc || dec).dataset.slotInc || (inc || dec).dataset.slotDec);
-      const current = slotLevels[chosenSlotElement][idx];
-      setSlotLevel(chosenSlotElement, idx, current + (inc ? 1 : -1));
-      renderSlots();
-    });
-
-    let draggedRelicId = null;
-    let dropTarget = null;
-
-    list.addEventListener('dragstart', event => {
-      const card = event.target.closest('article[data-relic-id]');
-      if (!card || collectionView !== 'owned') return;
-      draggedRelicId = card.dataset.relicId;
-      card.classList.add('is-dragging');
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', draggedRelicId);
-    });
-    list.addEventListener('dragend', () => {
-      list.querySelector('.is-dragging')?.classList.remove('is-dragging');
-      draggedRelicId = null;
-    });
-
-    slotsBody.addEventListener('dragover', event => {
-      event.preventDefault();
-      const card = event.target.closest('[data-slot-card]');
-      if (card !== dropTarget) {
-        dropTarget?.classList.remove('drop-over');
-        dropTarget = card;
-        card?.classList.add('drop-over');
-      }
-    });
-    slotsBody.addEventListener('dragleave', () => {
-      dropTarget?.classList.remove('drop-over');
-      dropTarget = null;
-    });
-    slotsBody.addEventListener('drop', event => {
-      event.preventDefault();
-      dropTarget?.classList.remove('drop-over');
-      dropTarget = null;
-      const card = event.target.closest('[data-slot-card]');
-      if (!card || !draggedRelicId) return;
-      slots[chosenSlotElement][Number(card.dataset.slotCard)] = draggedRelicId;
-      draggedRelicId = null;
-      saveSlots();
-      render();
-    });
-
     async function loadCollection() {
       if (!serverSync) {
         importStatus.textContent = localApi
@@ -576,7 +407,7 @@
       const stars = owned[r.id] ?? 0;
       const statsText = r.calculated_stats_by_star?.[String(stars)] ?? r.calculated_stats;
       return `
-        <article class="q-${esc(r.quality)}"${Object.hasOwn(owned, r.id) ? ' draggable="true" data-relic-id="' + String(r.id) + '"' : ''}>
+        <article class="q-${esc(r.quality)}">
           <div class="card-banner"><h2>${esc(r.name)}</h2>${statsText ? `<div class="stats">${esc(statsText)}</div>` : ''}</div>
           <div class="card-content">
             <p class="kind">Relic</p>
@@ -624,7 +455,6 @@
             <div class="quality-grid">${section.items.map(renderCard).join('')}</div>
           </section>`).join('');
       renderAdvisor();
-      renderSlots();
     }
     function selectSeries(id) {
       if (!isSeriesUnlocked(id)) return;
@@ -1185,19 +1015,205 @@
     const advisorBox = document.getElementById('advisor');
     const advisorNote = document.getElementById('advisor-note');
     const advisorTable = document.getElementById('advisor-table');
+    const statCatalog = advisorData?.stat_catalog || [];
+    const statCatalogByKey = new Map(statCatalog.map(item => [item.key, item]));
+    const statGroupsKey = 'purrwikimania-stat-groups-v1';
+    const statWeightsBox = document.getElementById('stat-weights');
+    const statGroupsBox = document.getElementById('stat-groups');
+    const statAssignmentsBox = document.getElementById('stat-assignments');
+    let nextStatGroupId = 1;
+
+    function defaultStatGroups() {
+      return statCatalog.length ? [{
+        id: 'all',
+        name: 'All stats',
+        weight: 1,
+        stats: statCatalog.map(item => item.key),
+      }] : [];
+    }
+    function clampStatWeight(value) {
+      if (value === '' || value === null || value === undefined) return 1;
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.max(0, Math.min(10, number)) : 1;
+    }
+    function normalizeStatGroups(raw) {
+      if (!raw || !Array.isArray(raw.groups)) return null;
+      const known = new Set(statCatalog.map(item => item.key));
+      const usedKeys = new Set();
+      const usedIds = new Set();
+      const groups = [];
+      raw.groups.forEach((item, index) => {
+        if (!item || typeof item !== 'object') return;
+        let id = typeof item.id === 'string' && item.id ? item.id : `g${index + 1}`;
+        while (usedIds.has(id)) id = `g${nextStatGroupId++}`;
+        usedIds.add(id);
+        const stats = [];
+        for (const key of Array.isArray(item.stats) ? item.stats : []) {
+          if (known.has(key) && !usedKeys.has(key)) {
+            usedKeys.add(key);
+            stats.push(key);
+          }
+        }
+        groups.push({
+          id,
+          name: String(item.name || 'Group').slice(0, 80),
+          weight: clampStatWeight(item.weight),
+          stats,
+        });
+      });
+      return groups;
+    }
+    let statGroups;
+    try {
+      statGroups = normalizeStatGroups(JSON.parse(localStorage.getItem(statGroupsKey) || 'null'));
+    } catch {
+      statGroups = null;
+    }
+    if (statGroups === null) statGroups = defaultStatGroups();
+
+    function saveStatGroups() {
+      try {
+        localStorage.setItem(statGroupsKey, JSON.stringify({ version: 1, groups: statGroups }));
+      } catch {}
+    }
+    function statWeights() {
+      const weights = {};
+      for (const group of statGroups) {
+        for (const key of group.stats) weights[key] = group.weight;
+      }
+      return weights;
+    }
+    function statName(key) {
+      return statCatalogByKey.get(key)?.name || key;
+    }
+    function newStatGroupId() {
+      let id;
+      do {
+        id = `g${nextStatGroupId++}`;
+      } while (statGroups.some(group => group.id === id));
+      return id;
+    }
+    function statGroupsHtml() {
+      if (!statGroups.length) {
+        return '<p class="stat-weights-empty">No groups: every stat counts as 1.0.</p>';
+      }
+      return statGroups.map(group => {
+        const chips = group.stats.map(key =>
+          `<span class="stat-chip" title="${esc(key)}">${esc(statName(key))}</span>`
+        ).join('');
+        return `
+          <div class="stat-group" data-stat-group="${esc(group.id)}">
+            <input class="stat-group-name" data-group-name="${esc(group.id)}" value="${esc(group.name)}" aria-label="Group name">
+            <label class="stat-group-weight">Weight
+              <input type="number" min="0" max="10" step="0.1" value="${group.weight}" data-group-weight="${esc(group.id)}">
+            </label>
+            <button type="button" class="stat-group-delete" data-group-delete="${esc(group.id)}" aria-label="Delete group">×</button>
+            <div class="stat-group-stats">${chips || '<span class="stat-chip muted">No stats assigned</span>'}</div>
+          </div>`;
+      }).join('');
+    }
+    function statAssignmentsHtml() {
+      return statCatalog.map(item => {
+        const group = statGroups.find(candidate => candidate.stats.includes(item.key));
+        const options = ['<option value="">Neutral (1.0)</option>'].concat(
+          statGroups.map(candidate =>
+            `<option value="${esc(candidate.id)}"${group && group.id === candidate.id ? ' selected' : ''}>${esc(candidate.name)}</option>`
+          )
+        ).join('');
+        return `<label class="stat-assign-row"><span>${esc(item.name)} <small>${esc(item.key)}</small></span><select data-stat-assign="${esc(item.key)}">${options}</select></label>`;
+      }).join('');
+    }
+    function renderStatWeights() {
+      if (!advisor || !statCatalog.length) {
+        statWeightsBox.hidden = true;
+        return;
+      }
+      statWeightsBox.hidden = false;
+      statGroupsBox.innerHTML = statGroupsHtml();
+      statAssignmentsBox.innerHTML = statAssignmentsHtml();
+    }
+
+    statGroupsBox.addEventListener('click', event => {
+      const button = event.target.closest('[data-group-delete]');
+      if (!button) return;
+      statGroups = statGroups.filter(group => group.id !== button.dataset.groupDelete);
+      saveStatGroups();
+      renderStatWeights();
+      renderAdvisor();
+    });
+    statGroupsBox.addEventListener('input', event => {
+      const input = event.target.closest('[data-group-weight]');
+      if (!input) return;
+      const group = statGroups.find(candidate => candidate.id === input.dataset.groupWeight);
+      if (!group) return;
+      const number = Number(input.value);
+      group.weight = clampStatWeight(input.value);
+      // keep a value the browser accepted while typing; show the clamped value when out of range
+      if (input.value !== '' && number !== group.weight) input.value = String(group.weight);
+      saveStatGroups();
+      renderAdvisor();
+    });
+    statGroupsBox.addEventListener('change', event => {
+      const weightInput = event.target.closest('[data-group-weight]');
+      if (weightInput) {
+        const group = statGroups.find(candidate => candidate.id === weightInput.dataset.groupWeight);
+        if (group) {
+          weightInput.value = String(group.weight);
+          saveStatGroups();
+          renderAdvisor();
+        }
+        return;
+      }
+      const input = event.target.closest('[data-group-name]');
+      if (!input) return;
+      const group = statGroups.find(candidate => candidate.id === input.dataset.groupName);
+      if (!group) return;
+      group.name = input.value.trim().slice(0, 80) || 'Group';
+      saveStatGroups();
+      renderStatWeights();
+      renderAdvisor();
+    });
+    document.getElementById('add-stat-group').addEventListener('click', () => {
+      statGroups.push({ id: newStatGroupId(), name: `Group ${statGroups.length + 1}`, weight: 1, stats: [] });
+      saveStatGroups();
+      renderStatWeights();
+      renderAdvisor();
+    });
+    document.getElementById('reset-stat-groups').addEventListener('click', () => {
+      statGroups = defaultStatGroups();
+      saveStatGroups();
+      renderStatWeights();
+      renderAdvisor();
+    });
+    statAssignmentsBox.addEventListener('change', event => {
+      const select = event.target.closest('[data-stat-assign]');
+      if (!select) return;
+      const key = select.dataset.statAssign;
+      for (const group of statGroups) {
+        group.stats = group.stats.filter(candidate => candidate !== key);
+      }
+      if (select.value) {
+        const group = statGroups.find(candidate => candidate.id === select.value);
+        if (group) group.stats.push(key);
+      }
+      saveStatGroups();
+      renderStatWeights();
+      renderAdvisor();
+    });
+
     function renderAdvisor() {
       if (!advisor) {
         advisorNote.textContent = 'Pull advisor unavailable: run scraper_relics.py (needs outputs/relics-source.json) and rebuild the page.';
         return;
       }
       if (!advisorBox.open) return;
-      const result = advisor.recommend(owned);
+      const result = advisor.recommend(owned, statWeights());
       const byRarity = Object.fromEntries(Object.entries(result.by_rarity).map(([rarity, options]) => {
         const allowed = options.filter(o => isSeriesUnlocked(o.series_id));
         const best = allowed.length ? allowed[0].ev : 0;
         return [rarity, allowed.map(o => ({ ...o, index: best ? 100 * o.ev / best : 0 }))];
       }));
-      advisorNote.textContent = 'Best series for each pull rarity, updated with your collection (index: best series of that rarity = 100; owned/total relics of that rarity in the series). Click a series to open it. '
+      advisorNote.textContent = 'Best series for each pull rarity, updated with your collection and stat weights (index: best series of that rarity = 100; owned/total relics of that rarity in the series). Click a series to open it. '
         + result.warnings.join(' ')
         + (unlockedCount < unlockOrder.length ? ' Blocked series are excluded.' : '');
       advisorTable.innerHTML = Object.entries(byRarity).map(([rarity, options]) => {
@@ -1215,6 +1231,7 @@
       selectSeries(button.dataset.advisorSeries);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
+    renderStatWeights();
     render();
     (async () => {
       await updateAccountUI();
