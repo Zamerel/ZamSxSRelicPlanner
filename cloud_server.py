@@ -61,6 +61,7 @@ from relic_common import (
     expires_iso,
     make_cookie as _make_cookie,
     normalize_owned,
+    normalize_shards,
     normalize_unlocked as _normalize_unlocked,
     now_iso,
     parse_timestamp,
@@ -159,6 +160,7 @@ def normalize_unlocked(raw: object) -> int:
 
 def collection_payload(
     owned: dict[str, int],
+    shards: dict[str, int],
     exists: bool,
     updated_at: str | None,
     unlocked: int,
@@ -166,6 +168,7 @@ def collection_payload(
 ) -> dict:
     return {
         "owned": owned,
+        "shards": shards,
         "exists": exists,
         "updated_at": updated_at,
         "file": "collection.json",
@@ -230,27 +233,35 @@ def session_user(token: str | None) -> dict[str, str] | None:
     }
 
 
-def read_account_collection(discord_id: str) -> tuple[dict[str, int], bool, str | None, int]:
+def read_account_collection(discord_id: str) -> tuple[dict[str, int], dict[str, int], bool, str | None, int]:
     document = firestore_db().collection("collections").document(discord_id).get()
     if not document.exists:
-        return {}, False, None, DEFAULT_UNLOCKED
+        return {}, {}, False, None, DEFAULT_UNLOCKED
     data = document.to_dict() or {}
     return (
         normalize_owned(data.get("owned")),
+        normalize_shards(data.get("shards")),
         True,
         data.get("updated_at"),
         normalize_unlocked(data.get("unlocked")),
     )
 
 
-def write_account_collection(discord_id: str, raw: object) -> tuple[dict[str, int], str, int]:
+def write_account_collection(discord_id: str, raw: object) -> tuple[dict[str, int], dict[str, int], str, int]:
     owned = normalize_owned(raw)
+    has_shards = isinstance(raw, dict) and "shards" in raw
+    shards = normalize_shards(raw) if has_shards else {}
     unlocked = normalize_unlocked(raw.get("unlocked")) if isinstance(raw, dict) else DEFAULT_UNLOCKED
     updated_at = now_iso()
-    firestore_db().collection("collections").document(discord_id).set(
-        {"owned": owned, "unlocked": unlocked, "updated_at": updated_at}
-    )
-    return owned, updated_at, unlocked
+    data: dict = {"owned": owned, "unlocked": unlocked, "updated_at": updated_at}
+    if has_shards:
+        data["shards"] = shards
+    firestore_db().collection("collections").document(discord_id).set(data, merge=True)
+    if not has_shards:
+        # Older clients do not send shards: keep whatever the account already has.
+        document = firestore_db().collection("collections").document(discord_id).get()
+        shards = normalize_shards((document.to_dict() or {}).get("shards")) if document.exists else {}
+    return owned, shards, updated_at, unlocked
 
 
 def discord_json(url: str, data: bytes | None = None, headers: dict[str, str] | None = None) -> dict:
@@ -432,12 +443,12 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 user = self.current_user()
                 if user:
-                    owned, exists, updated_at, unlocked = read_account_collection(user["id"])
+                    owned, shards, exists, updated_at, unlocked = read_account_collection(user["id"])
                 else:
-                    owned, exists, updated_at, unlocked = {}, False, None, DEFAULT_UNLOCKED
+                    owned, shards, exists, updated_at, unlocked = {}, {}, False, None, DEFAULT_UNLOCKED
                 self.send_json(
                     HTTPStatus.OK,
-                    collection_payload(owned, exists, updated_at, unlocked, user),
+                    collection_payload(owned, shards, exists, updated_at, unlocked, user),
                 )
             except Exception as error:
                 self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(error)})
@@ -590,14 +601,17 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 user = self.current_user()
                 if user:
-                    saved, updated_at, unlocked = write_account_collection(user["id"], payload)
+                    saved, saved_shards, updated_at, unlocked = write_account_collection(user["id"], payload)
                     exists = True
                 else:
-                    saved, updated_at, unlocked = normalize_owned(payload), now_iso(), normalize_unlocked(payload.get("unlocked"))
+                    saved = normalize_owned(payload)
+                    saved_shards = normalize_shards(payload)
+                    updated_at = now_iso()
+                    unlocked = normalize_unlocked(payload.get("unlocked"))
                     exists = False
                 self.send_json(
                     HTTPStatus.OK,
-                    collection_payload(saved, exists, updated_at, unlocked, user),
+                    collection_payload(saved, saved_shards, exists, updated_at, unlocked, user),
                 )
             except Exception as error:
                 self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(error)})

@@ -94,8 +94,10 @@
         : text;
     };
     const collectionKey = 'purrwikimania-relic-collection-v1';
+    const shardsKey = 'purrwikimania-relic-shards-v1';
     const unlockKey = 'purrwikimania-unlocked-series-v1';
     let owned = JSON.parse(localStorage.getItem(collectionKey) || '{}');
+    let shards = JSON.parse(localStorage.getItem(shardsKey) || '{}');
     const savedUnlock = localStorage.getItem(unlockKey);
     let unlockedCount = savedUnlock === null ? unlockOrder.length
       : Math.max(0, Math.min(unlockOrder.length, Math.trunc(Number(savedUnlock) || 0)));
@@ -116,18 +118,36 @@
       });
       return normalized;
     }
+    function normalizeShards(raw) {
+      const normalized = {};
+      Object.entries(raw || {}).forEach(([id, count]) => {
+        const value = Math.max(0, Math.trunc(Number(count) || 0));
+        if (value > 0) normalized[String(id)] = value;
+      });
+      return normalized;
+    }
     function ownedCount(data) {
       return Object.keys(data || {}).length;
     }
     function ownedStars(data) {
       return Object.values(data || {}).reduce((sum, stars) => sum + (Number(stars) || 0), 0);
     }
-    function collectionsEqual(aOwned, bOwned, aUnlocked, bUnlocked) {
+    function shardCount(data) {
+      return Object.values(data || {}).reduce((sum, count) => sum + (Number(count) || 0), 0);
+    }
+    function shardsOf(id) {
+      return shards[String(id)] || 0;
+    }
+    function collectionsEqual(aOwned, bOwned, aUnlocked, bUnlocked, aShards, bShards) {
       if (Number(aUnlocked) !== Number(bUnlocked)) return false;
       const aKeys = Object.keys(aOwned || {});
       const bKeys = Object.keys(bOwned || {});
       if (aKeys.length !== bKeys.length) return false;
-      return aKeys.every(key => (aOwned[key] || 0) === (bOwned[key] || 0));
+      if (!aKeys.every(key => (aOwned[key] || 0) === (bOwned[key] || 0))) return false;
+      const aShardKeys = Object.keys(aShards || {});
+      const bShardKeys = Object.keys(bShards || {});
+      if (aShardKeys.length !== bShardKeys.length) return false;
+      return aShardKeys.every(key => (aShards[key] || 0) === (bShards[key] || 0));
     }
     function hasCollectionData(data) {
       return ownedCount(data) > 0;
@@ -143,13 +163,15 @@
     }
     function readLocalCollectionSnapshot() {
       let localOwned = {};
+      let localShards = {};
       let localUnlocked = unlockOrder.length;
       try { localOwned = normalizeOwned(JSON.parse(localStorage.getItem(collectionKey) || '{}')); } catch {}
+      try { localShards = normalizeShards(JSON.parse(localStorage.getItem(shardsKey) || '{}')); } catch {}
       try {
         const saved = localStorage.getItem(unlockKey);
         localUnlocked = saved === null ? unlockOrder.length : normalizeUnlocked(saved);
       } catch {}
-      return { owned: localOwned, unlocked: localUnlocked };
+      return { owned: localOwned, shards: localShards, unlocked: localUnlocked };
     }
     function syncOptionHtml(title, meta, details) {
       return `
@@ -160,8 +182,8 @@
         </section>`;
     }
     function chooseCollectionSource(localSnapshot, serverSnapshot) {
-      const localMeta = `${ownedCount(localSnapshot.owned)} relics, ${ownedStars(localSnapshot.owned)} total stars`;
-      const serverMeta = `${ownedCount(serverSnapshot.owned)} relics, ${ownedStars(serverSnapshot.owned)} total stars`;
+      const localMeta = `${ownedCount(localSnapshot.owned)} relics, ${ownedStars(localSnapshot.owned)} stars, ${shardCount(localSnapshot.shards)} shards`;
+      const serverMeta = `${ownedCount(serverSnapshot.owned)} relics, ${ownedStars(serverSnapshot.owned)} stars, ${shardCount(serverSnapshot.shards)} shards`;
       const localDetails = [
         `Unlocked series: ${localSnapshot.unlocked}/${unlockOrder.length}`,
         'Saved in this browser (local date unavailable).',
@@ -202,6 +224,7 @@
     function persistToFile() {
       if (!serverSync) return Promise.resolve(false);
       const snapshot = { ...owned };
+      const shardSnapshot = { ...shards };
       const unlocked = unlockedCount;
       saveQueue = saveQueue
         .catch(() => {})
@@ -210,7 +233,7 @@
             method: 'POST',
             credentials: 'include',
             headers: authHeaders({ 'Content-Type': 'application/json', 'X-Requested-With': 'RelicApp' }),
-            body: JSON.stringify({ owned: snapshot, unlocked }),
+            body: JSON.stringify({ owned: snapshot, shards: shardSnapshot, unlocked }),
           });
           if (!response.ok) throw new Error('Failed to save collection');
           return true;
@@ -219,12 +242,19 @@
     }
     function saveCollection() {
       localStorage.setItem(collectionKey, JSON.stringify(owned));
+      localStorage.setItem(shardsKey, JSON.stringify(shards));
       persistToFile().catch(error => {
         importStatus.textContent = `Failed to save to server: ${errorText(error)}`;
       });
     }
     function setOwned(id, stars = 0, persist = true) {
       owned[String(id)] = Math.max(0, Math.min(6, Number(stars) || 0));
+      if (persist) saveCollection();
+    }
+    function setShards(id, count, persist = true) {
+      const value = Math.max(0, Math.trunc(Number(count) || 0));
+      if (value > 0) shards[String(id)] = value;
+      else delete shards[String(id)];
       if (persist) saveCollection();
     }
 
@@ -245,35 +275,42 @@
         const data = await response.json();
         const account = data.scope === 'account';
         const serverOwned = normalizeOwned(data.owned);
+        const serverShards = normalizeShards(data.shards);
         const serverUnlocked = normalizeUnlocked(data.unlocked);
         if (account && data.exists) {
           const local = readLocalCollectionSnapshot();
-          const localHasData = hasCollectionData(local.owned);
-          const different = !collectionsEqual(local.owned, serverOwned, local.unlocked, serverUnlocked);
+          const localHasData = hasCollectionData(local.owned) || shardCount(local.shards) > 0;
+          const different = !collectionsEqual(local.owned, serverOwned, local.unlocked, serverUnlocked, local.shards, serverShards);
           if (localHasData && different) {
-            const choice = await chooseCollectionSource(local, { owned: serverOwned, unlocked: serverUnlocked, updated_at: data.updated_at });
+            const choice = await chooseCollectionSource(local, { owned: serverOwned, shards: serverShards, unlocked: serverUnlocked, updated_at: data.updated_at });
             if (choice === 'local') {
               owned = normalizeOwned(local.owned);
+              shards = normalizeShards(local.shards);
               applyUnlockedCount(local.unlocked);
               localStorage.setItem(collectionKey, JSON.stringify(owned));
+              localStorage.setItem(shardsKey, JSON.stringify(shards));
               render();
               const ok = await persistToFile();
               importStatus.textContent = ok
-                ? `Using browser data: ${ownedCount(owned)} relics, ${ownedStars(owned)} total stars. Saved to your Discord account.`
-                : `Using browser data: ${ownedCount(owned)} relics, ${ownedStars(owned)} total stars. Failed to save to server.`;
+                ? `Using browser data: ${ownedCount(owned)} relics, ${ownedStars(owned)} stars, ${shardCount(shards)} shards. Saved to your Discord account.`
+                : `Using browser data: ${ownedCount(owned)} relics, ${ownedStars(owned)} stars, ${shardCount(shards)} shards. Failed to save to server.`;
               return;
             }
           }
           owned = serverOwned;
+          shards = serverShards;
           localStorage.setItem(collectionKey, JSON.stringify(owned));
+          localStorage.setItem(shardsKey, JSON.stringify(shards));
           applyUnlockedCount(serverUnlocked);
           render();
-          importStatus.textContent = `Loaded ${ownedCount(owned)} relics from your Discord account (${formatSyncDate(data.updated_at)}).`;
+          importStatus.textContent = `Loaded ${ownedCount(owned)} relics and ${shardCount(shards)} shards from your Discord account (${formatSyncDate(data.updated_at)}).`;
           return;
         }
         if (data.exists) {
           owned = serverOwned;
+          shards = serverShards;
           localStorage.setItem(collectionKey, JSON.stringify(owned));
+          localStorage.setItem(shardsKey, JSON.stringify(shards));
           if (data.unlocked !== undefined && data.unlocked !== null) applyUnlockedCount(serverUnlocked);
           render();
           importStatus.textContent = `Loaded collection from outputs/${data.file}.`;
@@ -406,6 +443,7 @@
     function renderCard(r) {
       const stars = owned[r.id] ?? 0;
       const statsText = r.calculated_stats_by_star?.[String(stars)] ?? r.calculated_stats;
+      const shardTotal = shardsOf(r.id);
       return `
         <article class="q-${esc(r.quality)}">
           <div class="card-banner"><h2>${esc(r.name)}</h2>${statsText ? `<div class="stats">${esc(statsText)}</div>` : ''}</div>
@@ -418,6 +456,7 @@
             <div class="row"><dt>Set</dt><dd>${esc(r.set_name || '—')}</dd></div>
             <div class="row"><dt>Series</dt><dd>${esc(r.pool_name || '—')}</dd></div>
             <div class="row"><dt>Map</dt><dd>${esc(r.map_name || '—')}</dd></div>
+            ${shardTotal && !Object.hasOwn(owned, r.id) ? `<div class="row"><dt>Shards</dt><dd>${shardTotal}</dd></div>` : ''}
             </dl>
             <div class="stars" aria-label="${owned[r.id] || 0} of 6 stars">${owned[r.id] === 6 ? '✦' : `${'★'.repeat(owned[r.id] || 0)}${'☆'.repeat(5 - (owned[r.id] || 0))}`}</div>
             <div class="card-actions">
@@ -425,6 +464,7 @@
                 ? `<button class="star-control" data-action="decrease" data-id="${r.id}" aria-label="Decrease star">−</button><span class="star-number">${owned[r.id]}</span><button class="star-control" data-action="increase" data-id="${r.id}" aria-label="Increase star">+</button><button class="card-action" data-action="remove" data-id="${r.id}">Remove</button>`
                 : `<button class="card-action add" data-action="add" data-id="${r.id}">Add</button>`}
             </div>
+            ${Object.hasOwn(owned, r.id) ? `<label class="shard-control">Shards <input type="number" min="0" step="1" value="${shardTotal}" data-shard-id="${r.id}" aria-label="Shard count for ${esc(r.name)}"></label>` : ''}
           </div>
         </article>`;
     }
@@ -443,8 +483,8 @@
       ownedTab.textContent = `Owned (${ownedCount})`;
       unownedTab.textContent = `Unowned (${relics.length - ownedCount})`;
       count.textContent = term
-        ? `${filtered.length} relics in this view (search ignores series/element filter)`
-        : `${filtered.length} relics in this view`;
+        ? `${filtered.length} relics in this view (search ignores series/element filter) · ${shardCount(shards)} shards owned`
+        : `${filtered.length} relics in this view · ${shardCount(shards)} shards owned`;
       const qualities = [...qualityOrder, ...new Set(filtered.map(r => r.quality).filter(q => !qualityOrder.includes(q)))];
       list.innerHTML = qualities
         .map(quality => ({ quality, items: filtered.filter(r => r.quality === quality) }))
@@ -483,6 +523,12 @@
       if (action === 'decrease') setOwned(id, Math.max(0, (owned[id] || 0) - 1));
       render();
     });
+    list.addEventListener('change', event => {
+      const input = event.target.closest('[data-shard-id]');
+      if (!input) return;
+      setShards(input.dataset.shardId, Math.max(0, Math.trunc(Number(input.value) || 0)));
+      render();
+    });
     elements.addEventListener('click', event => {
       const button = event.target.closest('[data-element]');
       if (!button) return;
@@ -515,15 +561,31 @@
     const queuedScreenshots = [];
     const screenshotElements = ['Light', 'Dark', 'Wind', 'Water', 'Fire'];
 
-    function describeChange(id, proposedStars) {
-      if (!Object.hasOwn(owned, id)) {
-        return { kind: 'new', text: `New (${proposedStars}★)` };
-      }
+    function starChange(id, proposedStars) {
+      if (!Object.hasOwn(owned, id)) return { kind: 'new', text: `New (${proposedStars}★)` };
       const current = owned[id] || 0;
-      if (current === proposedStars) {
-        return { kind: 'same', text: `Unchanged (${current}★)` };
+      if (current === proposedStars) return { kind: 'same', text: `Owned: ${current}★` };
+      return { kind: 'update', text: `Stars: ${current}★ → ${proposedStars}★` };
+    }
+    function shardChange(id, proposedShards) {
+      const current = shardsOf(id);
+      if (current === proposedShards) return { kind: 'same', text: `Shards: ${current}` };
+      return { kind: 'update', text: `Shards: ${current} → ${proposedShards}` };
+    }
+    function describeChange(id, proposedStars, proposedShards) {
+      const parts = [];
+      let kind = 'same';
+      if (proposedStars !== null && proposedStars !== undefined) {
+        const change = starChange(id, proposedStars);
+        parts.push(change.text);
+        if (change.kind !== 'same') kind = change.kind;
       }
-      return { kind: 'update', text: `Change: ${current}★ → ${proposedStars}★` };
+      if (proposedShards !== null && proposedShards !== undefined) {
+        const change = shardChange(id, proposedShards);
+        parts.push(change.text);
+        if (change.kind !== 'same') kind = change.kind;
+      }
+      return { kind, text: parts.join(' · ') || 'No change' };
     }
 
     function buildPendingImport(items, slotRecords) {
@@ -532,8 +594,12 @@
           const id = String(item.id);
           const relic = relicById.get(id);
           if (!relic) return null;
-          const stars = Math.max(0, Math.min(6, Number(item.stars) || 0));
-          const change = describeChange(id, stars);
+          const rawStars = item.stars !== undefined && item.stars !== null ? item.stars : item.star;
+          const hasStars = rawStars !== undefined && rawStars !== null;
+          const stars = hasStars ? Math.max(0, Math.min(6, Number(rawStars) || 0)) : null;
+          const hasShards = item.shards !== undefined && item.shards !== null;
+          const proposedShards = hasShards ? Math.max(0, Math.trunc(Number(item.shards) || 0)) : null;
+          const change = describeChange(id, stars, proposedShards);
           const quality = item.detected_quality || relic.quality;
           const altMap = new Map();
           (item.alternatives || []).forEach(alt => {
@@ -550,6 +616,7 @@
             id,
             slot: item.slot,
             stars,
+            shards: proposedShards,
             confidence: item.confidence,
             quality,
             checked: change.kind !== 'same',
@@ -588,16 +655,23 @@
     function renderPreviewRowsHtml(rows) {
       return rows.map((row, idx) => {
         const relic = relicById.get(row.id);
-        const change = describeChange(row.id, row.stars);
+        const change = describeChange(row.id, row.stars, row.shards);
         const confText = typeof row.confidence === 'number' ? `Confidence: ${row.confidence}%` : (row.confidence ? String(row.confidence) : '');
         const optionsHtml = row.options.map(opt => {
           const optId = String(opt.relic.id);
           const optConf = typeof opt.confidence === 'number' ? ` (${opt.confidence}%)` : '';
           return `<option value="${esc(optId)}" ${optId === row.id ? 'selected' : ''}>${esc(opt.relic.name)}${esc(optConf)}</option>`;
         }).join('');
-        const starsHtml = [0, 1, 2, 3, 4, 5, 6].map(value =>
-          `<option value="${value}" ${value === row.stars ? 'selected' : ''}>${value === 6 ? '6 (✦)' : `${value} ★`}</option>`
-        ).join('');
+        const starsHtml = row.stars === null ? '' : `
+          <select class="preview-stars" data-preview-stars="${idx}" aria-label="Star count">${
+            [0, 1, 2, 3, 4, 5, 6].map(value =>
+              `<option value="${value}" ${value === row.stars ? 'selected' : ''}>${value === 6 ? '6 (✦)' : `${value} ★`}</option>`
+            ).join('')
+          }</select>`;
+        const shardsHtml = row.shards === null ? '' : `
+          <label class="preview-shards">Shards
+            <input type="number" min="0" step="1" value="${row.shards}" data-preview-shards="${idx}" aria-label="Shard count">
+          </label>`;
         return `
           <div class="preview-row q-${esc(relic.quality)}" data-preview-index="${idx}">
             <input type="checkbox" data-preview-check="${idx}" ${row.checked ? 'checked' : ''} aria-label="Apply change for ${esc(relic.name)}">
@@ -611,7 +685,7 @@
                 ${confText ? `<span>${esc(confText)}</span>` : ''}
               </div>
             </div>
-            <select class="preview-stars" data-preview-stars="${idx}" aria-label="Star count">${starsHtml}</select>
+            <div class="preview-controls">${starsHtml}${shardsHtml}</div>
           </div>`;
       }).join('');
     }
@@ -630,7 +704,13 @@
       if (target.dataset.previewStars !== undefined) {
         const idx = Number(target.dataset.previewStars);
         rows[idx].stars = Number(target.value);
-        rows[idx].checked = describeChange(rows[idx].id, rows[idx].stars).kind !== 'same';
+        rows[idx].checked = describeChange(rows[idx].id, rows[idx].stars, rows[idx].shards).kind !== 'same';
+        return true;
+      }
+      if (target.dataset.previewShards !== undefined) {
+        const idx = Number(target.dataset.previewShards);
+        rows[idx].shards = Math.max(0, Math.trunc(Number(target.value) || 0));
+        rows[idx].checked = describeChange(rows[idx].id, rows[idx].stars, rows[idx].shards).kind !== 'same';
         return true;
       }
       return false;
@@ -638,7 +718,10 @@
 
     function applySelectedImport(rows) {
       const selected = rows.filter(row => row.checked);
-      selected.forEach(row => setOwned(row.id, row.stars, false));
+      selected.forEach(row => {
+        if (row.stars !== null && row.stars !== undefined) setOwned(row.id, row.stars, false);
+        if (row.shards !== null && row.shards !== undefined) setShards(row.id, row.shards, false);
+      });
       if (selected.length) {
         saveCollection();
         setCollectionView('owned');
@@ -971,8 +1054,16 @@
       try {
         const imported = JSON.parse(await file.text());
         let items = [];
-        if (imported && typeof imported === 'object' && !Array.isArray(imported) && imported.owned && typeof imported.owned === 'object') {
-          items = Object.entries(imported.owned).map(([id, stars]) => ({ id, stars }));
+        if (imported && typeof imported === 'object' && !Array.isArray(imported)
+            && (imported.owned || imported.shards)) {
+          const ownedMap = imported.owned && typeof imported.owned === 'object' ? imported.owned : {};
+          const shardMap = imported.shards && typeof imported.shards === 'object' ? imported.shards : {};
+          const ids = new Set([...Object.keys(ownedMap), ...Object.keys(shardMap)]);
+          items = [...ids].map(id => ({
+            id,
+            stars: Object.hasOwn(ownedMap, id) ? Number(ownedMap[id]) : undefined,
+            shards: Object.hasOwn(shardMap, id) ? Number(shardMap[id]) : undefined,
+          }));
         } else {
           items = Array.isArray(imported) ? imported : imported.relics;
           if (!Array.isArray(items)) throw new Error('Missing relics list');
@@ -1207,13 +1298,13 @@
         return;
       }
       if (!advisorBox.open) return;
-      const result = advisor.recommend(owned, statWeights());
+      const result = advisor.recommend(owned, statWeights(), shards);
       const byRarity = Object.fromEntries(Object.entries(result.by_rarity).map(([rarity, options]) => {
         const allowed = options.filter(o => isSeriesUnlocked(o.series_id));
         const best = allowed.length ? allowed[0].ev : 0;
         return [rarity, allowed.map(o => ({ ...o, index: best ? 100 * o.ev / best : 0 }))];
       }));
-      advisorNote.textContent = 'Best series for each pull rarity, updated with your collection and stat weights (index: best series of that rarity = 100; owned/total relics of that rarity in the series). Click a series to open it. '
+      advisorNote.textContent = 'Best series for each pull rarity, updated with your collection, owned shards and stat weights (index: best series of that rarity = 100; owned/total relics of that rarity in the series). Click a series to open it. '
         + result.warnings.join(' ')
         + (unlockedCount < unlockOrder.length ? ' Blocked series are excluded.' : '');
       advisorTable.innerHTML = Object.entries(byRarity).map(([rarity, options]) => {

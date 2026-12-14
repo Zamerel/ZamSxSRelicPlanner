@@ -15,7 +15,8 @@ saved collections and screenshot recognition. There is no local-only mode.
 3. Browse by **series** or **element**, and switch between **Owned** and
    **Unowned** relics.
 4. Click **Add** on a relic to mark it owned. Use **+ / −** to change its stars
-   (0–6), or **Remove** to drop it.
+   (0–6), or **Remove** to drop it. Owned relics also show a **Shards** field with
+   the number of shard pieces you have for that relic.
 5. Use **Unlocked through** to mark how far you are in the game. Later series stay
    visible but locked and are left out of recommendations.
 6. Open **Pull advisor** for the best series to spend each pull rarity on.
@@ -23,6 +24,8 @@ saved collections and screenshot recognition. There is no local-only mode.
    screenshot** or Ctrl+V. Pick the element first; only relics of that element are
    matched. Screenshots are recognized in parallel; a failed one is retried up to
    3 times.
+8. Or import a whole snapshot from the memory extractor with **Load recognized
+   relics** (see below).
 
 ## Pull advisor
 
@@ -35,6 +38,24 @@ Open **Stat weights** inside the advisor to group relic stats and give each grou
 weight from 0 to 10. Unassigned stats count as 1.0, and equal weights keep the
 default ranking. A weight of 0 ignores the group. Stat groups are stored in the
 browser only.
+
+Owned shards are part of the model: they pay the next crafting/star upgrades of
+that relic first, so only the remaining cost counts. Spare shards can be converted
+to universal fragments for the awakening step (3 shards = 1 universal fragment).
+
+## Importing a game snapshot
+
+The memory extractor (`relic_tool.py` in the `SxS_Relic_Extractor` package) writes
+`relics_<PlayerId>_app.json` next to its CSV/JSON:
+
+```json
+{"player_id": 700340600087, "owned": {"<relic id>": 3}, "shards": {"<relic id>": 15}}
+```
+
+Use **Load recognized relics** and pick that file. The preview lists the star and
+shard change for every relic; untick rows you want to keep, then **Apply changes**.
+Relics that are not in the file keep their current state. The same button still
+accepts a screenshot-recognition JSON file.
 
 ## Screenshot import
 

@@ -76,13 +76,14 @@ def make_set(set_id: int, relic_ids: list[int], quality: str, collected: int, th
     }
 
 
-def model(rows: list[dict], sets: list[dict], owned: dict, obtainable: set | None = None):
+def model(rows: list[dict], sets: list[dict], owned: dict, obtainable: set | None = None,
+          shards: dict[str, int] | None = None):
     data = make_data([r["raw"] for r in rows])
     growth, _ = pa.star_growth(data, rows)
     relics = pa.build_relics(rows, growth)
     built, _ = pa.build_sets(sets, pa.stat_scale(data, rows, sets)[0])
     ids = {r.id for r in relics if r.pool_id} if obtainable is None else obtainable
-    values, universal = pa.value_model(relics, built, owned, ids)
+    values, universal = pa.value_model(relics, built, owned, ids, shards=shards)
     return {r.id: r for r in relics}, values, universal
 
 
@@ -97,6 +98,48 @@ def test_costs() -> None:
     assert pa.cost_to_reach("Blue", 5, 6) == 20 * 6  # 2*conv universal = 6*conv fragments
     assert pa.cost_to_reach("Blue", None, 6) == 20 * 22
     assert pa.cost_to_reach("Blue", 6, 6) == 0
+
+
+def test_owned_fragments_reduce_remaining_cost() -> None:
+    assert pa.cost_to_reach("Blue", None, 0, 20) == 0            # enough to craft
+    assert pa.cost_to_reach("Blue", None, 0, 5) == 15
+    assert pa.cost_to_reach("Blue", 2, 3, 20) == 40              # step costs 60
+    assert pa.cost_to_reach("Blue", 2, 3, 60) == 0               # step fully funded
+    assert pa.cost_to_reach("Blue", 2, 3, 10_000) == 0
+    assert pa.cost_to_reach("Blue", 5, 6, 0) == 120
+
+
+def test_fragments_skip_funded_steps_in_value_model() -> None:
+    rows = [make_row(1, "Blue", 1, 1)]
+    relics, values, _ = model(rows, [], {"1": 2}, shards={"1": 0})
+    relic = relics["1"]
+    assert abs(values["1"] - (relic.power[3] - relic.power[2]) / 60) < 1e-12
+    # 60 fragments pay the 2 -> 3 step, so the next fragment is valued at 3 -> 4
+    _, funded, _ = model(rows, [], {"1": 2}, shards={"1": 60})
+    assert abs(funded["1"] - (relic.power[4] - relic.power[3]) / 80) < 1e-12
+    # fragments also pay for crafting an unowned relic
+    _, crafted, _ = model(rows, [], {}, shards={"1": 20})
+    assert abs(crafted["1"] - (relic.power[1] - relic.power[0]) / 20) < 1e-12
+    # everything up to five stars is funded: no normal step left
+    _, maxed, _ = model(rows, [], {"1": 0}, shards={"1": 20 * (1 + 1 + 2 + 3 + 4 + 5)})
+    assert maxed["1"] == 0
+
+
+def test_fragments_reduce_awaken_cost_for_universal_value() -> None:
+    rows = [make_row(1, "Blue", 1, 1)]
+    _, _, universal_plain = model(rows, [], {"1": 5})
+    # 60 spare fragments = 20 universal fragments, half of the 40 UF awaken cost
+    _, _, universal_partial = model(rows, [], {"1": 5}, shards={"1": 60})
+    assert universal_partial > universal_plain > 0
+    # the full 40 UF = 120 relic fragments: nothing left to gain from universals
+    _, _, universal_funded = model(rows, [], {"1": 5}, shards={"1": 120})
+    assert universal_funded == 0
+    # 3 -> 5 stars costs 80 + 100 = 180 fragments; only the surplus converts
+    _, _, universal_three_plain = model(rows, [], {"1": 3})
+    _, _, universal_three_no_spare = model(rows, [], {"1": 3}, shards={"1": 179})
+    assert universal_three_no_spare == universal_three_plain
+    _, _, universal_three_spare = model(rows, [], {"1": 3}, shards={"1": 240})
+    assert abs(universal_three_spare - 2 * universal_three_plain) < 1e-9
 
 
 def test_pity_formula_matches_simulation() -> None:
@@ -446,6 +489,46 @@ def test_js_engine_matches_python() -> None:
                 assert abs(mine["ev"] - theirs["ev"]) <= 1e-6 * (1 + theirs["ev"]), (rarity, mine, theirs)
                 assert abs(mine["index"] - theirs["index"]) < 1e-4
                 assert mine["owned"] == theirs["relics"][rarity]["owned"]
+
+
+def test_js_engine_matches_python_with_fragments() -> None:
+    """Fragment-aware advisor.js must agree with pull_advisor.py too."""
+    if not shutil.which("node"):
+        print("skip test_js_engine_matches_python_with_fragments (node not installed)")
+        return
+    rng = random.Random(11)
+    rows, sets = [], []
+    rid = 0
+    for pool in range(1, 4):
+        for quality in pa.QUALITIES:
+            ids = []
+            for _ in range(4):
+                rid += 1
+                ids.append(rid)
+                rows.append(make_row(rid, quality, pool, rng.choice((1, 2))))
+            sets.append(make_set(rid, ids, quality, rng.randint(50, 400), rng.randint(50, 400), rng.randint(50, 400)))
+    data = make_data([r["raw"] for r in rows])
+    payload = pa.advisor_payload(rows, data, sets)
+    script = (
+        "const {createAdvisor} = require(process.argv[1]);"
+        "const {payload, owned, weights, shards} = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+        "console.log(JSON.stringify(createAdvisor(payload).recommend(owned, weights, shards)));"
+    )
+    for _ in range(5):
+        owned = {str(r["id"]): rng.randint(0, 6) for r in rows if rng.random() < 0.5}
+        shards = {str(r["id"]): rng.choice((0, 10, 40, 120, 400)) for r in rows if rng.random() < 0.6}
+        expected = pa.recommend(rows, data, owned, sets, shards=shards)
+        out = subprocess.run(
+            ["node", "-e", script, str(ROOT / "advisor.js")],
+            input=json.dumps({"payload": payload, "owned": owned, "weights": {}, "shards": shards}),
+            capture_output=True, text=True, check=True,
+        ).stdout
+        got = json.loads(out)
+        assert abs(got["universal_value"] - expected["universal_value"]) < 1e-6 * (1 + expected["universal_value"])
+        for rarity, options in expected["by_rarity"].items():
+            assert len(got["by_rarity"][rarity]) == len(options)
+            for mine, theirs in zip(got["by_rarity"][rarity], options, strict=True):
+                assert abs(mine["ev"] - theirs["ev"]) <= 1e-6 * (1 + theirs["ev"]), (rarity, mine, theirs)
 
 
 def main() -> int:

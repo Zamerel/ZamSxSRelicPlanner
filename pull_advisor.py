@@ -12,7 +12,8 @@ MODEL (assumptions marked A):
 
 * Fragments work for ONE relic. RF = fragments of a relic, conv = FRAGMENTS[quality].
   Crafting costs conv, star s -> s+1 costs (s + 1) * conv for s < 5, a duplicate relic
-  = conv fragments.
+  = conv fragments. Fragment inventories ARE tracked when the caller passes them:
+  owned fragments pay for crafting/upgrades first, so only the remaining cost counts.
 * Awaken (5 -> 6 stars) is paid with UNIVERSAL fragments (UF): 2 * conv UF.
   UF come from converting fragments of relics with >= 5 stars.
   A: the conversion is 3 relic fragments -> 1 UF ("1:3"); that makes an awaken cost
@@ -61,8 +62,10 @@ MODEL (assumptions marked A):
   A fragment of a relic that has not yet met the threshold gets that rate; a set with a
   relic that is neither owned nor obtainable from pulls in scope is worth nothing.
 * Value of one fragment of relic r (not yet >= 5 stars):
-      v_r = power gained by its next step / cost of that step  +  sum of unmet set rates
-  A: fragments are not tracked, so they are valued at this marginal rate.
+      v_r = power gained by the next step not already paid for by owned fragments
+            / cost of that step  +  sum of unmet set rates
+  A: extra fragments are valued at this marginal rate; fragments already owned make
+     the next steps cheaper (or skip them) but are not valued as an asset.
 * A: an outcome "relic/fragments of quality q" hits every relic of that quality in the
      series with equal probability.
 * Pity is per rarity, shared by all series: the 10th pull of that rarity since the last
@@ -137,9 +140,10 @@ def awaken_cost(quality: str) -> int:
     return AWAKEN_COST_MULT * FRAGMENTS[quality]
 
 
-def cost_to_reach(quality: str, stars: int | None, required: int) -> int:
+def cost_to_reach(quality: str, stars: int | None, required: int, shards: int = 0) -> int:
     """Remaining cost, in relic-fragment equivalents, to bring a relic to `required` stars
-    (stars=None = not owned: crafting is included). Awaken counts at RF_PER_UNIVERSAL."""
+    (stars=None = not owned: crafting is included). Awaken counts at RF_PER_UNIVERSAL.
+    Owned `shards` of that relic pay the earliest steps first."""
     conv = FRAGMENTS[quality]
     cost = 0
     if stars is None:
@@ -148,7 +152,7 @@ def cost_to_reach(quality: str, stars: int | None, required: int) -> int:
         step = upgrade_cost(stars, quality)
         cost += step if step is not None else awaken_cost(quality) * RF_PER_UNIVERSAL
         stars += 1
-    return cost
+    return max(0, cost - max(0, int(shards or 0)))
 
 
 def meets(stars: int | None, required: int) -> bool:
@@ -501,15 +505,46 @@ def build_sets(
 
 # --------------------------------------------------------------------------- values
 
+def next_fragment_step(
+    relic: Relic, stars: int | None, shards: int = 0
+) -> tuple[float, float]:
+    """Power gained and fragments paid by the next step not already funded by `shards`.
+
+    Skips crafting/star steps that the owned fragments already cover, so the returned
+    rate is the marginal value of the next fragment. (0, 1) when nothing is left
+    before the awaken step."""
+    remaining = max(0, int(shards or 0))
+    if stars is None:
+        cost = craft_cost(relic.quality)
+        if remaining >= cost:
+            remaining -= cost
+            stars = 0
+        else:
+            return relic.power[0], cost
+    while stars < AWAKEN_FROM:
+        cost = upgrade_cost(stars, relic.quality)
+        gain = max(0.0, relic.power[stars + 1] - relic.power[stars])
+        if remaining >= cost:
+            remaining -= cost
+            stars += 1
+            continue
+        return gain, cost
+    return 0.0, 1.0
+
+
 def value_model(
     relics: list[Relic],
     sets: list[RelicSet],
     owned: dict[str, int],
     obtainable: set[str],
+    *,
+    shards: dict[str, int] | None = None,
 ) -> tuple[dict[str, float], float]:
     """Returns (power per relic fragment for every relic, power per universal fragment).
 
-    `owned` maps relic id -> stars; `obtainable` = ids that pulls in scope can give."""
+    `owned` maps relic id -> stars; `obtainable` = ids that pulls in scope can give;
+    `shards` optionally maps relic id -> owned fragments of that relic."""
+    shards = shards or {}
     by_id = {relic.id: relic for relic in relics}
     set_rate: dict[str, float] = defaultdict(float)  # per fragment-equivalent, unmet bonuses
     max_rate: dict[str, float] = {}                  # same, awakened bonus only
@@ -521,7 +556,10 @@ def value_model(
             continue  # a relic that can never be had: the bonus is out of reach
         for key, required in SET_THRESHOLDS.items():
             power = relic_set.bonus_power.get(key, 0.0)
-            remaining = sum(cost_to_reach(m.quality, owned.get(m.id), required) for m in members)
+            remaining = sum(
+                cost_to_reach(m.quality, owned.get(m.id), required, shards.get(m.id, 0))
+                for m in members
+            )
             if power <= 0 or remaining <= 0:
                 continue
             for member in members:
@@ -537,7 +575,13 @@ def value_model(
         if stars is None or stars >= MAX_STARS:
             continue
         gain = max(0.0, relic.power[MAX_STARS] - relic.power[AWAKEN_FROM])
-        efficiency = gain / awaken_cost(relic.quality) + RF_PER_UNIVERSAL * max_rate.get(relic.id, 0.0)
+        # Fragments left after reaching five stars can be converted to universal
+        # fragments (RF_PER_UNIVERSAL of them per one), reducing the awaken cost.
+        spare = max(0, shards.get(relic.id, 0) - cost_to_reach(relic.quality, stars, AWAKEN_FROM, 0))
+        uf_remaining = awaken_cost(relic.quality) - spare / RF_PER_UNIVERSAL
+        if uf_remaining <= 0:
+            continue  # the awaken is already paid for by fragments
+        efficiency = gain / uf_remaining + RF_PER_UNIVERSAL * max_rate.get(relic.id, 0.0)
         universal = max(universal, efficiency)
 
     values: dict[str, float] = {}
@@ -546,11 +590,7 @@ def value_model(
         if stars is not None and stars >= AWAKEN_FROM:
             values[relic.id] = universal / RF_PER_UNIVERSAL  # can only be converted
             continue
-        if stars is None:
-            gain, cost = relic.power[0], craft_cost(relic.quality)
-        else:
-            gain = max(0.0, relic.power[stars + 1] - relic.power[stars])
-            cost = upgrade_cost(stars, relic.quality)
+        gain, cost = next_fragment_step(relic, stars, shards.get(relic.id, 0))
         values[relic.id] = gain / cost + set_rate.get(relic.id, 0.0)
     return values, universal
 
@@ -613,10 +653,12 @@ def recommend(
     *,
     max_pool: int | None = None,
     weights: dict[str, float] | None = None,
+    shards: dict[str, int] | None = None,
 ) -> dict:
     """Best series per pull rarity (relics without a series are not part of any series).
 
     `weights` maps a stat key to its weight; missing keys count as 1.0.
+    `shards` optionally maps relic id -> owned fragments of that relic.
 
     {"by_rarity": {"Rare": [option, ...best first], ...}, "universal_value": float,
      "warnings": [...]}; option["index"] = 100 * ev / best ev of that rarity."""
@@ -627,7 +669,7 @@ def recommend(
         if relic.pool_id and (max_pool is None or int(relic.pool_id) <= max_pool):
             series_relics[relic.pool_id].append(relic)
     obtainable = {relic.id for group in series_relics.values() for relic in group}
-    values, universal = value_model(relics, sets, owned, obtainable)
+    values, universal = value_model(relics, sets, owned, obtainable, shards=shards)
 
     by_rarity: dict[str, list[dict]] = {QUALITY_NAMES[q]: [] for q in QUALITIES}
     for pool_id, group in series_relics.items():

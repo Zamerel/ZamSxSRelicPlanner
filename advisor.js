@@ -37,7 +37,8 @@ function createAdvisor(payload) {
   }
 
   // Remaining cost in relic-fragment equivalents to bring a relic to `required` stars.
-  function costToReach(quality, stars, required) {
+  // Owned shards of that relic pay the earliest steps first.
+  function costToReach(quality, stars, required, shards) {
     let cost = 0;
     if (stars === undefined) { cost = conv(quality); stars = 0; }
     while (stars < required) {
@@ -45,11 +46,30 @@ function createAdvisor(payload) {
       cost += step !== null ? step : awakenCost(quality) * cfg.rf_per_universal;
       stars += 1;
     }
-    return cost;
+    return Math.max(0, cost - Math.max(0, Number(shards) || 0));
   }
 
-  // owned: { relicId: stars }. Returns power per fragment of every relic + per universal fragment.
-  function valueModel(owned, weights) {
+  // Power gained and fragments paid by the next step not already funded by `shards`.
+  function fragmentStep(relic, stars, shards, weights) {
+    let remaining = Math.max(0, Number(shards) || 0);
+    let s = stars;
+    if (s === undefined) {
+      const cost = conv(relic.q);
+      if (remaining >= cost) { remaining -= cost; s = 0; }
+      else return { gain: relicPower(relic, 0, weights), cost };
+    }
+    while (s < cfg.awaken_from) {
+      const cost = upgradeCost(s, relic.q);
+      const gain = Math.max(0, relicPower(relic, s + 1, weights) - relicPower(relic, s, weights));
+      if (remaining >= cost) { remaining -= cost; s += 1; continue; }
+      return { gain, cost };
+    }
+    return { gain: 0, cost: 1 };
+  }
+
+  // owned: { relicId: stars }, shards: { relicId: fragments }.
+  // Returns power per fragment of every relic + per universal fragment.
+  function valueModel(owned, weights, shards) {
     const setRate = new Map();
     const maxRate = new Map();
     for (const set of payload.sets) {
@@ -58,7 +78,8 @@ function createAdvisor(payload) {
       if (!members.every(m => owned[m.id] !== undefined || m.o)) continue; // can never be completed
       for (const [key, required] of Object.entries(cfg.thresholds)) {
         const power = setPower(set.b[key], weights);
-        const remaining = members.reduce((sum, m) => sum + costToReach(m.q, owned[m.id], required), 0);
+        const remaining = members.reduce(
+          (sum, m) => sum + costToReach(m.q, owned[m.id], required, shards[m.id] || 0), 0);
         if (power <= 0 || remaining <= 0) continue;
         for (const m of members) {
           if (meets(owned[m.id], required)) continue;
@@ -72,7 +93,11 @@ function createAdvisor(payload) {
       const stars = owned[r.id];
       if (stars === undefined || stars >= cfg.max_stars) continue;
       const gain = Math.max(0, relicPower(r, cfg.max_stars, weights) - relicPower(r, cfg.awaken_from, weights));
-      universal = Math.max(universal, gain / awakenCost(r.q) + cfg.rf_per_universal * (maxRate.get(r.id) || 0));
+      // Fragments left after five stars convert to universal fragments (3:1).
+      const spare = Math.max(0, (shards[r.id] || 0) - costToReach(r.q, stars, cfg.awaken_from, 0));
+      const ufRemaining = awakenCost(r.q) - spare / cfg.rf_per_universal;
+      if (ufRemaining <= 0) continue; // awaken already paid for by fragments
+      universal = Math.max(universal, gain / ufRemaining + cfg.rf_per_universal * (maxRate.get(r.id) || 0));
     }
     const values = new Map();
     for (const r of payload.relics) {
@@ -81,10 +106,7 @@ function createAdvisor(payload) {
         values.set(r.id, universal / cfg.rf_per_universal); // only good for conversion
         continue;
       }
-      const gain = stars === undefined
-        ? relicPower(r, 0, weights)
-        : Math.max(0, relicPower(r, stars + 1, weights) - relicPower(r, stars, weights));
-      const cost = stars === undefined ? conv(r.q) : upgradeCost(stars, r.q);
+      const { gain, cost } = fragmentStep(r, stars, shards[r.id] || 0, weights);
       values.set(r.id, gain / cost + (setRate.get(r.id) || 0));
     }
     return { values, universal };
@@ -109,8 +131,9 @@ function createAdvisor(payload) {
   }
 
   // Best series for each pull rarity: { Rare: [option, ...best first], ... }
-  function recommend(owned, weights) {
-    const { values, universal } = valueModel(owned, weights);
+  function recommend(owned, weights, shards) {
+    shards = shards || {};
+    const { values, universal } = valueModel(owned, weights, shards);
     const series = new Map();
     for (const r of payload.relics) {
       if (!r.o) continue;

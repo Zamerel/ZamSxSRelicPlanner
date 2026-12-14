@@ -98,6 +98,23 @@ def normalize_owned(raw: object) -> dict[str, int]:
     return normalized
 
 
+def normalize_shards(raw: object) -> dict[str, int]:
+    """Normalizes the relic-shard inventory to {id: count} (zero counts dropped)."""
+    if isinstance(raw, dict) and "shards" in raw and isinstance(raw["shards"], dict):
+        raw = raw["shards"]
+    if not isinstance(raw, dict):
+        return {}
+    normalized: dict[str, int] = {}
+    for key, value in raw.items():
+        try:
+            count = int(value)
+        except (TypeError, ValueError):
+            continue
+        if count > 0:
+            normalized[str(key)] = count
+    return normalized
+
+
 def normalize_unlocked(raw: object, maximum: int = 17, default: int = 17) -> int:
     """Clamps the number of unlocked series; missing/invalid means ``default``."""
     try:
