@@ -70,7 +70,7 @@ foreach ($secretName in $secretNames) {
     }
 }
 
-$envVars = "PUBLIC_ORIGIN=https://placeholder.invalid,ALLOWED_ORIGINS=$PagesOrigin,COOKIE_SECURE=1,SESSION_TTL_SECONDS=2592000,IMPORT_TIMEOUT_SECONDS=600,RELIC_PRESCREEN_SCALE=0.5,RELIC_PRESCREEN_SHORTLIST=32,HOST=0.0.0.0"
+$envVars = "PUBLIC_ORIGIN=https://placeholder.invalid,ALLOWED_ORIGINS=$PagesOrigin,COOKIE_SECURE=1,SESSION_TTL_SECONDS=2592000,IMPORT_TIMEOUT_SECONDS=300,RELIC_PRESCREEN_SCALE=0.5,RELIC_PRESCREEN_SHORTLIST=32,REQUIRE_SCREENSHOT_AUTH=1,SCREENSHOT_RATE_LIMIT=10,SCREENSHOT_RATE_WINDOW_SECONDS=60,HOST=0.0.0.0"
 $secrets = "DISCORD_CLIENT_ID=relic-discord-client-id:latest,DISCORD_CLIENT_SECRET=relic-discord-client-secret:latest,DISCORD_REDIRECT_URI=relic-discord-redirect-uri:latest"
 
 Write-Host "Deploying $ServiceName to Cloud Run (first pass)..." -ForegroundColor Cyan

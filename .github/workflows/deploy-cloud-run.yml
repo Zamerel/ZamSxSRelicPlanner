@@ -1,0 +1,87 @@
+# Deploys the Cloud Run API using Workload Identity Federation (no JSON keys).
+# Required repository configuration:
+#   variables.GCP_PROJECT_ID             Google Cloud project id
+#   variables.GCP_REGION                 e.g. europe-central2 (default)
+#   secrets.GCP_WORKLOAD_IDENTITY_PROVIDER  full provider resource name
+#   secrets.GCP_SERVICE_ACCOUNT          deployer service account email
+# Run scripts/setup-gcp.ps1 -ProjectId <id> -GitHubRepo <owner/repo> once to
+# create the runtime/deployer service accounts, secrets and WIF provider.
+name: Deploy Cloud Run API
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "cloud_server.py"
+      - "relic_common.py"
+      - "import_relics_from_screenshot.py"
+      - "scraper_relics.py"
+      - "outputs/relics.json"
+      - "outputs/relic-icon-cache/**"
+      - "Dockerfile"
+      - "requirements.txt"
+      - ".github/workflows/deploy-cloud-run.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cloud-run-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION || 'europe-central2' }}
+      SERVICE_NAME: relic-cloud-api
+      DEPLOY_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+      - name: Deploy to Cloud Run and sync redirect URI
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${PROJECT_ID:?set repository variable GCP_PROJECT_ID}"
+          runtime_sa="${GCP_RUNTIME_SERVICE_ACCOUNT:-relic-cloud-api@${PROJECT_ID}.iam.gserviceaccount.com}"
+          env_vars="PUBLIC_ORIGIN=https://placeholder.invalid,ALLOWED_ORIGINS=https://zamerel.github.io,COOKIE_SECURE=1,SESSION_TTL_SECONDS=2592000,IMPORT_TIMEOUT_SECONDS=300,RELIC_PRESCREEN_SCALE=0.5,RELIC_PRESCREEN_SHORTLIST=32,HOST=0.0.0.0,REQUIRE_SCREENSHOT_AUTH=1"
+          secrets="DISCORD_CLIENT_ID=relic-discord-client-id:latest,DISCORD_CLIENT_SECRET=relic-discord-client-secret:latest,DISCORD_REDIRECT_URI=relic-discord-redirect-uri:latest"
+          gcloud run deploy "$SERVICE_NAME" \
+            --source=. \
+            --region="$REGION" \
+            --allow-unauthenticated \
+            --service-account="$runtime_sa" \
+            --execution-environment=gen1 \
+            --min-instances=0 \
+            --max-instances=5 \
+            --concurrency=4 \
+            --cpu=1 \
+            --memory=1Gi \
+            --cpu-boost \
+            --timeout=600 \
+            --set-env-vars="$env_vars" \
+            --set-secrets="$secrets" \
+            --project="$PROJECT_ID"
+          api_origin=$(gcloud run services describe "$SERVICE_NAME" \
+            --region="$REGION" \
+            --format='value(status.url)' \
+            --project="$PROJECT_ID")
+          printf '%s' "$api_origin/api/auth/callback" | \
+            gcloud secrets versions add relic-discord-redirect-uri --data-file=- --project="$PROJECT_ID"
+          gcloud run services update "$SERVICE_NAME" \
+            --region="$REGION" \
+            --update-env-vars="PUBLIC_ORIGIN=$api_origin" \
+            --project="$PROJECT_ID"
+          echo "Cloud Run API: $api_origin"
+          echo "Set the PUBLIC_API_ORIGIN repository secret to this value for the Pages build."

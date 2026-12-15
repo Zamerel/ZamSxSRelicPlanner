@@ -4,7 +4,10 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$ProjectId,
     [string]$Region = "europe-central2",
-    [string]$ServiceAccountName = "relic-cloud-api"
+    [string]$ServiceAccountName = "relic-cloud-api",
+    # Optional: "owner/repo". When set, also creates a deployer service account and
+    # a Workload Identity Pool provider for .github/workflows/deploy-cloud-run.yml.
+    [string]$GitHubRepo = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -112,6 +115,16 @@ if (-not (Test-GcloudCommand @('firestore', 'databases', 'describe', '--database
     Write-Host "Firestore default database already exists."
 }
 
+# Session documents expire automatically; cloud_server.py stores only SHA-256
+# token hashes as document ids and relies on this TTL policy for cleanup.
+Write-Host "Enabling Firestore TTL on sessions.expires_at..."
+& $gcloudCommand firestore fields ttls update expires_at `
+    --collection-group=sessions `
+    --enable-ttl `
+    --project=$ProjectId `
+    --quiet | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Enabling the sessions.expires_at TTL policy failed." }
+
 $serviceAccount = "$ServiceAccountName@$ProjectId.iam.gserviceaccount.com"
 if (-not (Test-GcloudCommand @('iam', 'service-accounts', 'describe', $serviceAccount, "--project=$ProjectId"))) {
     Write-Host "Creating service account $serviceAccount..."
@@ -148,6 +161,69 @@ Write-Host "Granting Cloud Run Builder to $buildServiceAccount (Cloud Build defa
     --role="roles/run.builder" `
     --quiet | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Granting Cloud Run Builder failed." }
+
+if ($GitHubRepo) {
+    Write-Host "Configuring GitHub Actions Workload Identity Federation for $GitHubRepo..."
+    $poolId = "github-actions"
+    $providerId = "github"
+    $deployerName = "relic-deployer"
+    $deployerAccount = "$deployerName@$ProjectId.iam.gserviceaccount.com"
+
+    if (-not (Test-GcloudCommand @('iam', 'service-accounts', 'describe', $deployerAccount, "--project=$ProjectId"))) {
+        & $gcloudCommand iam service-accounts create $deployerName `
+            --display-name="GitHub Actions Cloud Run deployer" `
+            --project=$ProjectId
+        if ($LASTEXITCODE -ne 0) { throw "Deployer service account creation failed." }
+    }
+
+    if (-not (Test-GcloudCommand @('iam', 'workload-identity-pools', 'describe', $poolId, '--location=global', "--project=$ProjectId"))) {
+        & $gcloudCommand iam workload-identity-pools create $poolId `
+            --location=global `
+            --display-name="GitHub Actions" `
+            --project=$ProjectId
+        if ($LASTEXITCODE -ne 0) { throw "Workload Identity Pool creation failed." }
+    }
+
+    if (-not (Test-GcloudCommand @('iam', 'workload-identity-pools', 'providers', 'describe', $providerId, '--location=global', "--workload-identity-pool=$poolId", "--project=$ProjectId"))) {
+        & $gcloudCommand iam workload-identity-pools providers create-oidc $providerId `
+            --location=global `
+            --workload-identity-pool=$poolId `
+            --display-name="GitHub Actions OIDC" `
+            --issuer-uri="https://token.actions.githubusercontent.com" `
+            --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" `
+            --attribute-condition="assertion.repository=='$GitHubRepo'" `
+            --project=$ProjectId
+        if ($LASTEXITCODE -ne 0) { throw "Workload Identity Provider creation failed." }
+    }
+
+    $providerResource = Get-GcloudOutput @('iam', 'workload-identity-pools', 'providers', 'describe', $providerId, '--location=global', "--workload-identity-pool=$poolId", '--format=value(name)', "--project=$ProjectId")
+    $member = "principalSet://iam.googleapis.com/projects/$projectNumber/locations/global/workloadIdentityPools/$poolId/attribute.repository/$GitHubRepo"
+    & $gcloudCommand iam service-accounts add-iam-policy-binding $deployerAccount `
+        --member=$member `
+        --role="roles/iam.workloadIdentityUser" `
+        --project=$ProjectId `
+        --quiet | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Granting Workload Identity User to GitHub Actions failed." }
+
+    foreach ($deployerRole in @('roles/run.sourceDeveloper', 'roles/serviceusage.serviceUsageConsumer', 'roles/cloudbuild.builds.editor', 'roles/secretmanager.secretAccessor')) {
+        & $gcloudCommand projects add-iam-policy-binding $ProjectId `
+            --member="serviceAccount:$deployerAccount" `
+            --role=$deployerRole `
+            --quiet | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Granting $deployerRole to $deployerAccount failed." }
+    }
+    & $gcloudCommand iam service-accounts add-iam-policy-binding $serviceAccount `
+        --member="serviceAccount:$deployerAccount" `
+        --role="roles/iam.serviceAccountUser" `
+        --project=$ProjectId `
+        --quiet | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Granting Service Account User to $deployerAccount failed." }
+
+    Write-Host "GitHub Actions secrets/variables:" -ForegroundColor Cyan
+    Write-Host "  variable GCP_PROJECT_ID=$ProjectId"
+    Write-Host "  secret   GCP_WORKLOAD_IDENTITY_PROVIDER=$providerResource"
+    Write-Host "  secret   GCP_SERVICE_ACCOUNT=$deployerAccount"
+}
 
 # Roles required by the deployer account for `gcloud run deploy --source`.
 $currentAccount = Get-GcloudOutput @('config', 'get-value', 'account')

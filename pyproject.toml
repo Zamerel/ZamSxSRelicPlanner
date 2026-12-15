@@ -13,18 +13,18 @@ description = "Local Sword x Staff relic reference, collection tracker, pull adv
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
-dependencies = [
-    "numpy>=2.0,<3",
-    "opencv-python-headless>=4.10,<5",
-    "Pillow>=11.0,<12",
-    "google-cloud-firestore>=2.16,<3",
-]
+dynamic = ["dependencies"]
 
 [project.optional-dependencies]
+# Kept in sync with requirements-dev.txt; pinned like the runtime dependencies.
 dev = [
-    "ruff>=0.6",
-    "mypy>=1.11",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
 ]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
 
 [tool.ruff]
 line-length = 120

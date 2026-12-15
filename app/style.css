@@ -1,6 +1,9 @@
 
     :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
     [hidden] { display: none !important; }
+    :where(button, input, select, summary, a, [tabindex]):focus-visible { outline: 2px solid #8fb4ff; outline-offset: 2px; }
+    .unofficial-badge { font-size: .45em; vertical-align: middle; padding: 2px 8px; border: 1px solid currentColor; border-radius: 999px; opacity: .75; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .series-lock-label { font-size: .78em; opacity: .8; }
     body { max-width: 1160px; margin: 0 auto; padding: 24px; background: Canvas; color: CanvasText; }
     h1 { margin: 0 0 8px; } p { color: color-mix(in srgb, CanvasText 70%, Canvas); }
     .filters { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 12px; }

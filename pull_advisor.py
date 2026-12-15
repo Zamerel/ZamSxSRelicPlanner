@@ -77,7 +77,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 
-from scraper_relics import calculated_stats, row_at
+from scraper_relics import DEFAULT_LEVEL, calculated_stats, row_at
 
 # App quality names -> game rarity (see qualityNames in build_relics_app.py).
 QUALITIES = ("Blue", "Purple", "Orange", "Gold")
@@ -110,7 +110,9 @@ PULL_TABLES: dict[str, tuple[tuple[float, str, int | None], ...]] = {
     "Gold": ((85, "Gold", 5), (15, "Gold", None)),
 }
 for _quality, _table in PULL_TABLES.items():
-    assert abs(sum(row[0] for row in _table) - 100) < 1e-9, _quality
+    _total = sum(row[0] for row in _table)
+    if abs(_total - 100) >= 1e-9:
+        raise ValueError(f"Pull table for {_quality} sums to {_total}, expected 100")
 
 
 # --------------------------------------------------------------------------- costs
@@ -157,7 +159,7 @@ def meets(stars: int | None, required: int) -> bool:
 RELIC_VALUE: dict[str, float] = dict(FRAGMENTS)
 
 # Relic level at which the sizes of stat lines are compared (the level the app shows).
-STAT_LEVEL = 16
+STAT_LEVEL = DEFAULT_LEVEL
 
 
 def clean_pool(pool) -> str:
@@ -420,9 +422,10 @@ def value_model(
     set_rate: dict[str, float] = defaultdict(float)  # per fragment-equivalent, unmet bonuses
     max_rate: dict[str, float] = {}                  # same, awakened bonus only
     for relic_set in sets:
-        members = [by_id.get(i) for i in relic_set.relic_ids]
-        if not members or None in members:
+        resolved = [by_id.get(i) for i in relic_set.relic_ids]
+        if not resolved or any(member is None for member in resolved):
             continue
+        members = [member for member in resolved if member is not None]
         if not all(m.id in owned or m.id in obtainable for m in members):
             continue  # a relic that can never be had: the bonus is out of reach
         for key, required in SET_THRESHOLDS.items():
@@ -456,7 +459,10 @@ def value_model(
             gain, cost = relic.power[0], craft_cost(relic.quality)
         else:
             gain = max(0.0, relic.power[stars + 1] - relic.power[stars])
-            cost = upgrade_cost(stars, relic.quality)
+            step_cost = upgrade_cost(stars, relic.quality)
+            if step_cost is None:  # pragma: no cover - stars < AWAKEN_FROM is checked above
+                continue
+            cost = step_cost
         values[relic.id] = gain / cost + set_rate.get(relic.id, 0.0)
     return values, universal
 
@@ -621,7 +627,7 @@ def set_report(rows: list[dict], data: dict, set_records: list[dict]) -> dict[st
         if len(members) != len(relic_set.relic_ids) or not members:
             continue
 
-        def total(stars: int) -> float:
+        def total(stars: int, members: list[Relic] = members) -> float:
             return sum(m.power[stars] for m in members)
 
         bonus = relic_set.bonus_power
@@ -689,10 +695,15 @@ def main() -> None:
                 print(f"  {rarity:<10}{name:<7}" + " ".join(f"{v:>6.2f}" for v in values))
         print()
     if args.stats:
-        print("Stat sizes: one stat line of a relic (level %d, 0 stars) per quality; value = worth of one unit vs the weakest stat." % STAT_LEVEL)
+        print(
+            f"Stat sizes: one stat line of a relic (level {STAT_LEVEL}, 0 stars) per quality; "
+            "value = worth of one unit vs the weakest stat."
+        )
         print(f"{'stat':<34}{'Rare':>8}{'Epic':>8}{'Legendary':>11}{'Mythic':>8}{'value':>8}")
         for name, sizes, value in stat_report(data, rows, set_records):
-            cells = "".join(f"{(sizes[q] or 0) / 100:>{w}.2f}" for q, w in zip(QUALITIES, (8, 8, 11, 8)))
+            cells = "".join(
+                f"{(sizes[q] or 0) / 100:>{w}.2f}" for q, w in zip(QUALITIES, (8, 8, 11, 8), strict=True)
+            )
             print(f"{name[:33]:<34}{cells}{value:>8.2f}")
         print("(percent stats in %, flat stats in game units)\n")
     if args.sets:

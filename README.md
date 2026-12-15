@@ -1,80 +1,146 @@
-# Relics — Sword x Staff planner
+# Relic Planner — Sword x Staff (unofficial)
 
-A web app for Sword x Staff players. Browse relics, track the ones you own, plan
-relic slots and levels, and get pull recommendations. All game data is scraped
-from the site where the game runs (the unofficial
-[Purrwikimania](https://www.purrwikimania.com/relics)).
+[![Tests](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/tests.yml/badge.svg)](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/tests.yml)
+[![Deploy to GitHub Pages](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/deploy-pages.yml)
+[![Deploy Cloud Run API](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/deploy-cloud-run.yml/badge.svg)](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/deploy-cloud-run.yml)
 
-The app is hosted online. The backend is required: it provides Discord login,
-saved collections and screenshot recognition. There is no local-only mode.
+An **unofficial** companion planner for Sword x Staff players: browse 1,379 relics,
+track your collection and stars, plan relic slots and levels, import owned relics
+from a screenshot, and get data-driven pull recommendations.
+
+**Live app:** <https://zamerel.github.io/ZamSxSRelicPlanner/>
+
+> Not affiliated with the game's publisher or with the unofficial
+> [Purrwikimania](https://www.purrwikimania.com/relics) site, which is the source of
+> the relic data and icons.
+
+## Highlights
+
+- **Screenshot importer:** OpenCV card/rarity/star detection with an exact slot/id/stars
+  regression suite over **13 screenshots** — currently **161/161 relics matched (100%)**.
+- **Pull advisor:** expected-value model of relic fragments, universal fragments, pity,
+  set bonuses and star growth. The in-page JS engine is checked against the Python model
+  by a **Python/JS parity test**, and the UI labels the result as an **estimated score**.
+- **Collection tools:** Owned/unowned filters, star tracking, 4 slots per element with
+  normal + seasonal level rules, series unlock order, and optional Discord sync.
+- **Tested backend:** pytest coverage for auth/redirect helpers, session hashing and
+  expiry, rate limiting, image-size validation, collection optimistic concurrency,
+  scraper stat calculations and generic error responses.
+- **Runs locally without cloud credentials:** `cloud_server.py --dev` serves the static
+  page and stores the local collection in `outputs/collection.json`.
+
+## Quick start (local)
+
+Requires Python 3.11+.
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\Activate.ps1   |   Linux/macOS: source .venv/bin/activate
+pip install -r requirements-dev.txt
+
+python build_relics_app.py
+python cloud_server.py --dev --port 8765
+# open http://127.0.0.1:8765/relics-app.html
+```
+
+`outputs/relics.json`, `outputs/relics-source.json` and `outputs/set-bonuses.json` are
+tracked, so the local app works straight after cloning. Screenshot recognition downloads
+any missing relic icons on first use (point `RELIC_ICON_CACHE_DIR` at an existing cache
+or let `Dockerfile` bake the full cache). No `.env`, Discord app or Google Cloud account
+is needed in dev mode.
+
+Alternative with Docker:
+
+```bash
+python build_relics_app.py
+docker compose up --build
+# open http://127.0.0.1:8080/relics-app.html
+```
 
 ## Using the app
 
-1. Open the site: <https://zamerel.github.io/ZamSxSRelicPlanner/>.
-2. Sign in with Discord to save your collection. Without signing in you can still
-   browse, but your collection stays in the browser only.
-3. Browse by **series** or **element**, and switch between **Owned** and
-   **Unowned** relics.
-4. Click **Add** on a relic to mark it owned. Use **+ / −** to change its stars
-   (0–6), or **Remove** to drop it.
-5. Use **Unlocked through** to mark how far you are in the game. Later series stay
-   visible but locked and are left out of recommendations.
-6. Open **Relic slots** to assign relics to slots and set their levels (see below).
-7. Use **Pull advisor** for the best series to spend each pull rarity on.
-8. Add owned relics from a screenshot with **Choose screenshot**, **Paste
-   screenshot** or Ctrl+V. Pick the element first; only relics of that element are
-   matched. Screenshots are recognized in parallel; a failed one is retried up to
-   3 times.
+1. Open the live site (or the local URL above). Sign in with Discord on the hosted site
+   to sync your collection; without signing in it stays in your browser.
+2. Browse by **series** or **element**, switch between **Owned** and **Unowned**, and use
+   **Unlocked through** to lock later series.
+3. Click **Add** on a relic, use **+ / −** for stars (0–6), or **Remove**.
+4. Open **Relic slots** to assign 4 relics per element and set their levels.
+5. Open **Pull advisor** for the best series per pull rarity. Scores are **estimated**
+   from the model's assumptions (not an official game calculation).
+6. Add relics from a screenshot with **Choose screenshot**, **Paste screenshot** or
+   Ctrl+V. Pick the element first; screenshots are recognized in parallel with retries.
 
-## Relic slots and levels
+### Relic slots and levels
 
-- Each element has **4 slots**. Assign 4 relics to them.
-- A relic in a slot gets **+20% stats**.
-- Each slot has a **level**. There are two kinds:
-  - **Normal** levels, up to the season limit.
-  - **Seasonal** levels, above the normal limit.
-- The normal limit is **10** in season S1 and grows by **3** each season
-  (S2 = 13, S3 = 16, ...).
-- Slot levels cannot differ by more than **1** across **all** slots (all elements,
-  not just one element).
-- A relic that is not in a slot has the level of the **lowest slot of its
-  element**.
+- Each element has **4 slots**; a slotted relic gets **+20% stats**.
+- Each slot has a level: **normal** levels up to the season limit, or **seasonal** above it.
+- The normal limit is **10** in S1 and grows by **3** per season (S1 = 10, S2 = 13, S3 = 16, ...).
+- Slot levels cannot differ by more than **1** across **all** slots (all elements).
+- A relic not in a slot uses the **lowest slot level of its element**.
 
-Levels are set in the browser and update instantly.
+### Pull advisor assumptions
 
-## Pull advisor
+Recommendations are computed for **level 16** relics (the same level as the shipped data)
+and are an **estimated score** of expected value per pull. The model assumes +20% base
+power per star, a larger awaken step inferred from the game's star tables, 3:1
+relic-fragment-to-universal-fragment conversion and the published pull rates with pity.
+See `pull_advisor.py` for the full model.
 
-The **Pull advisor** shows the five best series for each pull rarity, based on your
-collection. It works offline and updates live. Recommendations are computed for
-**level 10** relics. The score is the expected power gained per pull, including
-pity, set bonuses and awakening.
+## Development
 
-## Screenshot import
+```bash
+python -m ruff check .
+python -m mypy .
+python -m pytest -q
+python build_relics_app.py
+```
 
-Pick the screenshot's element, then add the image. The Python importer detects
-cards, rarity and star counts. Several screenshots can be recognized at the same
-time. If Cloud Run is briefly busy it returns 429 and the page shows
-`API is busy or temporarily unavailable. Try again in a moment.`
+- **Tests:** `pytest` covers backend helpers/server, scraper stats, importer units and
+  fixture recognition metrics, and the pull advisor (including Python↔JS parity). The
+  importer suite uses 1,102 vendored icons in `tests/fixtures/relic-icons/` (Light, Dark,
+  Fire, Water) so it runs offline. `tests/fixtures/expected-results.json` stores semantic
+  expectations (slot/id/stars, empty slots, layout, warnings) instead of char-for-char
+  JSON, with `UPDATE_FIXTURES=1 python -m pytest tests/test_importer.py` to refresh it.
+- **CI:** `.github/workflows/tests.yml` runs ruff, mypy and pytest with no
+  `continue-on-error`; Pages deployment only runs after a successful Tests run on `main`.
+- **Cloud Run deployment:** `.github/workflows/deploy-cloud-run.yml` deploys with
+  Workload Identity Federation. Run `scripts/setup-gcp.ps1 -ProjectId <id> -GitHubRepo
+  <owner/repo>` once to create the service accounts, secrets, Firestore TTL policy and WIF
+  provider, then set the repository variables/secrets printed by the script.
+- **Dependency pins:** `requirements.txt` and `requirements-dev.txt` are the single source
+  of truth (loaded by `pyproject.toml`); Dependabot watches pip, Actions and Docker.
+- **Container:** `Dockerfile` runs as unprivileged user `appuser` and defines a
+  `HEALTHCHECK` against `/api/health`.
 
 ## Project layout
 
 | Path | Purpose |
 |---|---|
-| `app/` | Page source: `index.template.html`, `style.css`, `app.js`. |
-| `build_relics_app.py` | Builds `docs/index.html` from `app/`, `advisor.js` and the data. |
-| `scraper_relics.py` | Downloads relic data from Purrwikimania. |
-| `cloud_server.py` | Backend API: Discord login, Firestore collections, screenshot import. |
-| `relic_common.py` | Shared helpers used by the server. |
-| `pull_advisor.py`, `advisor.js` | Pull recommendation model (Python and in-page). |
-| `import_relics_from_screenshot.py` | Screenshot recognition with OpenCV. |
-| `scripts/` | Google Cloud setup and deploy. |
-| `.github/workflows/` | Pages deploy and tests. |
-| `docs/index.html` | Generated page (built in CI, not committed). |
-| `outputs/` | Scraped data and tracked build inputs. |
-| `tests/` | Regression tests and screenshot fixtures. |
+| `app/` | Page template, CSS, browser JS (incl. safe-storage helpers) and `series-unlock-order.json`. |
+| `advisor.js` | In-page pull advisor engine (mirrors `pull_advisor.py`). |
+| `build_relics_app.py` | Builds `outputs/relics-app.html` and `docs/index.html` via `string.Template`. |
+| `scraper_relics.py` | Fetches Purrwikimania data with retries/backoff; computes stats. |
+| `cloud_server.py` | API + `--dev` local server: OAuth, Firestore/file collections, screenshot import. |
+| `relic_common.py` | Pure helpers: origin canonicalisation, `next` validation, cookies, normalisation. |
+| `pull_advisor.py` | Pull recommendation model and CLI. |
+| `import_relics_from_screenshot.py` | OpenCV screenshot recognizer (dataclass result, dimension guard). |
+| `scripts/` | One-time GCP setup (incl. TTL + WIF) and manual PowerShell deploy. |
+| `.github/workflows/` | Tests, Pages deploy (gated on tests), Cloud Run deploy (WIF). |
+| `outputs/` | Tracked scraped data + generated local build outputs (ignored). |
+| `tests/` | pytest suite, fixtures, vendored icon subset and expected metrics. |
 
-## License
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for diagrams and the security model.
 
-Released into the public domain (Unlicense/CC0); see `LICENSE`. Relic data and
-icons come from the unofficial Purrwikimania site and are not owned by this
-project. Keep the attribution link if you share the app.
+## Data and licensing
+
+- **Code:** released under the Unlicense; see [`LICENSE`](LICENSE).
+- **Scraped data and icons:** `outputs/relics*.json`, `outputs/set-bonuses.json`,
+  `outputs/element-icons/` and the test fixtures/icons are derived from Purrwikimania
+  and remain the property of their respective owners. The Unlicense does **not** apply
+  to them; see [`DATA-LICENSE.md`](DATA-LICENSE.md). Keep the attribution link and obtain
+  permission before redistributing them.
+- **No game client extraction code/assets** (memory extractors, game-derived files or
+  extracted game assets) are tracked in this repository. Data comes from public pages on
+  Purrwikimania. If you keep a personal extractor script outside version control, it is
+  not part of this project's lint/type target (`pyproject.toml` targets Python 3.11);
+  older local extractor helpers may still need Python 3.8+.

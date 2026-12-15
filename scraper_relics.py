@@ -1,36 +1,63 @@
 """Fetches relic data from Purrwikimania and saves it as JSON and CSV.
 
-No third-party libraries required:
-    python scraper_relics.py
+No third-party libraries required. The app is built from relics at level 16:
+    python scraper_relics.py --level 16 --stars 0
 """
 
 from __future__ import annotations
-
-"""Downloads relic data from Purrwikimania and writes the JSON files used by the app.
-
-Run: python scraper_relics.py --level 16 --stars 0
-"""
 
 import argparse
 import csv
 import json
 import re
 import sys
-from datetime import datetime, timezone
+import time
+from datetime import UTC, datetime
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
-
 PAGE_URL = "https://www.purrwikimania.com/relics"
 USER_AGENT = "Mozilla/5.0 (compatible; SimpleRelicsScraper/1.0)"
+DEFAULT_LEVEL = 16  # level used for the relic data shipped with the app
+FETCH_ATTEMPTS = 3
+FETCH_BACKOFF_SECONDS = 1.0
+FETCH_TIMEOUT_SECONDS = 30
 
 
-def fetch(url: str) -> str:
-    """Returns the content of a public HTTP resource as UTF-8 text."""
-    request = Request(url, headers={"User-Agent": USER_AGENT})
-    with urlopen(request, timeout=30) as response:
-        return response.read().decode("utf-8")
+def fetch(
+    url: str,
+    *,
+    attempts: int = FETCH_ATTEMPTS,
+    backoff: float = FETCH_BACKOFF_SECONDS,
+) -> str:
+    """Returns the content of a public HTTP resource as UTF-8 text.
+
+    Transient failures (network errors, timeouts and 5xx responses) are retried
+    with exponential backoff; 4xx responses fail immediately.
+    """
+    attempts = max(1, attempts)
+    last_error: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            request = Request(url, headers={"User-Agent": USER_AGENT})
+            with urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
+                status = getattr(response, "status", 200)
+                if status != 200:
+                    raise HTTPError(url, status, f"Unexpected HTTP status {status}", response.headers, None)
+                return response.read().decode("utf-8")
+        except HTTPError as error:
+            last_error = error
+            if error.code < 500 or attempt == attempts:
+                raise
+        except (URLError, TimeoutError, OSError) as error:
+            last_error = error
+            if attempt == attempts:
+                raise
+        if attempt < attempts and backoff > 0:
+            time.sleep(backoff * 2 ** (attempt - 1))
+    raise RuntimeError(f"Failed to fetch {url}") from last_error
 
 
 def find_data_url(page_html: str) -> str:
@@ -239,7 +266,7 @@ def save(
     # Full, untransformed snapshot — includes curves, star, fams, and bless.
     snapshot = {
         "source_page": PAGE_URL,
-        "fetched_at_utc": fetched_at or datetime.now(timezone.utc).isoformat(),
+        "fetched_at_utc": fetched_at or datetime.now(UTC).isoformat(),
         "data": source_data,
     }
     with source_path.open("w", encoding="utf-8") as file:
@@ -259,7 +286,7 @@ def save(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Fetches relics from Purrwikimania.")
     parser.add_argument("--output", type=Path, default=Path("outputs"), help="output directory")
-    parser.add_argument("--level", type=int, default=1, help="relic level (1-28)")
+    parser.add_argument("--level", type=int, default=DEFAULT_LEVEL, help="relic level (1-28; default: 16)")
     parser.add_argument("--stars", type=int, default=0, help="star count (0-6)")
     parser.add_argument(
         "--from-source",
@@ -298,4 +325,4 @@ if __name__ == "__main__":
         main()
     except Exception as error:
         print(f"Error: {error}", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from error

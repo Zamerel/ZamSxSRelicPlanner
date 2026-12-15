@@ -1,0 +1,1987 @@
+{
+  "light-collection.png": {
+    "empty_slot_numbers": [],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 61509,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "id": 61505,
+        "stars": 1
+      },
+      {
+        "slot": 3,
+        "id": 61502,
+        "stars": 1
+      },
+      {
+        "slot": 4,
+        "id": 72006,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "id": 72003,
+        "stars": 0
+      },
+      {
+        "slot": 6,
+        "id": 61927,
+        "stars": 0
+      },
+      {
+        "slot": 7,
+        "id": 61515,
+        "stars": 0
+      },
+      {
+        "slot": 8,
+        "id": 61513,
+        "stars": 0
+      },
+      {
+        "slot": 9,
+        "id": 61512,
+        "stars": 0
+      },
+      {
+        "slot": 10,
+        "id": 61510,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "id": 61508,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "id": 61507,
+        "stars": 0
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 61509,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 61505,
+        "stars": 1
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 61502,
+        "stars": 1
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 72006,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 72003,
+        "stars": 0
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 61927,
+        "stars": 0
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 61515,
+        "stars": 0
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 61513,
+        "stars": 0
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 61512,
+        "stars": 0
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 61510,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "id": 61508,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "id": 61507,
+        "stars": 0
+      }
+    ]
+  },
+  "test_2empty.png": {
+    "empty_slot_numbers": [
+      11,
+      12
+    ],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 72003,
+        "stars": 0
+      },
+      {
+        "slot": 2,
+        "id": 61927,
+        "stars": 0
+      },
+      {
+        "slot": 3,
+        "id": 61515,
+        "stars": 0
+      },
+      {
+        "slot": 4,
+        "id": 61513,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "id": 61512,
+        "stars": 0
+      },
+      {
+        "slot": 6,
+        "id": 61510,
+        "stars": 0
+      },
+      {
+        "slot": 7,
+        "id": 61508,
+        "stars": 0
+      },
+      {
+        "slot": 8,
+        "id": 61507,
+        "stars": 0
+      },
+      {
+        "slot": 9,
+        "id": 61506,
+        "stars": 0
+      },
+      {
+        "slot": 10,
+        "id": 61503,
+        "stars": 0
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 72003,
+        "stars": 0
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 61927,
+        "stars": 0
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 61515,
+        "stars": 0
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 61513,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 61512,
+        "stars": 0
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 61510,
+        "stars": 0
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 61508,
+        "stars": 0
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 61507,
+        "stars": 0
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 61506,
+        "stars": 0
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 61503,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      }
+    ]
+  },
+  "test_water_mixed.png": {
+    "empty_slot_numbers": [
+      10,
+      11,
+      12
+    ],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 61813,
+        "stars": 2
+      },
+      {
+        "slot": 2,
+        "id": 61310,
+        "stars": 0
+      },
+      {
+        "slot": 3,
+        "id": 61801,
+        "stars": 0
+      },
+      {
+        "slot": 4,
+        "id": 61301,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "id": 62301,
+        "stars": 2
+      },
+      {
+        "slot": 6,
+        "id": 73604,
+        "stars": 0
+      },
+      {
+        "slot": 7,
+        "id": 62314,
+        "stars": 0
+      },
+      {
+        "slot": 8,
+        "id": 62304,
+        "stars": 0
+      },
+      {
+        "slot": 9,
+        "id": 61928,
+        "stars": 0
+      },
+      {
+        "slot": 13,
+        "id": 62812,
+        "stars": 4
+      },
+      {
+        "slot": 14,
+        "id": 74606,
+        "stars": 3
+      },
+      {
+        "slot": 15,
+        "id": 74605,
+        "stars": 3
+      },
+      {
+        "slot": 16,
+        "id": 74604,
+        "stars": 3
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 61813,
+        "stars": 2
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 61310,
+        "stars": 0
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 61801,
+        "stars": 0
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 61301,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 62301,
+        "stars": 2
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 73604,
+        "stars": 0
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 62314,
+        "stars": 0
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 62304,
+        "stars": 0
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 61928,
+        "stars": 0
+      },
+      {
+        "slot": 10,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      },
+      {
+        "slot": 13,
+        "empty": false,
+        "id": 62812,
+        "stars": 4
+      },
+      {
+        "slot": 14,
+        "empty": false,
+        "id": 74606,
+        "stars": 3
+      },
+      {
+        "slot": 15,
+        "empty": false,
+        "id": 74605,
+        "stars": 3
+      },
+      {
+        "slot": 16,
+        "empty": false,
+        "id": 74604,
+        "stars": 3
+      }
+    ]
+  },
+  "test_cut.png": {
+    "empty_slot_numbers": [
+      10,
+      11,
+      12
+    ],
+    "warnings": [
+      "Star counts for the bottom relic row may be inaccurate."
+    ],
+    "bottom_row_slots": [
+      13,
+      14,
+      15,
+      16
+    ],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 61913,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "id": 61410,
+        "stars": 3
+      },
+      {
+        "slot": 3,
+        "id": 62401,
+        "stars": 3
+      },
+      {
+        "slot": 4,
+        "id": 62405,
+        "stars": 3
+      },
+      {
+        "slot": 5,
+        "id": 61415,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "id": 71800,
+        "stars": 0
+      },
+      {
+        "slot": 7,
+        "id": 61404,
+        "stars": 0
+      },
+      {
+        "slot": 8,
+        "id": 61402,
+        "stars": 0
+      },
+      {
+        "slot": 9,
+        "id": 61401,
+        "stars": 0
+      },
+      {
+        "slot": 13,
+        "id": 61912,
+        "stars": 2
+      },
+      {
+        "slot": 14,
+        "id": 72807,
+        "stars": 1
+      },
+      {
+        "slot": 15,
+        "id": 72806,
+        "stars": 3
+      },
+      {
+        "slot": 16,
+        "id": 61909,
+        "stars": 0
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 61913,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 61410,
+        "stars": 3
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 62401,
+        "stars": 3
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 62405,
+        "stars": 3
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 61415,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 71800,
+        "stars": 0
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 61404,
+        "stars": 0
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 61402,
+        "stars": 0
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 61401,
+        "stars": 0
+      },
+      {
+        "slot": 10,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      },
+      {
+        "slot": 13,
+        "empty": false,
+        "id": 61912,
+        "stars": 2
+      },
+      {
+        "slot": 14,
+        "empty": false,
+        "id": 72807,
+        "stars": 1
+      },
+      {
+        "slot": 15,
+        "empty": false,
+        "id": 72806,
+        "stars": 3
+      },
+      {
+        "slot": 16,
+        "empty": false,
+        "id": 61909,
+        "stars": 0
+      }
+    ]
+  },
+  "test1.png": {
+    "empty_slot_numbers": [],
+    "warnings": [
+      "Star counts for the bottom relic row may be inaccurate."
+    ],
+    "bottom_row_slots": [
+      13,
+      14,
+      15,
+      16
+    ],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 61013,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "id": 61012,
+        "stars": 2
+      },
+      {
+        "slot": 3,
+        "id": 61007,
+        "stars": 0
+      },
+      {
+        "slot": 4,
+        "id": 61501,
+        "stars": 1
+      },
+      {
+        "slot": 5,
+        "id": 62009,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "id": 62008,
+        "stars": 1
+      },
+      {
+        "slot": 7,
+        "id": 62007,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "id": 62006,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "id": 62004,
+        "stars": 1
+      },
+      {
+        "slot": 10,
+        "id": 73004,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "id": 62005,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "id": 62003,
+        "stars": 0
+      },
+      {
+        "slot": 13,
+        "id": 74005,
+        "stars": 2
+      },
+      {
+        "slot": 14,
+        "id": 62516,
+        "stars": 1
+      },
+      {
+        "slot": 15,
+        "id": 62515,
+        "stars": 1
+      },
+      {
+        "slot": 16,
+        "id": 62507,
+        "stars": 1
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 61013,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 61012,
+        "stars": 2
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 61007,
+        "stars": 0
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 61501,
+        "stars": 1
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 62009,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 62008,
+        "stars": 1
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 62007,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 62006,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 62004,
+        "stars": 1
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 73004,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "id": 62005,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "id": 62003,
+        "stars": 0
+      },
+      {
+        "slot": 13,
+        "empty": false,
+        "id": 74005,
+        "stars": 2
+      },
+      {
+        "slot": 14,
+        "empty": false,
+        "id": 62516,
+        "stars": 1
+      },
+      {
+        "slot": 15,
+        "empty": false,
+        "id": 62515,
+        "stars": 1
+      },
+      {
+        "slot": 16,
+        "empty": false,
+        "id": 62507,
+        "stars": 1
+      }
+    ]
+  },
+  "regress_light_purple_stars_coin.png": {
+    "empty_slot_numbers": [],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 73007,
+        "stars": 2
+      },
+      {
+        "slot": 2,
+        "id": 73005,
+        "stars": 2
+      },
+      {
+        "slot": 3,
+        "id": 62014,
+        "stars": 2
+      },
+      {
+        "slot": 4,
+        "id": 62011,
+        "stars": 2
+      },
+      {
+        "slot": 5,
+        "id": 62002,
+        "stars": 2
+      },
+      {
+        "slot": 6,
+        "id": 62001,
+        "stars": 2
+      },
+      {
+        "slot": 7,
+        "id": 73006,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "id": 73003,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "id": 73002,
+        "stars": 1
+      },
+      {
+        "slot": 10,
+        "id": 73001,
+        "stars": 1
+      },
+      {
+        "slot": 11,
+        "id": 73000,
+        "stars": 1
+      },
+      {
+        "slot": 12,
+        "id": 62016,
+        "stars": 1
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 73007,
+        "stars": 2
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 73005,
+        "stars": 2
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 62014,
+        "stars": 2
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 62011,
+        "stars": 2
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 62002,
+        "stars": 2
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 62001,
+        "stars": 2
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 73006,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 73003,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 73002,
+        "stars": 1
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 73001,
+        "stars": 1
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "id": 73000,
+        "stars": 1
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "id": 62016,
+        "stars": 1
+      }
+    ]
+  },
+  "regress_dark_eyepatch.png": {
+    "empty_slot_numbers": [
+      4
+    ],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 61611,
+        "stars": 0
+      },
+      {
+        "slot": 2,
+        "id": 61608,
+        "stars": 0
+      },
+      {
+        "slot": 3,
+        "id": 61606,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "id": 62103,
+        "stars": 3
+      },
+      {
+        "slot": 6,
+        "id": 73206,
+        "stars": 2
+      },
+      {
+        "slot": 7,
+        "id": 73201,
+        "stars": 2
+      },
+      {
+        "slot": 8,
+        "id": 73200,
+        "stars": 2
+      },
+      {
+        "slot": 9,
+        "id": 73240,
+        "stars": 2
+      },
+      {
+        "slot": 10,
+        "id": 62104,
+        "stars": 2
+      },
+      {
+        "slot": 11,
+        "id": 62102,
+        "stars": 2
+      },
+      {
+        "slot": 12,
+        "id": 73207,
+        "stars": 1
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 61611,
+        "stars": 0
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 61608,
+        "stars": 0
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 61606,
+        "stars": 0
+      },
+      {
+        "slot": 4,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 62103,
+        "stars": 3
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 73206,
+        "stars": 2
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 73201,
+        "stars": 2
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 73200,
+        "stars": 2
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 73240,
+        "stars": 2
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 62104,
+        "stars": 2
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "id": 62102,
+        "stars": 2
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "id": 73207,
+        "stars": 1
+      }
+    ]
+  },
+  "regress_dark_shackles.png": {
+    "empty_slot_numbers": [],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 62116,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "id": 62112,
+        "stars": 1
+      },
+      {
+        "slot": 3,
+        "id": 62111,
+        "stars": 1
+      },
+      {
+        "slot": 4,
+        "id": 62109,
+        "stars": 1
+      },
+      {
+        "slot": 5,
+        "id": 62108,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "id": 62107,
+        "stars": 1
+      },
+      {
+        "slot": 7,
+        "id": 62106,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "id": 62105,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "id": 62114,
+        "stars": 0
+      },
+      {
+        "slot": 10,
+        "id": 62113,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "id": 62110,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "id": 62101,
+        "stars": 0
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 62116,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 62112,
+        "stars": 1
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 62111,
+        "stars": 1
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 62109,
+        "stars": 1
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 62108,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 62107,
+        "stars": 1
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 62106,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 62105,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 62114,
+        "stars": 0
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 62113,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "id": 62110,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "id": 62101,
+        "stars": 0
+      }
+    ]
+  },
+  "regress_dark_eyepatch_first_slot.png": {
+    "empty_slot_numbers": [],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 73242,
+        "stars": 2
+      },
+      {
+        "slot": 2,
+        "id": 62104,
+        "stars": 2
+      },
+      {
+        "slot": 3,
+        "id": 62102,
+        "stars": 2
+      },
+      {
+        "slot": 4,
+        "id": 73207,
+        "stars": 1
+      },
+      {
+        "slot": 5,
+        "id": 73205,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "id": 73204,
+        "stars": 1
+      },
+      {
+        "slot": 7,
+        "id": 73203,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "id": 73202,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "id": 62116,
+        "stars": 1
+      },
+      {
+        "slot": 10,
+        "id": 62112,
+        "stars": 1
+      },
+      {
+        "slot": 11,
+        "id": 62111,
+        "stars": 1
+      },
+      {
+        "slot": 12,
+        "id": 62109,
+        "stars": 1
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 73242,
+        "stars": 2
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 62104,
+        "stars": 2
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 62102,
+        "stars": 2
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 73207,
+        "stars": 1
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 73205,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 73204,
+        "stars": 1
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 73203,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 73202,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 62116,
+        "stars": 1
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 62112,
+        "stars": 1
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "id": 62111,
+        "stars": 1
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "id": 62109,
+        "stars": 1
+      }
+    ]
+  },
+  "regress_dark_merged_cards.png": {
+    "empty_slot_numbers": [],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 73242,
+        "stars": 2
+      },
+      {
+        "slot": 2,
+        "id": 73240,
+        "stars": 2
+      },
+      {
+        "slot": 3,
+        "id": 62102,
+        "stars": 2
+      },
+      {
+        "slot": 4,
+        "id": 73207,
+        "stars": 1
+      },
+      {
+        "slot": 5,
+        "id": 73205,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "id": 73204,
+        "stars": 1
+      },
+      {
+        "slot": 7,
+        "id": 73203,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "id": 73202,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "id": 62116,
+        "stars": 1
+      },
+      {
+        "slot": 10,
+        "id": 62112,
+        "stars": 1
+      },
+      {
+        "slot": 11,
+        "id": 62111,
+        "stars": 1
+      },
+      {
+        "slot": 12,
+        "id": 62109,
+        "stars": 1
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 73242,
+        "stars": 2
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 73240,
+        "stars": 2
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 62102,
+        "stars": 2
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 73207,
+        "stars": 1
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 73205,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 73204,
+        "stars": 1
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 73203,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 73202,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 62116,
+        "stars": 1
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 62112,
+        "stars": 1
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "id": 62111,
+        "stars": 1
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "id": 62109,
+        "stars": 1
+      }
+    ]
+  },
+  "regress_fire_phantom_column.png": {
+    "empty_slot_numbers": [
+      16
+    ],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 61908,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "id": 61907,
+        "stars": 1
+      },
+      {
+        "slot": 3,
+        "id": 61906,
+        "stars": 1
+      },
+      {
+        "slot": 4,
+        "id": 72803,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "id": 72802,
+        "stars": 0
+      },
+      {
+        "slot": 6,
+        "id": 72801,
+        "stars": 0
+      },
+      {
+        "slot": 7,
+        "id": 72800,
+        "stars": 0
+      },
+      {
+        "slot": 8,
+        "id": 61925,
+        "stars": 0
+      },
+      {
+        "slot": 9,
+        "id": 61916,
+        "stars": 0
+      },
+      {
+        "slot": 10,
+        "id": 61915,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "id": 61911,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "id": 61910,
+        "stars": 0
+      },
+      {
+        "slot": 13,
+        "id": 61904,
+        "stars": 0
+      },
+      {
+        "slot": 14,
+        "id": 61903,
+        "stars": 0
+      },
+      {
+        "slot": 15,
+        "id": 61901,
+        "stars": 0
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 61908,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 61907,
+        "stars": 1
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 61906,
+        "stars": 1
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 72803,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 72802,
+        "stars": 0
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 72801,
+        "stars": 0
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 72800,
+        "stars": 0
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 61925,
+        "stars": 0
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 61916,
+        "stars": 0
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 61915,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "id": 61911,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "id": 61910,
+        "stars": 0
+      },
+      {
+        "slot": 13,
+        "empty": false,
+        "id": 61904,
+        "stars": 0
+      },
+      {
+        "slot": 14,
+        "empty": false,
+        "id": 61903,
+        "stars": 0
+      },
+      {
+        "slot": 15,
+        "empty": false,
+        "id": 61901,
+        "stars": 0
+      },
+      {
+        "slot": 16,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      }
+    ]
+  },
+  "regress_fire_epic_divider.png": {
+    "empty_slot_numbers": [
+      4
+    ],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 61904,
+        "stars": 0
+      },
+      {
+        "slot": 2,
+        "id": 61903,
+        "stars": 0
+      },
+      {
+        "slot": 3,
+        "id": 61901,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "id": 62403,
+        "stars": 4
+      },
+      {
+        "slot": 6,
+        "id": 62411,
+        "stars": 3
+      },
+      {
+        "slot": 7,
+        "id": 62410,
+        "stars": 3
+      },
+      {
+        "slot": 8,
+        "id": 62407,
+        "stars": 3
+      },
+      {
+        "slot": 9,
+        "id": 62406,
+        "stars": 3
+      },
+      {
+        "slot": 10,
+        "id": 73804,
+        "stars": 2
+      },
+      {
+        "slot": 11,
+        "id": 73802,
+        "stars": 2
+      },
+      {
+        "slot": 12,
+        "id": 73801,
+        "stars": 2
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 61904,
+        "stars": 0
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 61903,
+        "stars": 0
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 61901,
+        "stars": 0
+      },
+      {
+        "slot": 4,
+        "empty": true,
+        "id": null,
+        "stars": 0
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 62403,
+        "stars": 4
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 62411,
+        "stars": 3
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 62410,
+        "stars": 3
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 62407,
+        "stars": 3
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 62406,
+        "stars": 3
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 73804,
+        "stars": 2
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "id": 73802,
+        "stars": 2
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "id": 73801,
+        "stars": 2
+      }
+    ]
+  },
+  "regress_light_epic_glow_first_slot.png": {
+    "empty_slot_numbers": [],
+    "warnings": [],
+    "bottom_row_slots": [],
+    "relics": [
+      {
+        "slot": 1,
+        "id": 62015,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "id": 62013,
+        "stars": 1
+      },
+      {
+        "slot": 3,
+        "id": 62012,
+        "stars": 1
+      },
+      {
+        "slot": 4,
+        "id": 62010,
+        "stars": 1
+      },
+      {
+        "slot": 5,
+        "id": 62009,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "id": 62008,
+        "stars": 1
+      },
+      {
+        "slot": 7,
+        "id": 62007,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "id": 62006,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "id": 62004,
+        "stars": 1
+      },
+      {
+        "slot": 10,
+        "id": 73004,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "id": 62005,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "id": 62003,
+        "stars": 0
+      }
+    ],
+    "slots": [
+      {
+        "slot": 1,
+        "empty": false,
+        "id": 62015,
+        "stars": 1
+      },
+      {
+        "slot": 2,
+        "empty": false,
+        "id": 62013,
+        "stars": 1
+      },
+      {
+        "slot": 3,
+        "empty": false,
+        "id": 62012,
+        "stars": 1
+      },
+      {
+        "slot": 4,
+        "empty": false,
+        "id": 62010,
+        "stars": 1
+      },
+      {
+        "slot": 5,
+        "empty": false,
+        "id": 62009,
+        "stars": 1
+      },
+      {
+        "slot": 6,
+        "empty": false,
+        "id": 62008,
+        "stars": 1
+      },
+      {
+        "slot": 7,
+        "empty": false,
+        "id": 62007,
+        "stars": 1
+      },
+      {
+        "slot": 8,
+        "empty": false,
+        "id": 62006,
+        "stars": 1
+      },
+      {
+        "slot": 9,
+        "empty": false,
+        "id": 62004,
+        "stars": 1
+      },
+      {
+        "slot": 10,
+        "empty": false,
+        "id": 73004,
+        "stars": 0
+      },
+      {
+        "slot": 11,
+        "empty": false,
+        "id": 62005,
+        "stars": 0
+      },
+      {
+        "slot": 12,
+        "empty": false,
+        "id": 62003,
+        "stars": 0
+      }
+    ]
+  }
+}

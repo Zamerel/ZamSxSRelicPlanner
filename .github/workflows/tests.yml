@@ -1,4 +1,4 @@
-# Runs the pull-advisor and screenshot-importer tests, plus advisory lint.
+# Runs lint, type checks and the pytest suite (backend, importer, advisor).
 name: Tests
 
 on:
@@ -16,55 +16,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
-    name: Lint (ruff + mypy)
+  test:
+    name: Lint, types and tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - name: Install linters
-        run: python -m pip install --upgrade pip ruff mypy
-      - name: Ruff
-        continue-on-error: true
-        run: ruff check .
-      - name: Mypy
-        continue-on-error: true
-        run: mypy .
-
-  test-advisor:
-    name: Pull advisor tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
-      - name: Run pull advisor tests
-        run: python tests/test_pull_advisor.py
-
-  test-importer:
-    name: Screenshot importer regression
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install importer dependencies
-        run: python -m pip install --upgrade pip "numpy>=2.0,<3" "opencv-python-headless>=4.10,<5" "Pillow>=11.0,<12"
-      - name: Cache relic icon cache
-        uses: actions/cache@v6
-        with:
-          path: outputs/relic-icon-cache
-          key: relic-icons-${{ hashFiles('outputs/relics.json') }}
-          restore-keys: |
-            relic-icons-
-      - name: Run importer regression (fast mode)
-        run: python tests/run_tests.py
-      - name: Run importer regression (exact mode)
-        run: python tests/run_tests.py --exact
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip -r requirements-dev.txt
+      - name: Ruff
+        run: python -m ruff check .
+      - name: Mypy
+        run: python -m mypy .
+      - name: Pytest
+        run: python -m pytest -q
+      - name: Build static page
+        run: python build_relics_app.py

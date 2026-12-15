@@ -1,0 +1,19 @@
+[
+  {"id": 11, "stage": "S1", "map": "Verdantglade", "name": "Sylvan Relics"},
+  {"id": 21, "stage": "S1", "map": "Cinder Ridge", "name": "Machina Trove"},
+  {"id": 31, "stage": "S1", "map": "Aqualis", "name": "Ukiyo Tales"},
+  {"id": 41, "stage": "S2", "map": "Loong Haven", "name": "Celestial Crafts"},
+  {"id": 42, "stage": "S2", "map": "Loong Haven", "name": "Ethereal Oracle"},
+  {"id": 51, "stage": "S3", "map": "Aethyris", "name": "Aurora Pact"},
+  {"id": 52, "stage": "S3", "map": "Aethyris", "name": "Starfall Covenant"},
+  {"id": 53, "stage": "S3", "map": "Aethyris", "name": "Gloomlit Tenet"},
+  {"id": 61, "stage": "S4", "map": "Harpadia", "name": "Jocular Feast"},
+  {"id": 62, "stage": "S4", "map": "Harpadia", "name": "Absurd Comedy"},
+  {"id": 63, "stage": "S4", "map": "Harpadia", "name": "Wondrous Musing"},
+  {"id": 71, "stage": "S5", "map": "Ignis", "name": "Frostfire Waltz"},
+  {"id": 72, "stage": "S5", "map": "Ignis", "name": "Frostfire Rhapsody"},
+  {"id": 73, "stage": "S5", "map": "Ignis", "name": "Equilibrium Axiom"},
+  {"id": 81, "stage": "S6", "map": "Aeperis", "name": "Prismatic Radiance"},
+  {"id": 82, "stage": "S6", "map": "Aeperis", "name": "Everlasting Covenant"},
+  {"id": 83, "stage": "S6", "map": "Aeperis", "name": "Hallowed Verses"}
+]

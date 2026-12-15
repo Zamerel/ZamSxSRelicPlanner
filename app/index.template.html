@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Relics — Purrwikimania</title>
-  <style>{{STYLE}}</style>
+  <title>Relic Planner (unofficial) — Sword x Staff</title>
+  <style>${STYLE}</style>
 </head>
 <body>
-  <h1>Relics</h1>
-  <p>Source: <a href="https://www.purrwikimania.com/relics" target="_blank" rel="noopener">Purrwikimania</a>. Select a series to view its relics.</p>
+  <h1>Relic Planner <span class="unofficial-badge">unofficial</span></h1>
+  <p>Unofficial companion tool for Sword x Staff. Data source: <a href="https://www.purrwikimania.com/relics" target="_blank" rel="noopener">Purrwikimania</a> (snapshot: <span id="snapshot-date">${SNAPSHOT_DATE}</span>). Not affiliated with the game or Purrwikimania. Select a series to view its relics.</p>
   <div id="account-bar" class="account-bar" hidden>
     <span id="account-status"></span>
     <button id="login-button" type="button">Sign in with Discord</button>
@@ -96,10 +96,10 @@
       </div>
     </form>
   </dialog>
-  <script id="relic-data" type="application/json">__DATA__</script>
-  <script id="advisor-data" type="application/json">__ADVISOR_DATA__</script>
+  <script id="relic-data" type="application/json">${DATA}</script>
+  <script id="advisor-data" type="application/json">${ADVISOR_DATA}</script>
   <script>
-{{SCRIPT}}
+${SCRIPT}
 </script>
 </body>
 </html>

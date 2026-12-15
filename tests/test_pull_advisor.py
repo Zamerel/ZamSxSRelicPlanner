@@ -63,7 +63,8 @@ def simulate(values: dict, pull_quality: str, pulls: int, seed: int = 1) -> floa
 
 
 def make_set(set_id: int, relic_ids: list[int], quality: str, collected: int, three: int, awaken: int) -> dict:
-    stat = lambda v: [{"key": "atk", "name": "ATK", "value": v, "display": ""}]
+    def stat(v: int) -> list[dict]:
+        return [{"key": "atk", "name": "ATK", "value": v, "display": ""}]
     return {
         "id": set_id, "name": f"Set {set_id}", "quality": quality, "element": "Light",
         "relic_ids": relic_ids,
@@ -100,7 +101,7 @@ def test_costs() -> None:
 
 
 def test_pity_formula_matches_simulation() -> None:
-    values = {"Blue": 1.0, "Purple": 2.5, "Orange": 0.7, "Gold": 4.0}
+    values: dict[str, float | None] = {"Blue": 1.0, "Purple": 2.5, "Orange": 0.7, "Gold": 4.0}
     for quality in pa.QUALITIES:
         with_pity, _ = pa.pull_ev(values, quality)
         sim = simulate(values, quality, 600_000)
@@ -230,7 +231,8 @@ def test_stat_sizes_come_from_the_relics() -> None:
     assert [scale.size("Gold", k) for k in ("Dmg", "Crit", "CritDmg", "AtkPct")] == [250, 500, 750, 1250]
     assert abs(scale.factor["Blue"] - 0.2) < 1e-3
     # Rare relics carry no percentage stat, its size comes from the other quality
-    assert abs(scale.size("Blue", "AtkPct") - 250) < 0.1   # data is rounded
+    blue_atk_pct = scale.size("Blue", "AtkPct")
+    assert blue_atk_pct is not None and abs(blue_atk_pct - 250) < 0.1   # data is rounded
     assert scale.size("Blue", "Nope") is None
 
 
@@ -313,8 +315,8 @@ def test_recommend_structure() -> None:
             for _ in range(3):
                 rid += 1
                 rows.append(make_row(rid, quality, pool, 1))
-    for offset, pool in enumerate(("", 0, None)):               # no series, however it is stored
-        rows.append({**make_row(990 + offset, "Blue", 0, 1), "pool_id": pool})
+    for offset, empty_pool in enumerate(("", 0, None)):         # no series, however it is stored
+        rows.append({**make_row(990 + offset, "Blue", 0, 1), "pool_id": empty_pool})
     data = make_data([r["raw"] for r in rows])
 
     result = pa.recommend(rows, data, {})
@@ -372,7 +374,7 @@ def test_js_engine_matches_python() -> None:
         assert abs(got["universal_value"] - expected["universal_value"]) < 1e-6 * (1 + expected["universal_value"])
         for rarity, options in expected["by_rarity"].items():
             assert len(got["by_rarity"][rarity]) == len(options)
-            for mine, theirs in zip(got["by_rarity"][rarity], options):
+            for mine, theirs in zip(got["by_rarity"][rarity], options, strict=True):
                 assert abs(mine["ev"] - theirs["ev"]) <= 1e-6 * (1 + theirs["ev"]), (rarity, mine, theirs)
                 assert abs(mine["index"] - theirs["index"]) < 1e-4
                 assert mine["owned"] == theirs["relics"][rarity]["owned"]

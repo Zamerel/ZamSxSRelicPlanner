@@ -1,9 +1,11 @@
 // Browser UI for the relic app: series/element filters, collection tracking,
 // screenshot import and the pull advisor. Inlined into the page by build_relics_app.py.
-    const elementIcons = __ELEMENT_ICONS__;
+  (function () {
+    'use strict';
+    const elementIcons = @{ELEMENT_ICONS};
     // All series are embedded; the unlock selector below blocks later ones.
     const relics = JSON.parse(document.getElementById('relic-data').textContent);
-    const unlockOrder = __UNLOCK_ORDER__;
+    const unlockOrder = @{UNLOCK_ORDER};
     const series = document.getElementById('series');
     const unlockThrough = document.getElementById('unlock-through');
     const unlockNote = document.getElementById('unlock-note');
@@ -24,7 +26,7 @@
     const accountStatus = document.getElementById('account-status');
     const loginButton = document.getElementById('login-button');
     const logoutButton = document.getElementById('logout-button');
-    const apiOrigin = __API_ORIGIN__;
+    const apiOrigin = @{API_ORIGIN};
     const apiUrl = path => `${apiOrigin}${path}`;
     // Cross-site cookies are often blocked, so OAuth also returns the session
     // token in the URL fragment. Keep it for this tab only and send it as a
@@ -47,7 +49,7 @@
       && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
     const canUseServer = Boolean(apiOrigin) || localApi;
     // Screenshot recognition always runs on the server: Cloud Run in production,
-    // relic_app_server.py locally. There is no browser-side fallback.
+    // cloud_server.py --dev locally. There is no browser-side fallback.
     let screenshotImport = localApi || Boolean(apiOrigin);
     accountBar.hidden = !canUseServer;
     function updateScreenshotControls() {
@@ -94,8 +96,11 @@
     };
     const collectionKey = 'purrwikimania-relic-collection-v1';
     const unlockKey = 'purrwikimania-unlocked-series-v1';
-    let owned = JSON.parse(localStorage.getItem(collectionKey) || '{}');
-    const savedUnlock = localStorage.getItem(unlockKey);
+    // Storage can be unavailable (private mode, quota) or contain corrupt JSON;
+    // reading must never prevent the page from starting (see app/storage.js).
+    const { readStored, readStoredObject, writeStored } = createSafeStorage();
+    let owned = normalizeOwned(readStoredObject(collectionKey, {}));
+    const savedUnlock = readStored(unlockKey);
     let unlockedCount = savedUnlock === null ? unlockOrder.length
       : Math.max(0, Math.min(unlockOrder.length, Math.trunc(Number(savedUnlock) || 0)));
     let unlockedPools = new Set(unlockOrder.slice(0, unlockedCount).map(s => Number(s.id)));
@@ -143,11 +148,9 @@
     function readLocalCollectionSnapshot() {
       let localOwned = {};
       let localUnlocked = unlockOrder.length;
-      try { localOwned = normalizeOwned(JSON.parse(localStorage.getItem(collectionKey) || '{}')); } catch {}
-      try {
-        const saved = localStorage.getItem(unlockKey);
-        localUnlocked = saved === null ? unlockOrder.length : normalizeUnlocked(saved);
-      } catch {}
+      localOwned = normalizeOwned(readStoredObject(collectionKey, {}));
+      const saved = readStored(unlockKey);
+      localUnlocked = saved === null ? unlockOrder.length : normalizeUnlocked(saved);
       return { owned: localOwned, unlocked: localUnlocked };
     }
     function syncOptionHtml(title, meta, details) {
@@ -195,7 +198,7 @@
 
     function applyUnlockedCount(value) {
       unlockedCount = Math.max(0, Math.min(unlockOrder.length, Math.trunc(Number(value) || 0)));
-      localStorage.setItem(unlockKey, String(unlockedCount));
+      writeStored(unlockKey, String(unlockedCount));
       updateUnlocked();
     }
     function persistToFile() {
@@ -217,7 +220,7 @@
       return saveQueue;
     }
     function saveCollection() {
-      localStorage.setItem(collectionKey, JSON.stringify(owned));
+      writeStored(collectionKey, JSON.stringify(owned));
       persistToFile().catch(error => {
         importStatus.textContent = `Failed to save to server: ${errorText(error)}`;
       });
@@ -232,8 +235,8 @@
     const SLOTS_PER_ELEMENT = 4;
     const slotsKey = 'purrwikimania-slots-v1';
     const slotLevelsKey = 'purrwikimania-slot-levels-v1';
-    let slots = JSON.parse(localStorage.getItem(slotsKey) || '{}');
-    let slotLevels = JSON.parse(localStorage.getItem(slotLevelsKey) || '{}');
+    let slots = readStoredObject(slotsKey, {});
+    let slotLevels = readStoredObject(slotLevelsKey, {});
     ELEMENTS.forEach(el => {
       if (!Array.isArray(slots[el]) || slots[el].length !== SLOTS_PER_ELEMENT) slots[el] = [null, null, null, null];
       if (!Array.isArray(slotLevels[el]) || slotLevels[el].length !== SLOTS_PER_ELEMENT) slotLevels[el] = [1, 1, 1, 1];
@@ -258,8 +261,8 @@
       return Math.min(...slotLevels[el]);
     }
     function saveSlots() {
-      localStorage.setItem(slotsKey, JSON.stringify(slots));
-      localStorage.setItem(slotLevelsKey, JSON.stringify(slotLevels));
+      writeStored(slotsKey, JSON.stringify(slots));
+      writeStored(slotLevelsKey, JSON.stringify(slotLevels));
     }
     function setSlotLevel(el, idx, value) {
       const flatIndex = ELEMENTS.indexOf(el) * SLOTS_PER_ELEMENT + idx;
@@ -424,7 +427,7 @@
             if (choice === 'local') {
               owned = normalizeOwned(local.owned);
               applyUnlockedCount(local.unlocked);
-              localStorage.setItem(collectionKey, JSON.stringify(owned));
+              writeStored(collectionKey, JSON.stringify(owned));
               render();
               const ok = await persistToFile();
               importStatus.textContent = ok
@@ -434,7 +437,7 @@
             }
           }
           owned = serverOwned;
-          localStorage.setItem(collectionKey, JSON.stringify(owned));
+          writeStored(collectionKey, JSON.stringify(owned));
           applyUnlockedCount(serverUnlocked);
           render();
           importStatus.textContent = `Loaded ${ownedCount(owned)} relics from your Discord account (${formatSyncDate(data.updated_at)}).`;
@@ -442,7 +445,7 @@
         }
         if (data.exists) {
           owned = serverOwned;
-          localStorage.setItem(collectionKey, JSON.stringify(owned));
+          writeStored(collectionKey, JSON.stringify(owned));
           if (data.unlocked !== undefined && data.unlocked !== null) applyUnlockedCount(serverUnlocked);
           render();
           importStatus.textContent = `Loaded collection from outputs/${data.file}.`;
@@ -561,9 +564,9 @@
       series.innerHTML = seriesItems.map(item => {
         const locked = !isSeriesUnlocked(item.pool_id);
         return `
-      <button class="series-button" type="button" data-series="${esc(item.pool_id)}" data-locked="${locked}" aria-pressed="${String(item.pool_id) === chosenSeries}"${locked ? ' disabled title="Blocked series"' : ''}>
-        <span class="series-map">${locked ? '🔒 ' : ''}${esc(item.map_name)}</span>
-        <span class="series-name">${esc(item.pool_name)}</span>
+      <button class="series-button" type="button" data-series="${esc(item.pool_id)}" data-locked="${locked}" aria-pressed="${String(item.pool_id) === chosenSeries}"${locked ? ' aria-disabled="true" title="Locked — raise &quot;Unlocked through&quot; to select this series"' : ''}>
+        <span class="series-map">${locked ? '<span aria-hidden="true">🔒 </span>' : ''}${esc(item.map_name)}</span>
+        <span class="series-name">${esc(item.pool_name)}${locked ? ' <span class="series-lock-label">(locked)</span>' : ''}</span>
       </button>`;
       }).join('');
     }
@@ -1157,7 +1160,7 @@
         pendingSlotRecords = [];
         pendingWarnings = [];
         openImportPreview(items, `File ${file.name}`);
-      } catch (error) { alert(`Failed to load file: ${errorText(error)}`); }
+      } catch (error) { importStatus.textContent = `Failed to load file: ${errorText(error)}`; }
       event.target.value = '';
     });
     screenshotFile.addEventListener('change', event => {
@@ -1203,9 +1206,9 @@
         const best = allowed.length ? allowed[0].ev : 0;
         return [rarity, allowed.map(o => ({ ...o, index: best ? 100 * o.ev / best : 0 }))];
       }));
-      advisorNote.textContent = 'Best series for each pull rarity, updated with your collection (index: best series of that rarity = 100; owned/total relics of that rarity in the series). Click a series to open it. '
+      advisorNote.textContent = 'Best series for each pull rarity, updated with your collection (index = estimated score based on the advisor model; best series of that rarity = 100; owned/total relics of that rarity in the series). Click a series to open it. '
         + result.warnings.join(' ')
-        + (unlockedCount < unlockOrder.length ? ' Blocked series are excluded.' : '');
+        + (unlockedCount < unlockOrder.length ? ' Locked series are excluded.' : '');
       advisorTable.innerHTML = Object.entries(byRarity).map(([rarity, options]) => {
         const items = options.length && options[0].ev > 0
           ? options.slice(0, 5).map((o, i) => `<li${i === 0 ? ' class="best"' : ''}><button type="button" data-advisor-series="${esc(o.series_id)}"><span>${esc(o.series)}</span><span>${o.index.toFixed(1)} <small>${o.owned}/${o.total}</small></span></button></li>`).join('')
@@ -1226,4 +1229,5 @@
       await updateAccountUI();
       await loadCollection();
     })();
+  })();
   

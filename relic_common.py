@@ -2,20 +2,23 @@
 
 Only pure, side-effect-free helpers live here: origin canonicalisation, the
 OAuth ``next`` allowlist, cookie building, UTC timestamps and collection
-normalisation. Both ``relic_app_server.py`` (SQLite) and ``cloud_server.py``
-(Firestore) import these and keep thin, module-specific wrappers so their
+normalisation. ``cloud_server.py`` (Cloud Run/Firestore and its ``--dev``
+file-backed mode) imports these and keeps thin, module-specific wrappers so its
 call sites stay unchanged.
 """
 
 from __future__ import annotations
 
 import urllib.parse
-from datetime import datetime, timedelta, timezone
+from collections.abc import Collection
+from datetime import UTC, datetime, timedelta
 from http.cookies import SimpleCookie
 
 
 def canonical_origin(value: str) -> str | None:
     """Returns a comparable http(s) origin, or None for anything else."""
+    if not isinstance(value, str):
+        return None
     try:
         parsed = urllib.parse.urlsplit(value.strip())
         port = parsed.port
@@ -32,7 +35,9 @@ def canonical_origin(value: str) -> str | None:
 
 def validate_next(raw: str | None, allowed_origins: set[str], public_origin: str) -> str:
     """Returns a same-origin relative path or an allowlisted absolute URL."""
-    candidate = (raw or "").strip()
+    if not isinstance(raw, str):
+        return public_origin
+    candidate = raw.strip()
     if candidate:
         safe_chars = all(ord(char) >= 0x20 and ord(char) != 0x7F for char in candidate)
         if safe_chars:
@@ -65,11 +70,11 @@ def make_cookie(name: str, value: str, max_age: int, secure: bool, *, clear: boo
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def expires_iso(seconds: int) -> str:
-    return (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat()
+    return (datetime.now(UTC) + timedelta(seconds=seconds)).isoformat()
 
 
 def parse_timestamp(value: object) -> datetime | None:
@@ -78,30 +83,53 @@ def parse_timestamp(value: object) -> datetime | None:
     except (TypeError, ValueError):
         return None
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
 
 
-def normalize_owned(raw: object) -> dict[str, int]:
-    """Normalizes the owned relics map to {id: stars (0-6)}."""
+def _coerce_int(value: object) -> int | None:
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, (int, float, str)):
+        try:
+            return int(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+    return None
+
+
+def normalize_owned(
+    raw: object,
+    *,
+    valid_ids: Collection[str] | None = None,
+    max_entries: int | None = None,
+) -> dict[str, int]:
+    """Normalizes the owned relics map to {id: stars (0-6)}.
+
+    ``valid_ids`` optionally rejects unknown relic ids and ``max_entries`` caps
+    the number of stored entries. Both raise ``ValueError`` instead of silently
+    dropping data so callers can return a 4xx response.
+    """
     if isinstance(raw, dict) and "owned" in raw and isinstance(raw["owned"], dict):
         raw = raw["owned"]
     if not isinstance(raw, dict):
         return {}
+    if max_entries is not None and len(raw) > max_entries:
+        raise ValueError(f"Collection has too many entries (maximum {max_entries})")
     normalized: dict[str, int] = {}
     for key, value in raw.items():
-        try:
-            stars = max(0, min(6, int(value)))
-        except (TypeError, ValueError):
-            stars = 0
-        normalized[str(key)] = stars
+        text_key = str(key)
+        if valid_ids is not None and text_key not in valid_ids:
+            raise ValueError(f"Unknown relic id: {text_key}")
+        raw_stars = _coerce_int(value)
+        stars = max(0, min(6, raw_stars)) if raw_stars is not None else 0
+        normalized[text_key] = stars
     return normalized
 
 
 def normalize_unlocked(raw: object, maximum: int = 17, default: int = 17) -> int:
     """Clamps the number of unlocked series; missing/invalid means ``default``."""
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
+    value = _coerce_int(raw)
+    if value is None:
         return default
     return max(0, min(maximum, value))

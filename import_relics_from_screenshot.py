@@ -17,15 +17,30 @@ import os
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from urllib.request import Request, urlopen
 
 import cv2
 import numpy as np
 
+ROOT = Path(__file__).resolve().parent
+OUTPUT_DIR = ROOT / "outputs"
 
-DATA_PATH = Path("outputs/relics.json")
-CACHE_DIR = Path("outputs/relic-icon-cache")
+
+def _asset_path(environment: str, default: Path) -> Path:
+    raw = os.environ.get(environment, "").strip()
+    if not raw:
+        return default
+    path = Path(raw)
+    return path if path.is_absolute() else ROOT / path
+
+
+DATA_PATH = _asset_path("RELIC_DATA_PATH", OUTPUT_DIR / "relics.json")
+CACHE_DIR = _asset_path("RELIC_ICON_CACHE_DIR", OUTPUT_DIR / "relic-icon-cache")
+MAX_IMAGE_DIMENSION = 8192
+MAX_IMAGE_PIXELS = 16_777_216
 BASE_URL = "https://www.purrwikimania.com/assets/relics/{id}.webp"
 QUALITIES = ("Gold", "Orange", "Purple", "Blue")
 SLOT_NORM = 120
@@ -105,15 +120,17 @@ RESCUE_SCREEN_SCALES = (0.9625, 1.0, 1.0375, 1.075, 1.1125, 1.15, 1.1875)
 
 Box = tuple[int, int, int, int]
 Ranking = list[tuple[float, dict]]
-RecognitionResult = tuple[
-    list[dict],      # recognized relics
-    list[int],       # empty slot numbers
-    list[dict],      # per-slot records
-    list[list[int]], # slot layout
-    str,             # detection mode
-    list[str],       # warnings
-    list[int],       # bottom-row slot numbers
-]
+
+
+@dataclass
+class RecognitionResult:
+    relics: list[dict]
+    empty_slot_numbers: list[int]
+    slots: list[dict]
+    slot_layout: list[list[int]]
+    detection_mode: str
+    warnings: list[str]
+    bottom_row_slots: list[int]
 
 # Fallback grid layout for a 986x1760 reference screenshot (used only when
 # automatic card detection finds no tiles).
@@ -197,6 +214,27 @@ def download_icon(relic_id: int) -> Path:
     return path
 
 
+def validate_image_dimensions(path: Path) -> tuple[int, int]:
+    """Checks image dimensions from the header before OpenCV decodes the bitmap."""
+    try:
+        from PIL import Image, UnidentifiedImageError
+    except ImportError as error:  # pragma: no cover - Pillow is a declared dependency
+        raise ValueError("Image validation is unavailable.") from error
+    try:
+        with Image.open(path) as image:
+            width, height = image.size
+            image.verify()
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError) as error:
+        raise ValueError("Unable to read image file.") from error
+    if width <= 0 or height <= 0:
+        raise ValueError("Image has invalid dimensions.")
+    if width > MAX_IMAGE_DIMENSION or height > MAX_IMAGE_DIMENSION:
+        raise ValueError(f"Image dimensions {width}x{height} exceed the {MAX_IMAGE_DIMENSION}px limit.")
+    if width * height > MAX_IMAGE_PIXELS:
+        raise ValueError(f"Image has too many pixels ({width * height:,}; maximum {MAX_IMAGE_PIXELS:,}).")
+    return width, height
+
+
 def prefetch_icons(relic_ids: list[int]) -> dict[int, Path]:
     missing = [relic_id for relic_id in relic_ids if not _has_icon(relic_id)]
     if missing:
@@ -212,7 +250,8 @@ def _safe_download(relic_id: int) -> bool:
     try:
         download_icon(relic_id)
         return True
-    except Exception:
+    except Exception as error:
+        print(f"Warning: failed to download icon {relic_id}: {error}", file=sys.stderr)
         return False
 
 
@@ -279,7 +318,7 @@ def classify_quality(card_bgr: np.ndarray) -> tuple[str | None, float]:
         "Purple": float(weight[purple_sel].sum()),
         "Blue": float(weight[blue_sel].sum()),
     }
-    best_quality = max(votes, key=votes.get)
+    best_quality = max(votes, key=lambda quality: votes[quality])
     confidence = votes[best_quality] / max(1.0, total_weight)
     if confidence < 0.42:
         return None, 0.0
@@ -351,7 +390,7 @@ def _star_blobs(
 
     hsv = cv2.cvtColor(strip, cv2.COLOR_BGR2HSV)
     val = hsv[:, :, 2]
-    bg_val = float(np.percentile(val, 75))
+    bg_val = float(np.percentile(val.astype(np.float32), 75))
 
     # Every star has a distinct dark outline (low V), unlike the empty card frame.
     dark_mask = (val < 180) & ((bg_val - val) >= 30)
@@ -431,7 +470,7 @@ def detect_cards(screenshot: np.ndarray) -> list[dict]:
     hsv = cv2.cvtColor(screenshot, cv2.COLOR_BGR2HSV)
     hue, sat, val = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
 
-    mask = (
+    mask: np.ndarray = (
         (sat >= 42)
         & (val >= 65)
         & ((hue <= 40) | ((hue >= 90) & (hue <= 165)) | (hue >= 166))
@@ -676,7 +715,7 @@ def gradient_magnitude(gray: np.ndarray) -> np.ndarray:
     return cv2.magnitude(gx, gy)
 
 
-def prepare_slot_features(icon_crop: np.ndarray, sift: cv2.SIFT) -> dict:
+def prepare_slot_features(icon_crop: np.ndarray, sift: Any) -> dict:
     slot_bgr = cv2.resize(icon_crop, (SLOT_NORM, SLOT_NORM), interpolation=cv2.INTER_AREA)
     slot_gray = cv2.cvtColor(slot_bgr, cv2.COLOR_BGR2GRAY)
     slot_grad = gradient_magnitude(slot_gray)
@@ -691,9 +730,11 @@ def prepare_slot_features(icon_crop: np.ndarray, sift: cv2.SIFT) -> dict:
     }
 
 
-# Decoded icons and their SIFT descriptors never change between slots, so they are
-# decoded / computed once. The caches are small (a few hundred icons) and are simply
-# cleared when they grow past _ICON_CACHE_LIMIT, which keeps a long-running server bounded.
+# Decoded icons and their SIFT descriptors never change within one recognition run,
+# so they are decoded / computed once per process and reused across all slots of the
+# screenshot. (The HTTP server starts a fresh recognizer process per request; this
+# cache avoids repeating the work for every slot inside that run.) The caches are
+# cleared when they grow past _ICON_CACHE_LIMIT to keep memory bounded.
 _ICON_CACHE_LIMIT = 700
 _ICON_CACHE: dict[tuple[str, int], np.ndarray] = {}
 _ICON_SIFT_CACHE: dict[int, tuple[np.ndarray, np.ndarray | None]] = {}
@@ -717,7 +758,7 @@ def _load_icon(path: Path) -> np.ndarray | None:
     return icon
 
 
-def _icon_sift_descriptors(icon: np.ndarray, sift: cv2.SIFT) -> np.ndarray | None:
+def _icon_sift_descriptors(icon: np.ndarray, sift: Any) -> np.ndarray | None:
     entry = _ICON_SIFT_CACHE.get(id(icon))
     if entry is not None and entry[0] is icon:
         return entry[1]
@@ -791,15 +832,15 @@ def _template_match_at_scale(slot: dict, icon_bgra: np.ndarray, target_max: int)
     res_edge = _sanitize_template_response(res_edge)
     _, edge_val, _, _ = cv2.minMaxLoc(res_edge)
 
-    return float(max(0.0, bgr_val)), float(max(0.0, edge_val)), bgr_loc, bgr, alpha
+    return float(max(0.0, bgr_val)), float(max(0.0, edge_val)), (int(bgr_loc[0]), int(bgr_loc[1])), bgr, alpha
 
 
 def _fine_score(
     slot_features: dict,
     icon: np.ndarray,
     sizes: tuple[int, ...] | list[int],
-    sift: cv2.SIFT,
-    matcher: cv2.BFMatcher,
+    sift: Any,
+    matcher: Any,
 ) -> float:
     """Scores one icon against a slot: best template match over `sizes` plus a SIFT bonus."""
     best_score = 0.0
@@ -831,7 +872,7 @@ def _fine_score(
     return round(100.0 * (MATCH_SCORE_WEIGHT * best_score + SIFT_SCORE_WEIGHT * sift_norm), 1)
 
 
-def score_candidates(slot_features: dict, candidates: list[dict], icon_paths: dict[int, Path], sift: cv2.SIFT, matcher: cv2.BFMatcher) -> Ranking:
+def score_candidates(slot_features: dict, candidates: list[dict], icon_paths: dict[int, Path], sift: Any, matcher: Any) -> Ranking:
     coarse_ranking: list[tuple[float, dict, np.ndarray]] = []
     coarse_features = _prescreen_features(slot_features)
 
@@ -860,7 +901,7 @@ def score_candidates(slot_features: dict, candidates: list[dict], icon_paths: di
     return final_ranking
 
 
-def rescue_slot_features(screenshot: np.ndarray, slot: dict, sift: cv2.SIFT) -> tuple[dict, int]:
+def rescue_slot_features(screenshot: np.ndarray, slot: dict, sift: Any) -> tuple[dict, int]:
     """Slot features from a larger crop around the icon, plus the crop side in screenshot pixels."""
     region = slot.get("icon_region")
     if region is None:
@@ -876,8 +917,8 @@ def rescue_candidates(
     slot_features: dict,
     candidates: list[dict],
     icon_paths: dict[int, Path],
-    sift: cv2.SIFT,
-    matcher: cv2.BFMatcher,
+    sift: Any,
+    matcher: Any,
     crop_side: int = 150,
 ) -> Ranking:
     """Scores every candidate at sizes relative to its own icon (see RESCUE_SCREEN_SCALES)."""
@@ -929,23 +970,15 @@ def _worker_count(slot_count: int) -> int:
     if configured.isdigit() and int(configured) > 0:
         wanted = int(configured)
     else:
-        try:
-            wanted = min(4, len(os.sched_getaffinity(0)))
-        except AttributeError:  # not available on Windows / macOS
+        get_affinity = getattr(os, "sched_getaffinity", None)
+        if get_affinity is not None:
+            wanted = min(4, len(get_affinity(0)))
+        else:
             wanted = min(4, os.cpu_count() or 1)
     return max(1, min(wanted, slot_count))
 
 
-def _recognize_screenshot(
-    screenshot_path: Path,
-    element: str,
-    minimum_score: float = DEFAULT_MINIMUM_SCORE,
-    debug: bool = False,
-) -> RecognitionResult:
-    screenshot = cv2.imread(str(screenshot_path), cv2.IMREAD_COLOR)
-    if screenshot is None:
-        raise ValueError("Unable to read image file.")
-
+def _load_candidates(element: str) -> tuple[list[dict], dict[int, Path]]:
     relics = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     candidates = [
         relic for relic in relics
@@ -953,13 +986,18 @@ def _recognize_screenshot(
         and (CANDIDATE_MAX_POOL is None or not relic["pool_id"] or int(relic["pool_id"]) <= CANDIDATE_MAX_POOL)
     ]
     icon_paths = prefetch_icons([int(r["id"]) for r in candidates])
+    return candidates, icon_paths
 
-    slots, detection_mode, layout = detect_slots(screenshot)
 
-    by_quality = {q: [r for r in candidates if r["quality"] == q] for q in QUALITIES}
-
-    print(f"Detected {len([s for s in slots if not s.get('empty')])} active cards and {len([s for s in slots if s.get('empty')])} empty slots ({detection_mode}) for element {element}…")
-
+def _score_slots(
+    screenshot: np.ndarray,
+    active_slots: list[dict],
+    by_quality: dict[str, list[dict]],
+    icon_paths: dict[int, Path],
+    *,
+    debug: bool = False,
+) -> dict[int, tuple[dict, Ranking]]:
+    """Scores every active slot in parallel and returns rankings keyed by slot number."""
     # SIFT / BFMatcher objects are not guaranteed to be thread-safe, so every worker
     # thread gets its own pair. cv2 releases the GIL inside matchTemplate / SIFT, so the
     # per-slot scoring below runs in parallel on multi-core machines. Each slot is scored
@@ -967,9 +1005,9 @@ def _recognize_screenshot(
     # workers.
     thread_state = threading.local()
 
-    def _thread_detectors() -> tuple[cv2.SIFT, cv2.BFMatcher]:
+    def _thread_detectors() -> tuple[Any, Any]:
         if not hasattr(thread_state, "sift"):
-            thread_state.sift = cv2.SIFT_create()
+            thread_state.sift = cv2.SIFT_create()  # type: ignore[attr-defined]
             thread_state.matcher = cv2.BFMatcher()
         return thread_state.sift, thread_state.matcher
 
@@ -981,13 +1019,14 @@ def _recognize_screenshot(
         best_score = ranking[0][0] if ranking else 0.0
         if best_score < RESCUE_CHECK_BELOW_SCORE:
             rescue_features, crop_side = rescue_slot_features(screenshot, slot, sift)
-            rescued = rescue_candidates(rescue_features, by_quality.get(quality, []), icon_paths, sift, matcher, crop_side)
+            rescued = rescue_candidates(
+                rescue_features, by_quality.get(quality, []), icon_paths, sift, matcher, crop_side
+            )
             different_winner = bool(rescued and ranking) and int(rescued[0][1]["id"]) != int(ranking[0][1]["id"])
             if best_score < RESCUE_BELOW_SCORE or (different_winner and rescued[0][0] >= best_score + RESCUE_MARGIN):
                 ranking = merge_rankings(ranking, rescued)
         return slot, ranking
 
-    active_slots = [slot for slot in slots if not slot.get("empty")]
     worker_count = _worker_count(len(active_slots))
     if worker_count > 1:
         with ThreadPoolExecutor(max_workers=worker_count) as pool:
@@ -1000,9 +1039,12 @@ def _recognize_screenshot(
         slot_rankings[slot["slot"]] = (slot, ranking)
         if debug:
             preview = ", ".join(f"{relic['name']} ({score})" for score, relic in ranking[:3])
-            print(f"Slot {slot['slot']} [{slot['quality']}, ★{slot['stars']}]: {preview}")
+            print(f"Slot {slot['slot']} [{slot['quality']}, ?{slot['stars']}]: {preview}")
+    return slot_rankings
 
-    # Assign unique relics starting from the highest-confidence matches.
+
+def _select_matches(slot_rankings: dict[int, tuple[dict, Ranking]], minimum_score: float) -> list[dict]:
+    """Assigns unique relics starting from the highest-confidence matches."""
     found: list[dict] = []
     used: set[int] = set()
     order = sorted(
@@ -1012,10 +1054,10 @@ def _recognize_screenshot(
     )
     for slot_number in order:
         slot, ranking = slot_rankings[slot_number]
-        match = next(((score, relic) for score, relic in ranking if relic["id"] not in used), None)
-        if not match or match[0] < minimum_score:
+        best = next(((score, relic) for score, relic in ranking if relic["id"] not in used), None)
+        if not best or best[0] < minimum_score:
             continue
-        score, relic = match
+        score, relic = best
         used.add(relic["id"])
         alternatives = [
             {"id": alt["id"], "name": alt["name"], "quality": alt["quality"], "confidence": alt_score}
@@ -1031,21 +1073,32 @@ def _recognize_screenshot(
             "slot": slot_number,
             "alternatives": alternatives,
         })
-
     found.sort(key=lambda item: item["slot"])
-    found_by_slot = {item["slot"]: item for item in found}
-    empty_slot_numbers = [slot["slot"] for slot in slots if slot.get("empty")]
+    return found
 
-    bottom_row_slots = list(layout[-1]) if layout else []
-    slot_by_number = {slot["slot"]: slot for slot in slots}
+
+def _bottom_row_warnings(layout: list[list[int]], slots: list[dict], bottom_row_slots: list[int]) -> list[str]:
     warnings: list[str] = []
     if len(layout) > 1 and bottom_row_slots:
-        row_heights = [float(np.median([slot_by_number[slot]["box"][3] for slot in row])) for row in layout]
-        overall_height = float(np.median([slot["box"][3] for slot in slots if not slot.get("empty")])) if any(not s.get("empty") for s in slots) else 0.0
+        slot_by_number = {slot["slot"]: slot for slot in slots}
+        row_heights = [
+            float(np.median([slot_by_number[slot]["box"][3] for slot in row]))
+            for row in layout
+        ]
+        active = [slot["box"][3] for slot in slots if not slot.get("empty")]
+        overall_height = float(np.median(active)) if active else 0.0
         bottom_height = row_heights[-1] if row_heights else 0.0
         if overall_height > 0 and bottom_height < BOTTOM_ROW_HEIGHT_RATIO * overall_height:
             warnings.append("Star counts for the bottom relic row may be inaccurate.")
+    return warnings
 
+
+def _build_slot_records(
+    slots: list[dict],
+    found_by_slot: dict[int, dict],
+    bottom_row_slots: list[int],
+    warnings: list[str],
+) -> list[dict]:
     slot_records: list[dict] = []
     for slot in slots:
         slot_number = slot["slot"]
@@ -1064,17 +1117,17 @@ def _recognize_screenshot(
                 "star_reliable": star_reliable,
             })
         else:
-            match = found_by_slot.get(slot_number)
-            if match:
+            matched = found_by_slot.get(slot_number)
+            if matched:
                 slot_records.append({
                     "slot": slot_number,
                     "empty": False,
                     "recognized": True,
-                    "id": match["id"],
-                    "name": match["name"],
-                    "quality": match["quality"],
-                    "stars": match["stars"],
-                    "confidence": match["confidence"],
+                    "id": matched["id"],
+                    "name": matched["name"],
+                    "quality": matched["quality"],
+                    "stars": matched["stars"],
+                    "confidence": matched["confidence"],
                     "star_reliable": star_reliable,
                 })
             else:
@@ -1089,8 +1142,47 @@ def _recognize_screenshot(
                     "confidence": None,
                     "star_reliable": star_reliable,
                 })
+    return slot_records
 
-    return found, empty_slot_numbers, slot_records, layout, detection_mode, warnings, bottom_row_slots
+
+def _recognize_screenshot(
+    screenshot_path: Path,
+    element: str,
+    minimum_score: float = DEFAULT_MINIMUM_SCORE,
+    debug: bool = False,
+) -> RecognitionResult:
+    validate_image_dimensions(screenshot_path)
+    screenshot = cv2.imread(str(screenshot_path), cv2.IMREAD_COLOR)
+    if screenshot is None:
+        raise ValueError("Unable to read image file.")
+
+    candidates, icon_paths = _load_candidates(element)
+    slots, detection_mode, layout = detect_slots(screenshot)
+    by_quality = {q: [r for r in candidates if r["quality"] == q] for q in QUALITIES}
+
+    active = [slot for slot in slots if not slot.get("empty")]
+    empty = [slot for slot in slots if slot.get("empty")]
+    print(
+        f"Detected {len(active)} active cards and {len(empty)} empty slots "
+        f"({detection_mode}) for element {element}?"
+    )
+
+    slot_rankings = _score_slots(screenshot, active, by_quality, icon_paths, debug=debug)
+    found = _select_matches(slot_rankings, minimum_score)
+    found_by_slot = {item["slot"]: item for item in found}
+    empty_slot_numbers = [slot["slot"] for slot in empty]
+    bottom_row_slots = list(layout[-1]) if layout else []
+    warnings = _bottom_row_warnings(layout, slots, bottom_row_slots)
+    slot_records = _build_slot_records(slots, found_by_slot, bottom_row_slots, warnings)
+    return RecognitionResult(
+        relics=found,
+        empty_slot_numbers=empty_slot_numbers,
+        slots=slot_records,
+        slot_layout=layout,
+        detection_mode=detection_mode,
+        warnings=warnings,
+        bottom_row_slots=bottom_row_slots,
+    )
 
 
 def main() -> None:
@@ -1103,23 +1195,26 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
-        found, empty_slot_numbers, slot_records, layout, _, warnings, bottom_row_slots = _recognize_screenshot(
+        recognition = _recognize_screenshot(
             args.screenshot, args.element, args.minimum_score, args.debug
         )
     except ValueError as error:
         parser.error(str(error))
 
     result = {
-        "relics": found,
-        "empty_slot_numbers": empty_slot_numbers,
-        "slots": slot_records,
-        "slot_layout": layout,
-        "warnings": warnings,
-        "bottom_row_slots": bottom_row_slots if warnings else [],
+        "relics": recognition.relics,
+        "empty_slot_numbers": recognition.empty_slot_numbers,
+        "slots": recognition.slots,
+        "slot_layout": recognition.slot_layout,
+        "warnings": recognition.warnings,
+        "bottom_row_slots": recognition.bottom_row_slots if recognition.warnings else [],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Recognized {len(found)} relics and {len(empty_slot_numbers)} empty slots. Saved: {args.output}")
+    print(
+        f"Recognized {len(recognition.relics)} relics and "
+        f"{len(recognition.empty_slot_numbers)} empty slots. Saved: {args.output}"
+    )
 
 
 if __name__ == "__main__":

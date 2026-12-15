@@ -3,13 +3,13 @@
 Run after scraper_relics.py:
     python build_relics_app.py [--max-pool N]
 
-Writes outputs/relics-app.html (local icon cache + local server API) and
-docs/index.html (static: remote icons, browser-only guest collection). Set
-PUBLIC_API_ORIGIN to the deployed Cloud Run API URL to enable Discord login,
-server-side sync, and exact Python screenshot recognition on GitHub Pages.
-The local page always uses a relative API origin. All series are included by default;
---max-pool N limits the build to a given series pool, and --all-pools is kept
-as an alias for the default.
+Writes outputs/relics-app.html (local icon cache + same-origin API served by
+`python cloud_server.py --dev`) and docs/index.html (static: remote icons,
+browser-only guest collection). Set PUBLIC_API_ORIGIN to the deployed Cloud Run
+API URL to enable Discord login, server-side sync, and exact Python screenshot
+recognition on GitHub Pages. The local page always uses a relative API origin.
+All series are included by default; --max-pool N limits the build to a given
+series pool, and --all-pools is kept as an alias for the default.
 
 The page markup, CSS and browser JS live in app/ (index.template.html,
 style.css, app.js) and are assembled here into one self-contained file.
@@ -22,59 +22,38 @@ import base64
 import json
 import os
 from pathlib import Path
+from string import Template
 
 
-INPUT = Path("outputs/relics.json")
-OUTPUT = Path("outputs/relics-app.html")
-PAGES_OUTPUT = Path("docs/index.html")
-ICON_CACHE = Path("outputs/relic-icon-cache")
-APP_DIR = Path(__file__).with_name("app")
+class JsTemplate(Template):
+    """Template for app.js: uses '@' so JS ${...} template literals stay literal."""
+
+    delimiter = "@"
+
+
+ROOT = Path(__file__).resolve().parent
+OUTPUT_DIR = ROOT / "outputs"
+INPUT = OUTPUT_DIR / "relics.json"
+OUTPUT = OUTPUT_DIR / "relics-app.html"
+PAGES_OUTPUT = ROOT / "docs" / "index.html"
+ICON_CACHE = OUTPUT_DIR / "relic-icon-cache"
+ELEMENT_ICONS = OUTPUT_DIR / "element-icons"
+APP_DIR = ROOT / "app"
 TEMPLATE = APP_DIR / "index.template.html"
 STYLE = APP_DIR / "style.css"
+STORAGE_JS = APP_DIR / "storage.js"
 APP_JS = APP_DIR / "app.js"
-ADVISOR_JS = Path(__file__).with_name("advisor.js")
+ADVISOR_JS = ROOT / "advisor.js"
+UNLOCK_ORDER_PATH = APP_DIR / "series-unlock-order.json"
 DEFAULT_MAX_POOL = None  # every series is unlocked in the app by default
 
-# Game unlock order: one entry per pullable series (map + series name from the
-# screenshots). Sorted by pool_id, which is the order the game unlocks them.
-SERIES_UNLOCK_ORDER = [
-    (11, "Verdantglade", "Sylvan Relics"),
-    (21, "Cinder Ridge", "Machina Trove"),
-    (31, "Aqualis", "Ukiyo Tales"),
-    (41, "Loong Haven", "Celestial Crafts"),
-    (42, "Loong Haven", "Ethereal Oracle"),
-    (51, "Aethyris", "Aurora Pact"),
-    (52, "Aethyris", "Starfall Covenant"),
-    (53, "Aethyris", "Gloomlit Tenet"),
-    (61, "Harpadia", "Jocular Feast"),
-    (62, "Harpadia", "Absurd Comedy"),
-    (63, "Harpadia", "Wondrous Musing"),
-    (71, "Ignis", "Frostfire Waltz"),
-    (72, "Ignis", "Frostfire Rhapsody"),
-    (73, "Ignis", "Equilibrium Axiom"),
-    (81, "Aeperis", "Prismatic Radiance"),
-    (82, "Aeperis", "Everlasting Covenant"),
-    (83, "Aeperis", "Hallowed Verses"),
-]
 
-# Label prefix for each series: S1 covers the three one-series maps, then each
-# later map is one stage. Individual series still get their own selector option.
-STAGE_RANGES = (
-    (11, 31, "S1"),
-    (41, 42, "S2"),
-    (51, 53, "S3"),
-    (61, 63, "S4"),
-    (71, 73, "S5"),
-    (81, 83, "S6"),
-)
-
-
-def stage_label(pool_id: int) -> str:
-    """Unlock stage label (S1-S6) for a series pool."""
-    for low, high, label in STAGE_RANGES:
-        if low <= pool_id <= high:
-            return label
-    return f"S{pool_id}"
+def load_unlock_order() -> list[dict]:
+    """Loads the game unlock order (one entry per pullable series) from JSON."""
+    records = json.loads(UNLOCK_ORDER_PATH.read_text(encoding="utf-8"))
+    if not isinstance(records, list):
+        raise ValueError(f"{UNLOCK_ORDER_PATH} must contain a JSON list")
+    return records
 
 
 def load_advisor_payload(all_relics: list[dict], max_pool: int | None) -> dict | None:
@@ -91,6 +70,18 @@ def load_advisor_payload(all_relics: list[dict], max_pool: int | None) -> dict |
     return pull_advisor.advisor_payload(all_relics, data, set_records, max_pool=max_pool)
 
 
+def snapshot_date() -> str:
+    """Date (UTC, YYYY-MM-DD) of the scraped data snapshot, or 'unknown'."""
+    source = INPUT.parent / "relics-source.json"
+    if not source.is_file():
+        return "unknown"
+    try:
+        fetched = json.loads(source.read_text(encoding="utf-8")).get("fetched_at_utc")
+    except (OSError, ValueError):
+        return "unknown"
+    return str(fetched)[:10] if fetched else "unknown"
+
+
 def build_page(
     relics: list[dict],
     all_relics: list[dict],
@@ -98,6 +89,7 @@ def build_page(
     *,
     use_icon_cache: bool,
     api_origin: str,
+    snapshot: str,
 ) -> str:
     browser_data = [
         {key: relic.get(key, "") for key in (
@@ -116,28 +108,26 @@ def build_page(
     data = json.dumps(browser_data, ensure_ascii=False).replace("<", "\\u003c")
     element_icons = {
         path.stem: f"data:image/png;base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
-        for path in Path("outputs/element-icons").glob("*.png")
+        for path in ELEMENT_ICONS.glob("*.png")
         if path.stem.endswith(("-active", "-inactive"))
     }
     advisor_payload = load_advisor_payload(all_relics, max_pool)
     advisor_data = json.dumps(advisor_payload, separators=(",", ":")).replace("<", "\\u003c")
     advisor_js = ADVISOR_JS.read_text(encoding="utf-8")
-    app_js = APP_JS.read_text(encoding="utf-8")
-    script = advisor_js + "\n" + app_js
-    unlock_data = json.dumps(
-        [{"id": pool, "stage": stage_label(pool), "map": map_name, "name": series_name}
-         for pool, map_name, series_name in SERIES_UNLOCK_ORDER],
-        ensure_ascii=False,
-    ).replace("<", "\\u003c")
-    return (
-        TEMPLATE.read_text(encoding="utf-8")
-        .replace("{{STYLE}}", STYLE.read_text(encoding="utf-8"))
-        .replace("{{SCRIPT}}", script)
-        .replace("__DATA__", data)
-        .replace("__ELEMENT_ICONS__", json.dumps(element_icons))
-        .replace("__ADVISOR_DATA__", advisor_data)
-        .replace("__UNLOCK_ORDER__", unlock_data)
-        .replace("__API_ORIGIN__", json.dumps(api_origin))
+    app_js = JsTemplate(APP_JS.read_text(encoding="utf-8")).substitute(
+        ELEMENT_ICONS=json.dumps(element_icons),
+        UNLOCK_ORDER=json.dumps(load_unlock_order(), ensure_ascii=False).replace("<", "\\u003c"),
+        API_ORIGIN=json.dumps(api_origin),
+    )
+    storage_js = STORAGE_JS.read_text(encoding="utf-8")
+    script = storage_js + "\n" + advisor_js + "\n" + app_js
+    page = Template(TEMPLATE.read_text(encoding="utf-8"))
+    return page.substitute(
+        STYLE=STYLE.read_text(encoding="utf-8"),
+        SCRIPT=script,
+        DATA=data,
+        ADVISOR_DATA=advisor_data,
+        SNAPSHOT_DATE=snapshot,
     )
 
 
@@ -154,15 +144,17 @@ def main() -> None:
         relic for relic in all_relics
         if not relic.get("pool_id") or int(relic["pool_id"]) <= max_pool
     ]
+    snapshot = snapshot_date()
 
     local_page = build_page(
         relics, all_relics, max_pool,
-        use_icon_cache=True, api_origin="",
+        use_icon_cache=True, api_origin="", snapshot=snapshot,
     )
     pages_page = build_page(
         relics, all_relics, max_pool,
-        use_icon_cache=False, api_origin=api_origin,
+        use_icon_cache=False, api_origin=api_origin, snapshot=snapshot,
     )
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with OUTPUT.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write(local_page)
     PAGES_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
@@ -172,7 +164,7 @@ def main() -> None:
     print(f"Created: {OUTPUT} ({len(relics)} relics, pools {pool_scope})")
     print(f"Created: {PAGES_OUTPUT} (static GitHub Pages copy)")
     print(f"Pages API origin: {api_origin or 'same origin (local server)'}")
-    print("Local page API origin: same origin (relic_app_server.py)")
+    print("Local page API origin: same origin (`python cloud_server.py --dev`)")
 
 
 if __name__ == "__main__":
