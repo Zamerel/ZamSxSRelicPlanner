@@ -45,7 +45,8 @@ to universal fragments for the awakening step (3 shards = 1 universal fragment).
 
 ## Importing a game snapshot
 
-The memory extractor (`relic_tool.py` in the `SxS_Relic_Extractor` package) writes
+[`extractor/relic_tool.py`](extractor/relic_tool.py) reads your relics from the game
+process memory (root/ADB required; no save files, no UI) and writes
 `relics_<PlayerId>_app.json` next to its CSV/JSON:
 
 ```json
@@ -56,6 +57,10 @@ Use **Load recognized relics** and pick that file. The preview lists the star an
 shard change for every relic; untick rows you want to keep, then **Apply changes**.
 Relics that are not in the file keep their current state. The same button still
 accepts a screenshot-recognition JSON file.
+
+The extractor is a standalone, standard-library-only tool and doubles as the
+`SxS_Relic_Extractor` zip for players who do not clone this repository; see
+`extractor/README.md` for setup, options and troubleshooting.
 
 ## Screenshot import
 
@@ -74,6 +79,7 @@ time. If Cloud Run is briefly busy it returns 429 and the page shows
 | `cloud_server.py` | Backend API: Discord login, Firestore collections, screenshot import. |
 | `relic_common.py` | Shared helpers used by the server. |
 | `pull_advisor.py`, `advisor.js` | Pull recommendation model (Python and in-page). |
+| `extractor/` | Memory extractor that exports a collection snapshot for **Load recognized relics** (root/ADB; `extractor/README.md`). |
 | `import_relics_from_screenshot.py` | Screenshot recognition with OpenCV. |
 | `scripts/` | Google Cloud setup and deploy. |
 | `.github/workflows/` | Pages deploy and tests. |

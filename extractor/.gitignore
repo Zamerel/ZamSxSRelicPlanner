@@ -1,0 +1,5 @@
+# Runtime output of the memory extractor (regenerate with `python relic_tool.py all`)
+memdump/
+relic_cache.json
+relics_*.csv
+relics_*.json
