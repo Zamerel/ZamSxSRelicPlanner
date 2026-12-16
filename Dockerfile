@@ -1,6 +1,6 @@
 # Image for the Cloud Run API. The icon cache is baked in at build time, so a
 # cold start does not download 1200+ icons. Only the server and importer run here.
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
