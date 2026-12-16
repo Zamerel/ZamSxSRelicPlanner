@@ -4,5 +4,5 @@
 # the Cloud Run server. Dependabot keeps these pins up to date.
 numpy==2.2.4
 opencv-python-headless==4.12.0.88
-Pillow==11.3.0
+Pillow==13.0.0
 google-cloud-firestore==2.34.3
