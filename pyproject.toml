@@ -18,7 +18,7 @@ dynamic = ["dependencies"]
 [project.optional-dependencies]
 # Kept in sync with requirements-dev.txt; pinned like the runtime dependencies.
 dev = [
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "mypy==2.4.1",
     "pytest==9.2.0",
 ]
