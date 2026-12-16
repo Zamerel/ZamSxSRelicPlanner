@@ -29,6 +29,9 @@ dependencies = { file = ["requirements.txt"] }
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+# The extractor ships as a standalone, dependency-free tool and must stay
+# byte-identical to the zip handed to players, so it is not restyled here.
+extend-exclude = ["extractor"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
@@ -37,15 +40,14 @@ ignore = [
     "B008",  # module-level option parsing is intentional
 ]
 
-[tool.ruff.lint.per-file-ignores]
-"tests/*" = ["B011"]
-
 [tool.mypy]
 python_version = "3.11"
 warn_unused_configs = true
 ignore_missing_imports = true
 check_untyped_defs = false
 disallow_untyped_defs = false
+# Standalone tool, mirrored from the distributable package (see [tool.ruff]).
+exclude = ['(^|[/\\])extractor([/\\]|$)']
 
 [[tool.mypy.overrides]]
 module = ["cv2.*", "google.*"]

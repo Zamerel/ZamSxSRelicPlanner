@@ -89,6 +89,7 @@ from relic_common import (
     canonical_origin,
     expires_iso,
     normalize_owned,
+    normalize_shards,
     now_iso,
     parse_timestamp,
 )
@@ -118,6 +119,7 @@ MAX_UNLOCKED = 17
 DEFAULT_UNLOCKED = MAX_UNLOCKED  # Old clients have every series unlocked.
 
 DEFAULT_PAGES_ORIGIN = "https://zamerel.github.io"
+# Local development server origin allowed by default.
 DEFAULT_LOCAL_ORIGIN = "http://127.0.0.1:8765"
 AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
 TOKEN_URL = "https://discord.com/api/oauth2/token"
@@ -233,12 +235,14 @@ class CollectionConflict(Exception):
     def __init__(
         self,
         owned: dict[str, int],
+        shards: dict[str, int],
         exists: bool,
         updated_at: str | None,
         unlocked: int,
     ) -> None:
         super().__init__("Collection was modified by another device")
         self.owned = owned
+        self.shards = shards
         self.exists = exists
         self.updated_at = updated_at
         self.unlocked = unlocked
@@ -252,31 +256,45 @@ _DEV_SESSIONS: dict[str, dict[str, Any]] = {}
 _DEV_ACCOUNT_COLLECTIONS: dict[str, dict[str, Any]] = {}
 
 
-def dev_read_collection() -> tuple[dict[str, int], bool, str | None, int]:
+def dev_read_collection() -> tuple[dict[str, int], dict[str, int], bool, str | None, int]:
     with _DEV_LOCK:
         if not DEV_COLLECTION_PATH.exists():
-            return {}, False, None, DEFAULT_UNLOCKED
+            return {}, {}, False, None, DEFAULT_UNLOCKED
         data = json.loads(DEV_COLLECTION_PATH.read_text(encoding="utf-8"))
         unlocked = normalize_unlocked(data["unlocked"]) if "unlocked" in data else DEFAULT_UNLOCKED
-        return normalize_owned(data), True, data.get("updated_at"), unlocked
+        return (
+            normalize_owned(data),
+            normalize_shards(data.get("shards")),
+            True,
+            data.get("updated_at"),
+            unlocked,
+        )
 
 
-def dev_write_collection(owned: dict[str, int], unlocked: int, *, expected: str | None = None) -> str:
+def dev_write_collection(
+    owned: dict[str, int],
+    shards: dict[str, int] | None,
+    unlocked: int,
+    *,
+    expected: str | None = None,
+) -> str:
     with _DEV_LOCK:
         current_exists = DEV_COLLECTION_PATH.exists()
-        current_updated = None
+        current_data: dict[str, Any] = {}
         if current_exists:
             try:
-                raw_updated = json.loads(DEV_COLLECTION_PATH.read_text(encoding="utf-8")).get("updated_at")
-                current_updated = str(raw_updated) if raw_updated is not None else None
+                current_data = json.loads(DEV_COLLECTION_PATH.read_text(encoding="utf-8"))
             except (OSError, ValueError):
-                current_updated = None
+                current_data = {}
+        raw_updated = current_data.get("updated_at") if current_exists else None
+        current_updated = str(raw_updated) if raw_updated is not None else None
         if expected is not None and expected != current_updated:
             current = dev_read_collection()
-            raise CollectionConflict(current[0], current[1], current[2], current[3])
+            raise CollectionConflict(current[0], current[1], current[2], current[3], current[4])
+        saved_shards = shards if shards is not None else normalize_shards(current_data.get("shards"))
         updated_at = next_timestamp(current_updated)
         payload = json.dumps(
-            {"owned": owned, "unlocked": unlocked, "updated_at": updated_at},
+            {"owned": owned, "shards": saved_shards, "unlocked": unlocked, "updated_at": updated_at},
             ensure_ascii=False,
             indent=2,
         )
@@ -377,18 +395,29 @@ def normalize_unlocked(raw: object) -> int:
     return _normalize_unlocked(raw, MAX_UNLOCKED, DEFAULT_UNLOCKED)
 
 
-def validated_collection_payload(raw: object) -> tuple[dict[str, int], int]:
-    owned = normalize_owned(
-        raw,
-        valid_ids=known_relic_ids(),
-        max_entries=MAX_OWNED_ENTRIES,
+def validated_collection_payload(
+    raw: object,
+) -> tuple[dict[str, int], dict[str, int] | None, int]:
+    """Validates a collection write.
+
+    Returns ``(owned, shards, unlocked)``. ``shards`` is ``None`` when an older
+    client omits the field, so the stored shard inventory can be preserved.
+    """
+    known = known_relic_ids()
+    owned = normalize_owned(raw, valid_ids=known, max_entries=MAX_OWNED_ENTRIES)
+    has_shards = isinstance(raw, dict) and "shards" in raw
+    shards = (
+        normalize_shards(raw, valid_ids=known, max_entries=MAX_OWNED_ENTRIES)
+        if has_shards
+        else None
     )
     unlocked = normalize_unlocked(raw.get("unlocked")) if isinstance(raw, dict) else DEFAULT_UNLOCKED
-    return owned, unlocked
+    return owned, shards, unlocked
 
 
 def collection_payload(
     owned: dict[str, int],
+    shards: dict[str, int],
     exists: bool,
     updated_at: str | None,
     unlocked: int,
@@ -396,6 +425,7 @@ def collection_payload(
 ) -> dict:
     return {
         "owned": owned,
+        "shards": shards,
         "exists": exists,
         "updated_at": updated_at,
         "file": "collection.json",
@@ -505,24 +535,28 @@ def session_user(token: str | None) -> dict[str, str] | None:
     }
 
 
-def read_account_collection(discord_id: str) -> tuple[dict[str, int], bool, str | None, int]:
+def read_account_collection(
+    discord_id: str,
+) -> tuple[dict[str, int], dict[str, int], bool, str | None, int]:
     if DEV_MODE:
         with _DEV_LOCK:
             record = _DEV_ACCOUNT_COLLECTIONS.get(discord_id)
             if not record:
-                return {}, False, None, DEFAULT_UNLOCKED
+                return {}, {}, False, None, DEFAULT_UNLOCKED
             return (
                 dict(record["owned"]),
+                dict(record.get("shards", {})),
                 True,
                 str(record["updated_at"]),
                 int(record["unlocked"]),
             )
     document = firestore_db().collection("collections").document(discord_id).get()
     if not document.exists:
-        return {}, False, None, DEFAULT_UNLOCKED
+        return {}, {}, False, None, DEFAULT_UNLOCKED
     data = document.to_dict() or {}
     return (
         normalize_owned(data.get("owned")),
+        normalize_shards(data.get("shards")),
         True,
         data.get("updated_at"),
         normalize_unlocked(data.get("unlocked")),
@@ -533,8 +567,8 @@ def write_account_collection(
     discord_id: str,
     raw: object,
     expected_updated_at: str | None = None,
-) -> tuple[dict[str, int], str, int]:
-    owned, unlocked = validated_collection_payload(raw)
+) -> tuple[dict[str, int], dict[str, int], str, int]:
+    owned, shards, unlocked = validated_collection_payload(raw)
     if DEV_MODE:
         with _DEV_LOCK:
             record = _DEV_ACCOUNT_COLLECTIONS.get(discord_id)
@@ -543,26 +577,34 @@ def write_account_collection(
                 if record:
                     raise CollectionConflict(
                         dict(record["owned"]),
+                        dict(record.get("shards", {})),
                         True,
                         current_updated,
                         int(record["unlocked"]),
                     )
-                raise CollectionConflict({}, False, None, DEFAULT_UNLOCKED)
+                raise CollectionConflict({}, {}, False, None, DEFAULT_UNLOCKED)
+            saved_shards = (
+                shards
+                if shards is not None
+                else normalize_shards(record.get("shards")) if record else {}
+            )
             updated_at = next_timestamp(current_updated)
             _DEV_ACCOUNT_COLLECTIONS[discord_id] = {
                 "owned": owned,
+                "shards": saved_shards,
                 "unlocked": unlocked,
                 "updated_at": updated_at,
             }
-            return owned, updated_at, unlocked
+            return owned, saved_shards, updated_at, unlocked
 
     updated_at = now_iso()
-    payload = {"owned": owned, "unlocked": unlocked, "updated_at": updated_at}
     db = firestore_db()
     reference = db.collection("collections").document(discord_id)
+    current_shards: dict[str, int] = shards or {}
+    payload: dict[str, Any] = {}
 
     def _check_and_apply(transaction=None) -> None:
-        nonlocal updated_at
+        nonlocal updated_at, current_shards, payload
         snapshot = reference.get(transaction=transaction) if transaction is not None else reference.get()
         current_data = (snapshot.to_dict() or {}) if snapshot.exists else {}
         current_updated = current_data.get("updated_at") if snapshot.exists else None
@@ -571,13 +613,24 @@ def write_account_collection(
             if snapshot.exists:
                 raise CollectionConflict(
                     normalize_owned(current_data.get("owned")),
+                    normalize_shards(current_data.get("shards")),
                     True,
                     current_updated_text,
                     normalize_unlocked(current_data.get("unlocked")),
                 )
-            raise CollectionConflict({}, False, None, DEFAULT_UNLOCKED)
+            raise CollectionConflict({}, {}, False, None, DEFAULT_UNLOCKED)
+        if shards is None:
+            # Older clients do not send shards: keep whatever the account already has.
+            current_shards = normalize_shards(current_data.get("shards"))
+        else:
+            current_shards = shards
         updated_at = next_timestamp(current_updated_text)
-        payload["updated_at"] = updated_at
+        payload = {
+            "owned": owned,
+            "shards": current_shards,
+            "unlocked": unlocked,
+            "updated_at": updated_at,
+        }
         if transaction is not None:
             transaction.set(reference, payload)
         else:
@@ -595,7 +648,7 @@ def write_account_collection(
         _commit(transaction)
     else:  # pragma: no cover - fallback for simple fake clients in tests
         _check_and_apply()
-    return owned, updated_at, unlocked
+    return owned, current_shards, updated_at, unlocked
 
 
 def discord_json(url: str, data: bytes | None = None, headers: dict[str, str] | None = None) -> dict:
@@ -829,14 +882,14 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 user = self.current_user()
                 if user:
-                    owned, exists, updated_at, unlocked = read_account_collection(user["id"])
+                    owned, shards, exists, updated_at, unlocked = read_account_collection(user["id"])
                 elif DEV_MODE:
-                    owned, exists, updated_at, unlocked = dev_read_collection()
+                    owned, shards, exists, updated_at, unlocked = dev_read_collection()
                 else:
-                    owned, exists, updated_at, unlocked = {}, False, None, DEFAULT_UNLOCKED
+                    owned, shards, exists, updated_at, unlocked = {}, {}, False, None, DEFAULT_UNLOCKED
                 self.send_json(
                     HTTPStatus.OK,
-                    collection_payload(owned, exists, updated_at, unlocked, user),
+                    collection_payload(owned, shards, exists, updated_at, unlocked, user),
                 )
             except Exception as error:
                 self.send_internal_error(error, "GET /api/collection")
@@ -855,7 +908,6 @@ class Handler(BaseHTTPRequestHandler):
                     {
                         "authenticated": user is not None,
                         "auth_enabled": auth_configured(),
-                        "screenshot_import": True,
                         "user": user,
                     },
                 )
@@ -999,27 +1051,30 @@ class Handler(BaseHTTPRequestHandler):
                         expected = str(candidate) if candidate is not None else None
                     if expected is not None:
                         expected = expected.strip().strip('"').strip() or None
-                    saved, updated_at, unlocked = write_account_collection(
+                    saved, saved_shards, updated_at, unlocked = write_account_collection(
                         user["id"],
                         payload,
                         expected_updated_at=expected,
                     )
                     exists = True
                 elif DEV_MODE:
-                    saved, unlocked = validated_collection_payload(payload)
-                    updated_at = dev_write_collection(saved, unlocked)
+                    saved, maybe_shards, unlocked = validated_collection_payload(payload)
+                    updated_at = dev_write_collection(saved, maybe_shards, unlocked)
+                    _, saved_shards, _, _, _ = dev_read_collection()
                     exists = True
                 else:
-                    saved, unlocked = validated_collection_payload(payload)
+                    saved, maybe_shards, unlocked = validated_collection_payload(payload)
+                    saved_shards = maybe_shards or {}
                     updated_at = now_iso()
                     exists = False
                 self.send_json(
                     HTTPStatus.OK,
-                    collection_payload(saved, exists, updated_at, unlocked, user),
+                    collection_payload(saved, saved_shards, exists, updated_at, unlocked, user),
                 )
             except CollectionConflict as conflict:
                 current = collection_payload(
                     conflict.owned,
+                    conflict.shards,
                     conflict.exists,
                     conflict.updated_at,
                     conflict.unlocked,
@@ -1076,7 +1131,7 @@ class Handler(BaseHTTPRequestHandler):
                 image_path = Path(temporary) / "screenshot.png"
                 result_path = Path(temporary) / "result.json"
                 image_path.write_bytes(image_data)
-                completed = subprocess.run(
+                subprocess.run(
                     [
                         sys.executable,
                         str(ROOT / "import_relics_from_screenshot.py"),
@@ -1093,7 +1148,6 @@ class Handler(BaseHTTPRequestHandler):
                     timeout=IMPORT_TIMEOUT_SECONDS,
                 )
                 response = json.loads(result_path.read_text(encoding="utf-8"))
-                response["message"] = completed.stdout.strip()
             self.send_json(HTTPStatus.OK, response)
         except subprocess.TimeoutExpired:
             self.send_json(HTTPStatus.GATEWAY_TIMEOUT, {"error": "Screenshot import timed out"})

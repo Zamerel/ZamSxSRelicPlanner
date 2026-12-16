@@ -5,8 +5,8 @@
 [![Deploy Cloud Run API](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/deploy-cloud-run.yml/badge.svg)](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/deploy-cloud-run.yml)
 
 An **unofficial** companion planner for Sword x Staff players: browse 1,379 relics,
-track your collection and stars, plan relic slots and levels, import owned relics
-from a screenshot, and get data-driven pull recommendations.
+track your collection, stars and shards, import owned relics from a screenshot or a
+game snapshot, and get data-driven pull recommendations.
 
 **Live app:** <https://zamerel.github.io/ZamSxSRelicPlanner/>
 
@@ -18,11 +18,12 @@ from a screenshot, and get data-driven pull recommendations.
 
 - **Screenshot importer:** OpenCV card/rarity/star detection with an exact slot/id/stars
   regression suite over **13 screenshots** — currently **161/161 relics matched (100%)**.
-- **Pull advisor:** expected-value model of relic fragments, universal fragments, pity,
-  set bonuses and star growth. The in-page JS engine is checked against the Python model
-  by a **Python/JS parity test**, and the UI labels the result as an **estimated score**.
-- **Collection tools:** Owned/unowned filters, star tracking, 4 slots per element with
-  normal + seasonal level rules, series unlock order, and optional Discord sync.
+- **Pull advisor:** expected-value model of relic fragments, universal fragments, owned
+  shards, stat weights, pity, set bonuses and star growth. The in-page JS engine is
+  checked against the Python model by a **Python/JS parity test**, and the UI labels the
+  result as an **estimated score**.
+- **Collection tools:** Owned/unowned filters, star and shard tracking, series unlock
+  order, JSON/snapshot import, and optional Discord sync.
 - **Tested backend:** pytest coverage for auth/redirect helpers, session hashing and
   expiry, rate limiting, image-size validation, collection optimistic concurrency,
   scraper stat calculations and generic error responses.
@@ -63,28 +64,56 @@ docker compose up --build
    to sync your collection; without signing in it stays in your browser.
 2. Browse by **series** or **element**, switch between **Owned** and **Unowned**, and use
    **Unlocked through** to lock later series.
-3. Click **Add** on a relic, use **+ / −** for stars (0–6), or **Remove**.
-4. Open **Relic slots** to assign 4 relics per element and set their levels.
-5. Open **Pull advisor** for the best series per pull rarity. Scores are **estimated**
+3. Click **Add** on a relic, use **+ / −** for stars (0–6), or **Remove**. Owned relics
+   also show a **Shards** field with the number of shard pieces you have for that relic.
+4. Open **Pull advisor** for the five best series per pull rarity. Scores are **estimated**
    from the model's assumptions (not an official game calculation).
-6. Add relics from a screenshot with **Choose screenshot**, **Paste screenshot** or
+5. Add relics from a screenshot with **Choose screenshot**, **Paste screenshot** or
    Ctrl+V. Pick the element first; screenshots are recognized in parallel with retries.
+6. Or import a whole snapshot from the memory extractor with **Load recognized relics**
+   (see below).
 
-### Relic slots and levels
+## Pull advisor
 
-- Each element has **4 slots**; a slotted relic gets **+20% stats**.
-- Each slot has a level: **normal** levels up to the season limit, or **seasonal** above it.
-- The normal limit is **10** in S1 and grows by **3** per season (S1 = 10, S2 = 13, S3 = 16, ...).
-- Slot levels cannot differ by more than **1** across **all** slots (all elements).
-- A relic not in a slot uses the **lowest slot level of its element**.
+The **Pull advisor** shows the five best series for each pull rarity based on your
+collection. It works offline and updates live. Recommendations use **level 16** relic
+stats and are an **estimated score** of expected value per pull (not an official game
+calculation).
 
-### Pull advisor assumptions
+Open **Stat weights** inside the advisor to group relic stats and give each group a
+weight from 0 to 10. Unassigned stats count as 1.0, and equal weights keep the default
+ranking. A weight of 0 ignores the group. Stat groups are stored in the browser only.
 
-Recommendations are computed for **level 16** relics (the same level as the shipped data)
-and are an **estimated score** of expected value per pull. The model assumes +20% base
-power per star, a larger awaken step inferred from the game's star tables, 3:1
-relic-fragment-to-universal-fragment conversion and the published pull rates with pity.
-See `pull_advisor.py` for the full model.
+Owned shards are part of the model: they pay the next crafting/star upgrades of that
+relic first, so only the remaining cost counts. Spare shards can be converted to
+universal fragments for the awakening step (3 shards = 1 universal fragment).
+
+### Advisor assumptions
+
+The model assumes +20% base power per star, a larger awaken step inferred from the
+game's star tables, 3:1 relic-fragment-to-universal-fragment conversion and the
+published pull rates with pity. See `pull_advisor.py` for the full model and the
+`MODEL (assumptions marked A)` notes at the top of that file.
+
+## Importing a game snapshot
+
+[`extractor/relic_tool.py`](extractor/relic_tool.py) reads your relics from the game
+process memory (root/ADB required; no save files, no UI) and writes
+`relics_<PlayerId>_app.json` next to its CSV/JSON:
+
+```json
+{"player_id": 700340600087, "owned": {"<relic id>": 3}, "shards": {"<relic id>": 15}}
+```
+
+Use **Load recognized relics** and pick that file. The preview lists the star and shard
+change for every relic; untick rows you want to keep, then **Apply changes**. Relics that
+are not in the file keep their current state. The same button still accepts a
+screenshot-recognition JSON file.
+
+The extractor is a standalone, standard-library-only tool and doubles as the
+`SxS_Relic_Extractor` zip for players who do not clone this repository; see
+[`extractor/README.md`](extractor/README.md) for setup, options, safety notes and
+troubleshooting.
 
 ## Development
 
@@ -123,6 +152,7 @@ python build_relics_app.py
 | `cloud_server.py` | API + `--dev` local server: OAuth, Firestore/file collections, screenshot import. |
 | `relic_common.py` | Pure helpers: origin canonicalisation, `next` validation, cookies, normalisation. |
 | `pull_advisor.py` | Pull recommendation model and CLI. |
+| `extractor/` | Memory extractor that exports a collection snapshot for **Load recognized relics** (root/ADB; see `extractor/README.md`). |
 | `import_relics_from_screenshot.py` | OpenCV screenshot recognizer (dataclass result, dimension guard). |
 | `scripts/` | One-time GCP setup (incl. TTL + WIF) and manual PowerShell deploy. |
 | `.github/workflows/` | Tests, Pages deploy (gated on tests), Cloud Run deploy (WIF). |
@@ -133,14 +163,15 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for diagrams and the security model.
 
 ## Data and licensing
 
-- **Code:** released under the Unlicense; see [`LICENSE`](LICENSE).
+- **Code:** released under the Unlicense; see [`LICENSE`](LICENSE). This includes the
+  scripts and the extractor code in `extractor/`.
 - **Scraped data and icons:** `outputs/relics*.json`, `outputs/set-bonuses.json`,
-  `outputs/element-icons/` and the test fixtures/icons are derived from Purrwikimania
-  and remain the property of their respective owners. The Unlicense does **not** apply
-  to them; see [`DATA-LICENSE.md`](DATA-LICENSE.md). Keep the attribution link and obtain
-  permission before redistributing them.
-- **No game client extraction code/assets** (memory extractors, game-derived files or
-  extracted game assets) are tracked in this repository. Data comes from public pages on
-  Purrwikimania. If you keep a personal extractor script outside version control, it is
-  not part of this project's lint/type target (`pyproject.toml` targets Python 3.11);
-  older local extractor helpers may still need Python 3.8+.
+  `outputs/element-icons/`, the test fixtures/icons and icon images fetched at runtime
+  are derived from Purrwikimania and remain the property of their respective owners. The
+  Unlicense does **not** apply to them; see [`DATA-LICENSE.md`](DATA-LICENSE.md). Keep the
+  attribution link and obtain permission before redistributing them.
+- **Extractor catalog and usage:** `extractor/relic_data/` bundles relic names/ids and
+  shard-name mappings needed by the extractor. Reading game process memory requires root
+  or ADB and may be subject to the game's terms of service; see
+  [`extractor/README.md`](extractor/README.md). No game client binaries or save files are
+  included in this repository.

@@ -132,8 +132,8 @@ def test_normalise_builds_rows_and_stats_by_star() -> None:
     assert row["set_name"] == "Set Nine"
     assert row["pool_name"] == "Sylvan Relics"
     assert row["map_name"] == "Verdantglade"
-    assert row["region_name"] == "Region One"
-    assert row["region_id"] == "1"
+    # Removed unused record fields are not written.
+    assert "region_name" not in row and "region_id" not in row
     # Burn has 3 triggers at level 16: 5000 // 3 = 1666 per trigger -> 4998 shown
     assert row["calculated_stats"] == "ATK +1,000; Crit Rate +50%; Burn +49.98%"
     assert set(row["calculated_stats_by_star"]) == {str(s) for s in range(7)}

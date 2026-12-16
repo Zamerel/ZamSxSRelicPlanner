@@ -11,6 +11,7 @@ from relic_common import (
     expires_iso,
     make_cookie,
     normalize_owned,
+    normalize_shards,
     normalize_unlocked,
     parse_timestamp,
     validate_next,
@@ -126,6 +127,18 @@ def test_normalize_owned_validation() -> None:
         normalize_owned({"1": 2, "999": 0}, valid_ids={"1", "2"})
     with pytest.raises(ValueError, match="too many entries"):
         normalize_owned({"1": 0, "2": 0, "3": 0}, max_entries=2)
+
+
+def test_normalize_shards_shape_and_validation() -> None:
+    assert normalize_shards(None) == {}
+    assert normalize_shards([]) == {}
+    assert normalize_shards({"1": 15, "2": "3", "3": 0, "4": "bad"}) == {"1": 15, "2": 3}
+    assert normalize_shards({"shards": {"1": 4}}) == {"1": 4}
+    assert normalize_shards({"shards": {"1": 4}}, valid_ids={"1"}, max_entries=1) == {"1": 4}
+    with pytest.raises(ValueError, match="Unknown relic id"):
+        normalize_shards({"999": 1}, valid_ids={"1"})
+    with pytest.raises(ValueError, match="too many entries"):
+        normalize_shards({"1": 1, "2": 1}, max_entries=1)
 
 
 @pytest.mark.parametrize(

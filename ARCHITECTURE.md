@@ -33,7 +33,7 @@ cloud_server.py on Cloud Run
    ├── Firestore
    │     users/{discord_id}              profile + created_at/updated_at
    │     sessions/{sha256(token)}        expires_at (Firestore TTL policy)
-   │     collections/{discord_id}        owned stars, unlocked count, updated_at
+   │     collections/{discord_id}        owned stars, shards, unlocked count, updated_at
    │                                     (optimistic concurrency via If-Match/transaction)
    └── /api/import-screenshot
          │ auth required (unless --dev) + per-IP sliding-window rate limit
@@ -62,9 +62,10 @@ the collection is stored in `outputs/collection.json`; no cloud credentials are 
   userinfo URLs are rejected.
 - **CSRF/CORS:** writes require `X-Requested-With: RelicApp` and an allowlisted or
   same-origin `Origin`; POST bodies are limited to 8 MB.
-- **Collection writes:** keys must be known relic ids, entries are capped, and
-  `updated_at` is a strictly increasing version checked with `If-Match`/a Firestore
-  transaction; conflicts return `409` with the current state.
+- **Collection writes:** owned and shard keys must be known relic ids, entries are
+  capped, and `updated_at` is a strictly increasing version checked with
+  `If-Match`/a Firestore transaction; conflicts return `409` with the current state.
+  Writes from older clients that omit `shards` preserve the stored shard inventory.
 - **Error handling:** unexpected exceptions are logged server-side with tracebacks and
   return a generic `{"error": "Internal server error"}` body.
 - **Screenshot endpoint:** requires a signed-in Discord session in Cloud Run (disabled

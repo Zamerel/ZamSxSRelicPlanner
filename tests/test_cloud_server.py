@@ -178,48 +178,83 @@ def test_validate_screenshot_bytes_rejects_invalid_and_oversized(monkeypatch: py
 
 def test_collection_payload_validation(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cs, "known_relic_ids", lambda: frozenset({"1", "2"}))
-    owned, unlocked = cs.validated_collection_payload({"owned": {"1": 3, "2": "9"}, "unlocked": 5})
+    owned, shards, unlocked = cs.validated_collection_payload(
+        {"owned": {"1": 3, "2": "9"}, "shards": {"1": 15, "2": 0}, "unlocked": 5}
+    )
     assert owned == {"1": 3, "2": 6}
+    assert shards == {"1": 15}
     assert unlocked == 5
+
+    # Older clients omit shards; callers preserve the stored shard inventory.
+    owned, shards, unlocked = cs.validated_collection_payload({"owned": {"1": 3}, "unlocked": 4})
+    assert owned == {"1": 3}
+    assert shards is None
+    assert unlocked == 4
 
     with pytest.raises(ValueError, match="Unknown relic id"):
         cs.validated_collection_payload({"owned": {"1": 3, "999": 0}})
+    with pytest.raises(ValueError, match="Unknown relic id"):
+        cs.validated_collection_payload({"owned": {"1": 3}, "shards": {"999": 1}})
 
     monkeypatch.setattr(cs, "MAX_OWNED_ENTRIES", 2)
     with pytest.raises(ValueError, match="too many entries"):
         cs.validated_collection_payload({"owned": {"1": 0, "2": 0, "3": 0}})
+    with pytest.raises(ValueError, match="too many entries"):
+        cs.validated_collection_payload({"owned": {"1": 0}, "shards": {"1": 1, "2": 1, "3": 1}})
 
 
 def test_dev_collection_conditional_write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cs, "DEV_MODE", True)
     monkeypatch.setattr(cs, "DEV_COLLECTION_PATH", tmp_path / "collection.json")
-    first = cs.dev_write_collection({"1": 2}, 4)
-    assert cs.dev_read_collection() == ({"1": 2}, True, first, 4)
+    first = cs.dev_write_collection({"1": 2}, {"1": 7}, 4)
+    assert cs.dev_read_collection() == ({"1": 2}, {"1": 7}, True, first, 4)
 
-    second = cs.dev_write_collection({"1": 3}, 5, expected=first)
+    # Omitting shards (an older client) keeps the existing shard inventory.
+    second = cs.dev_write_collection({"1": 3}, None, 5, expected=first)
+    assert cs.dev_read_collection() == ({"1": 3}, {"1": 7}, True, second, 5)
+
     with pytest.raises(cs.CollectionConflict) as excinfo:
-        cs.dev_write_collection({"1": 4}, 6, expected=first)
+        cs.dev_write_collection({"1": 4}, {"1": 0}, 6, expected=first)
     conflict = excinfo.value
     assert conflict.exists is True
     assert conflict.owned == {"1": 3}
+    assert conflict.shards == {"1": 7}
     assert conflict.updated_at == second
     assert conflict.unlocked == 5
+
+    # Collections written before shards existed still load with an empty map.
+    (tmp_path / "collection.json").write_text(
+        json.dumps({"owned": {"1": 2}, "unlocked": 3, "updated_at": second}),
+        encoding="utf-8",
+    )
+    assert cs.dev_read_collection() == ({"1": 2}, {}, True, second, 3)
 
 
 def test_account_collection_conditional_write_firestore(
     fake_db: FakeDB, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(cs, "known_relic_ids", lambda: None)
-    owned, first, unlocked = cs.write_account_collection("7", {"owned": {"1": 2}, "unlocked": 3})
-    assert (owned, unlocked) == ({"1": 2}, 3)
+    owned, shards, first, unlocked = cs.write_account_collection(
+        "7", {"owned": {"1": 2}, "shards": {"1": 9}, "unlocked": 3}
+    )
+    assert (owned, shards, unlocked) == ({"1": 2}, {"1": 9}, 3)
     read = cs.read_account_collection("7")
-    assert read == ({"1": 2}, True, first, 3)
+    assert read == ({"1": 2}, {"1": 9}, True, first, 3)
 
-    cs.write_account_collection("7", {"owned": {"1": 4}, "unlocked": 4}, expected_updated_at=first)
+    # An older client without shards updates stars/unlocked but keeps shards.
+    _, shards, second, _ = cs.write_account_collection(
+        "7", {"owned": {"1": 4}, "unlocked": 4}, expected_updated_at=first
+    )
+    assert shards == {"1": 9}
+    assert cs.read_account_collection("7") == ({"1": 4}, {"1": 9}, True, second, 4)
+
     with pytest.raises(cs.CollectionConflict) as excinfo:
-        cs.write_account_collection("7", {"owned": {"1": 5}, "unlocked": 4}, expected_updated_at=first)
-    assert excinfo.value.updated_at != first
+        cs.write_account_collection(
+            "7", {"owned": {"1": 5}, "shards": {"1": 1}, "unlocked": 4}, expected_updated_at=first
+        )
+    assert excinfo.value.updated_at == second
     assert excinfo.value.owned == {"1": 4}
+    assert excinfo.value.shards == {"1": 9}
 
 
 # --------------------------------------------------------------------- HTTP layer
@@ -274,16 +309,18 @@ def test_health_and_collection_endpoints(tmp_path: Path, monkeypatch: pytest.Mon
         status, body = request_json(
             f"{base}/api/collection",
             method="POST",
-            payload={"owned": {"10": 2}, "unlocked": 4},
+            payload={"owned": {"10": 2}, "shards": {"10": 5}, "unlocked": 4},
             headers=write_headers,
         )
         assert status == 200
         assert body["owned"] == {"10": 2}
+        assert body["shards"] == {"10": 5}
         assert body["unlocked"] == 4
         assert body["updated_at"]
 
         status, body = request_json(f"{base}/api/collection")
         assert body["owned"] == {"10": 2} and body["unlocked"] == 4
+        assert body["shards"] == {"10": 5}
 
 
 def test_post_requires_custom_header_and_allowed_origin(

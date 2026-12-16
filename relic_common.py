@@ -1,4 +1,4 @@
-"""Shared helpers for the local and Cloud Run relic servers.
+"""Shared helpers for the Cloud Run relic server.
 
 Only pure, side-effect-free helpers live here: origin canonicalisation, the
 OAuth ``next`` allowlist, cookie building, UTC timestamps and collection
@@ -124,6 +124,37 @@ def normalize_owned(
         raw_stars = _coerce_int(value)
         stars = max(0, min(6, raw_stars)) if raw_stars is not None else 0
         normalized[text_key] = stars
+    return normalized
+
+
+def normalize_shards(
+    raw: object,
+    *,
+    valid_ids: Collection[str] | None = None,
+    max_entries: int | None = None,
+) -> dict[str, int]:
+    """Normalizes the relic-shard inventory to {id: count} (zero counts dropped).
+
+    ``valid_ids`` optionally rejects unknown relic ids and ``max_entries`` caps
+    the number of stored entries, mirroring ``normalize_owned``.
+    """
+    if isinstance(raw, dict) and "shards" in raw and isinstance(raw["shards"], dict):
+        raw = raw["shards"]
+    if not isinstance(raw, dict):
+        return {}
+    if max_entries is not None and len(raw) > max_entries:
+        raise ValueError(f"Shard inventory has too many entries (maximum {max_entries})")
+    normalized: dict[str, int] = {}
+    for key, value in raw.items():
+        text_key = str(key)
+        if valid_ids is not None and text_key not in valid_ids:
+            raise ValueError(f"Unknown relic id: {text_key}")
+        try:
+            count = _coerce_int(value)
+        except (TypeError, ValueError, OverflowError):
+            count = None
+        if count is not None and count > 0:
+            normalized[text_key] = count
     return normalized
 
 

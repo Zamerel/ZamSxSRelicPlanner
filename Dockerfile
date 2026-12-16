@@ -15,7 +15,7 @@ RUN apt-get update \
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY cloud_server.py relic_common.py import_relics_from_screenshot.py scraper_relics.py ./
+COPY cloud_server.py relic_common.py import_relics_from_screenshot.py ./
 COPY outputs/relics.json outputs/relics.json
 COPY outputs/relic-icon-cache/ outputs/relic-icon-cache/
 

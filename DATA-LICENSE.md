@@ -13,6 +13,7 @@ the public domain by this project:
 - `tests/fixtures/*.png` (game screenshots supplied for regression testing)
 - `tests/fixtures/relic-icons/*.webp` (icon subset used by the offline test suite)
 - icon images fetched at runtime from `https://www.purrwikimania.com/assets/relics/`
+- `extractor/relic_data/` (game-derived relic catalog and shard-name mappings; see below)
 
 Copyright and other rights in that data, imagery, game names and statistics remain with
 Purrwikimania's operator and/or the game's rights holders. They are included here for
@@ -22,11 +23,19 @@ public app or commercially), obtain permission from the site operator or replace
 with data/assets you have the right to use. Keep the attribution link to Purrwikimania
 when sharing the app.
 
-## Game client material
+## Extractor and game-derived catalog
 
-This repository does not include game client files, process-memory extractors, or
-game-derived code/assets. Relic data is collected from public Purrwikimania pages via
-`scraper_relics.py`.
+`extractor/relic_tool.py` is an optional, standalone tool that reads relic data from a
+running game process (root/ADB required) and exports a collection snapshot for the
+planner's **Load recognized relics** import. It does not include game client binaries,
+save files or extracted art assets, and it only reads process memory—use of such a tool
+may be subject to the game's terms of service (see `extractor/README.md`).
+
+`extractor/relic_data/compass_relics.js` and `extractor/relic_data/treasure_names.txt`
+contain relic names, ids, rarity/element metadata and Chinese-name/shard mappings used
+by the extractor. They are included for interoperability with the game and are not
+relicensed into the public domain by this project; rights in that catalog and in game
+names remain with their respective owners.
 
 ## Removing the third-party data
 
