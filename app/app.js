@@ -1109,6 +1109,8 @@
     const advisorBox = document.getElementById('advisor');
     const advisorNote = document.getElementById('advisor-note');
     const advisorTable = document.getElementById('advisor-table');
+    const destinyRelics = document.getElementById('destiny-relics');
+    let selectedRegion = null;
     const statCatalog = advisorData?.stat_catalog || [];
     const statCatalogByKey = new Map(statCatalog.map(item => [item.key, item]));
     const statGroupsKey = 'purrwikimania-stat-groups-v1';
@@ -1288,6 +1290,41 @@
       renderAdvisor();
     });
 
+    function mainStatLabel(relic, stars) {
+      const text = relic.calculated_stats_by_star?.[String(stars)] ?? relic.calculated_stats ?? '';
+      const main = text.includes('; ') ? text.slice(text.lastIndexOf('; ') + 2).trim() : text.trim();
+      const match = main.match(/^(.*?)\s+([+-].*)$/);
+      return match ? `${match[2]} ${match[1]}` : main;
+    }
+    function renderDestinyRelics() {
+      if (!selectedRegion) {
+        destinyRelics.hidden = true;
+        destinyRelics.innerHTML = '';
+        return;
+      }
+      const items = relics
+        .filter(r => r.region_name === selectedRegion.region && String(r.pool_id) === String(selectedRegion.seriesId))
+        .sort((a, b) => qualityOrder.indexOf(a.quality) - qualityOrder.indexOf(b.quality));
+      if (!items.length) {
+        destinyRelics.hidden = true;
+        destinyRelics.innerHTML = '';
+        return;
+      }
+      const cards = items.map(r => {
+        const isOwned = Object.hasOwn(owned, String(r.id));
+        const stars = isOwned ? owned[String(r.id)] || 0 : 0;
+        const stat = mainStatLabel(r, stars);
+        return `<div class="destiny-card q-${esc(r.quality)}${isOwned ? '' : ' unowned'}" title="${esc(r.name)} — ${esc(qualityLabel(r.quality))}" aria-label="${esc(r.name)}, ${stars} stars, ${esc(stat)}">
+          <img src="${esc(r.image_url)}" alt="${esc(r.name)}" loading="lazy">
+          <span class="destiny-card-stars" aria-label="${stars} of 6 stars">${stars}★</span>
+          <span class="destiny-card-stat">${esc(stat)}</span>
+        </div>`;
+      }).join('');
+      const seriesName = items[0].pool_name ? `${items[0].map_name || ''} — ${items[0].pool_name}` : (items[0].map_name || '');
+      destinyRelics.innerHTML = `<div class="destiny-relics-head"><strong>${esc(selectedRegion.region)}</strong>${seriesName ? `<span>${esc(seriesName)}</span>` : ''}</div><div class="destiny-cards">${cards}</div>`;
+      destinyRelics.hidden = false;
+    }
+
     function renderAdvisor() {
       if (!advisor) {
         advisorNote.textContent = 'Pull advisor unavailable: run scraper_relics.py (needs outputs/relics-source.json) and rebuild the page.';
@@ -1303,11 +1340,18 @@
       const destinyAllowed = (result.destiny_fruit || []).filter(o => isSeriesUnlocked(o.series_id));
       const destinyBest = destinyAllowed.length ? destinyAllowed[0].ev : 0;
       const destiny = destinyAllowed.map(o => ({ ...o, index: destinyBest ? 100 * o.ev / destinyBest : 0 }));
-      advisorNote.textContent = 'Best series for each pull rarity and best regions for Destiny Fruit, updated with your collection, owned shards and stat weights (index = estimated score based on the advisor model; best series of that rarity / best region = 100; owned/total relics of that rarity in the series; Destiny Fruit drop chances: Rare 1.6%, Epic 0.5%, Legendary 0.15%). Click a series to open it. '
+      if (selectedRegion && !destiny.some(o => o.region === selectedRegion.region && String(o.series_id) === String(selectedRegion.seriesId))) {
+        selectedRegion = null;
+      }
+      advisorNote.textContent = 'Best series for each pull rarity and best regions for Destiny Fruit, updated with your collection, owned shards and stat weights (index = estimated score based on the advisor model; best series of that rarity / best region = 100; owned/total relics of that rarity in the series; Destiny Fruit drop chances: Rare 1.6%, Epic 0.5%, Legendary 0.15%). Click a region to show its relics, or a series to open it. '
         + result.warnings.join(' ')
         + (unlockedCount < unlockOrder.length ? ' Locked series are excluded.' : '');
       const destinyItems = destiny.length && destiny[0].ev > 0
-        ? destiny.slice(0, 5).map((o, i) => `<li${i === 0 ? ' class="best"' : ''}><button type="button" data-advisor-series="${esc(o.series_id)}" title="${esc(o.series)}"><span class="advisor-destiny-name">${esc(o.region)}<small>${esc(o.series)}</small></span><span>${o.index.toFixed(1)}</span></button></li>`).join('')
+        ? destiny.slice(0, 5).map((o, i) => {
+          const open = selectedRegion && o.region === selectedRegion.region && String(o.series_id) === String(selectedRegion.seriesId);
+          const classes = `${i === 0 ? 'best ' : ''}${open ? 'selected' : ''}`.trim();
+          return `<li${classes ? ` class="${classes}"` : ''}><button type="button" data-advisor-region="${esc(o.region)}" data-advisor-region-series="${esc(o.series_id)}" aria-expanded="${Boolean(open)}" title="${esc(o.series)}"><span class="advisor-destiny-name">${esc(o.region)}<small>${esc(o.series)}</small></span><span>${o.index.toFixed(1)}</span></button></li>`;
+        }).join('')
         : '<li><button type="button" disabled>Nothing to gain</button></li>';
       advisorTable.innerHTML = Object.entries(byRarity).map(([rarity, options]) => {
         const items = options.length && options[0].ev > 0
@@ -1315,9 +1359,22 @@
           : '<li><button type="button" disabled>Nothing to gain</button></li>';
         return `<div class="advisor-col"><h3>${esc(rarity)} pulls</h3><ol>${items}</ol></div>`;
       }).join('') + `<div class="advisor-col advisor-destiny"><h3>Destiny Fruit</h3><ol>${destinyItems}</ol></div>`;
+      renderDestinyRelics();
     }
     advisorBox.addEventListener('toggle', renderAdvisor);
     advisorTable.addEventListener('click', event => {
+      const regionButton = event.target.closest('[data-advisor-region]');
+      if (regionButton) {
+        const region = regionButton.dataset.advisorRegion;
+        const seriesId = regionButton.dataset.advisorRegionSeries;
+        if (selectedRegion && selectedRegion.region === region && String(selectedRegion.seriesId) === String(seriesId)) {
+          selectedRegion = null;
+        } else {
+          selectedRegion = { region, seriesId };
+        }
+        renderAdvisor();
+        return;
+      }
       const button = event.target.closest('[data-advisor-series]');
       if (!button) return;
       setFilterMode('series');

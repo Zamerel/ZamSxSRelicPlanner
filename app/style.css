@@ -49,6 +49,18 @@
     .advisor-col li.best button { background: #d5d85f; color: #1d211b; font-weight: 700; border-radius: 6px; }
     .advisor-col small { opacity: .7; font-weight: 400; white-space: nowrap; }
     .advisor-destiny-name small { display: block; white-space: normal; }
+    .advisor-col button[aria-expanded="true"] { outline: 2px solid #8fb4ff; outline-offset: -2px; border-radius: 6px; }
+    .destiny-relics { margin-top: 14px; padding: 10px 12px; border: 1px solid #2b3038; border-radius: 10px; background: #181b20; color: #f3f4f6; }
+    .destiny-relics-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+    .destiny-relics-head strong { font-size: .92rem; }
+    .destiny-relics-head span { color: #aeb6c2; font-size: .78rem; }
+    .destiny-cards { display: flex; flex-wrap: wrap; gap: 10px; }
+    .destiny-card { --quality: #5b9fdf; width: 112px; display: grid; justify-items: center; gap: 4px; padding: 8px 6px 9px; border: 1px solid #2d333d; border-top: 3px solid var(--quality); border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--quality) 24%, #1b2027), #1b2027 68%); }
+    .destiny-card.q-Gold { --quality: #d8ad24; } .destiny-card.q-Orange { --quality: #d87b31; } .destiny-card.q-Purple { --quality: #9a61d7; } .destiny-card.q-Blue { --quality: #5797d5; }
+    .destiny-card img { width: 60px; height: 60px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
+    .destiny-card-stars { color: var(--quality); font-size: .8rem; font-weight: 700; }
+    .destiny-card-stat { min-height: 2.2em; display: grid; place-items: center; text-align: center; color: #eef0f3; font-size: .74rem; line-height: 1.15; }
+    .destiny-card.unowned { filter: grayscale(1); opacity: .45; }
     #count { margin: 12px 0 18px; font-weight: 600; }
     #list { display: grid; gap: 22px; }
     .quality-section { --quality: #5b9fdf; }

@@ -190,7 +190,8 @@ The card's stat line follows the selected star count: the page uses
   value of one fruit use: the chances to drop a whole relic assigned to that region are
   Rare 1.6%, Epic 0.5% and Legendary 0.15%, and each whole relic is worth its fragment
   conversion in the same model. The row shows the region, its series and the index (best
-  region = 100). Regions of blocked series are filtered out.
+  region = 100). Regions of blocked series are filtered out. Clicking a region opens a
+  compact row of its relics: image, star count and main stat; unowned relics are greyed out.
 - Clicking a series switches the page to Series mode and opens that series.
 - Blocked series are filtered out of the advisor.
 - The ranking updates live when the collection or the stat weights change.

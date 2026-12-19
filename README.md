@@ -69,8 +69,8 @@ docker compose up --build
 3. Click **Add** on a relic, use **+ / −** for stars (0–6), or **Remove**. Owned relics
    also show a **Shards** field with the number of shard pieces you have for that relic.
 4. Open **Pull advisor** for the five best series per pull rarity, plus the best regions
-   for **Destiny Fruit**. Scores are **estimated** from the model's assumptions (not an
-   official game calculation).
+   for **Destiny Fruit** (click a region to see its relics). Scores are **estimated**
+   from the model's assumptions (not an official game calculation).
 5. Add relics from a screenshot with **Choose screenshot**, **Paste screenshot** or
    Ctrl+V. Pick the element first; screenshots are recognized in parallel with retries.
 6. Or import a whole snapshot from the memory extractor with **Load recognized relics**
