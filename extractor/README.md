@@ -43,7 +43,7 @@ Generated at runtime (safe to delete):
 |---|---|
 | **Python 3** | Python **3.9 or newer** (3.11/3.12 recommended). Standard library only — nothing to `pip install`. `numpy` is optional and only speeds up parsing. |
 | **Emulator or phone** | BlueStacks 5 (tested), or LDPlayer / MuMu / Nox, or a rooted Android phone. |
-| **Root (`su`)** | Reading `/proc/<pid>/mem` requires root. Root is **separate from ADB**: enabling ADB / USB debugging is not enough. BlueStacks up to 5.22.130 (tested: 5.22.71.1006): Settings → Advanced → Root access. Newer BlueStacks builds removed that switch — use LDPlayer 9 (see below). On a phone: the phone must be rooted. |
+| **Root (`su`)** | Reading `/proc/<pid>/mem` requires root. Root is **separate from ADB**: enabling ADB / USB debugging is not enough. BlueStacks up to 5.22.130 (tested: 5.22.71.1006): per-instance key `bst.instance.<Name>.enable_root_access="1"` in `bluestacks.conf` (the UI switch is often hidden; see Step 3). BlueStacks 5.22.150+ does not allow root — use LDPlayer 9 (see below). On a phone: the phone must be rooted. |
 | **ADB** | Auto-detected in BlueStacks, LDPlayer, MuMu, Nox and `PATH`. Can be set with `--adb`. |
 | **Game running** | The emulator/phone must be on with Sword x Staff launched and logged in. |
 | **Disk space** | About **2 GB free on the PC** for a slim scan (3 GB to be safe; `--full` needs ~3.5 GB). In the default stream mode nothing is written to the emulator. |
@@ -85,16 +85,19 @@ marked "verify".
 **ADB and root are two separate switches.** ADB (Android Debug Bridge) only lets
 the PC talk to the emulator; it does **not** give root. You need both enabled.
 
-> **No "Root access" switch in Settings → Advanced?** Newer BlueStacks 5.22 builds
-> (5.22.150 and later, e.g. 5.22.232) no longer show root in the UI — only ADB is
-> there — and the old config-file trick does not give a working `su` on them.
-> Check your version in Settings → About. Two practical choices:
+> **No "Root access" switch in Settings → Advanced?** Many BlueStacks 5.22 builds
+> hide it — only Android Debug Bridge is shown. The setting still exists per
+> instance in `C:\ProgramData\BlueStacks_nxt\bluestacks.conf` as
+> `bst.instance.<Instance>.enable_root_access="1"`.
 >
-> - **Use LDPlayer 9 instead** — the simplest option; it still has an official
->   root switch. See [Another emulator or a rooted phone](#another-emulator-or-a-rooted-phone).
-> - **Install an older BlueStacks 5 build that still has the switch**, for example
->   **5.22.71.1006** (tested with this tool; Settings → Advanced shows both ADB
->   and Root access), and turn off auto-update.
+> - **Builds up to 5.22.130** (tested: **5.22.71.1006**): that key still unlocks
+>   `su`, so you can switch root on by editing the file — see
+>   [BlueStacks without the root switch](#bluestacks-without-the-root-switch).
+> - **Builds 5.22.150 and later** (e.g. 5.22.232): the key no longer gives a
+>   working `su` (root is limited to a signed whitelist and a modified instance
+>   can be shut down). Check your version in Settings → About; use **LDPlayer 9**
+>   instead (see [Another emulator or a rooted phone](#another-emulator-or-a-rooted-phone))
+>   or install an older build such as 5.22.71.1006 and turn off auto-update.
 >
 > BlueStacks X (cloud) never has root.
 
@@ -115,6 +118,27 @@ You can check by hand in `cmd` (use your BlueStacks install path):
 The first command must show `uid=2000(shell)` (this is normal) and the second
 must show `uid=0(root)`. If the second prints `su: not found` or `Permission
 denied`, root is not active — repeat this step and restart BlueStacks.
+
+#### BlueStacks without the root switch
+
+Applies to builds up to 5.22.130. If Settings → Advanced shows only Android Debug
+Bridge, root can still be switched on per instance through the config file:
+
+1. Close BlueStacks completely: exit the player **and** the Multi-Instance Manager
+   (tray icon → Exit).
+2. Open `C:\ProgramData\BlueStacks_nxt\bluestacks.conf` in Notepad (as administrator;
+   make a backup copy first).
+3. Find the key for the instance you play on: `Pie64` is Android 9 (where the game
+   ran in the tested setup), `Rvc64` is Android 11, `Tiramisu64` is Android 13.
+4. Change `bst.instance.<Instance>.enable_root_access="0"` to `"1"`.
+   `bst.feature.rooting` can stay `"0"` — BlueStacks resets it on start and root
+   still works.
+5. Save the file and start BlueStacks. Run the `su -c id` check above: it must print
+   `uid=0(root)`.
+
+Do **not** use this on BlueStacks 5.22.150 or newer: there the flag does not unlock
+a working `su`, and a modified instance can be closed with "Android system doesn't
+meet security requirements". Use LDPlayer 9 instead.
 
 ### Step 4 — Open the Relics screen in the game
 
@@ -190,8 +214,10 @@ Relics that are not in the file keep their current state, so importing twice is 
 
 ## Another emulator or a rooted phone
 
-Newer BlueStacks builds have no root switch, so **LDPlayer 9** is the simplest
-replacement: its root option is part of the official settings.
+BlueStacks 5.22.150+ no longer allows root, so **LDPlayer 9** is the simplest
+replacement: its root option is part of the official settings. (On BlueStacks
+builds up to 5.22.130 you can stay on BlueStacks and use
+[the config-file method](#bluestacks-without-the-root-switch).)
 
 ### LDPlayer 9
 
@@ -360,7 +386,7 @@ to freeze BlueStacks — use it only as a fallback.
 | `adb not found` | Pass `--adb "C:\Program Files\BlueStacks_nxt\HD-Adb.exe"`, or install Android platform-tools and add them to `PATH`. |
 | `No ADB device found` | Start BlueStacks first; check `adb devices`; try `adb connect 127.0.0.1:5555`; pass `--serial`. |
 | `No root (su)` | ADB works but root is not active. **ADB and root are separate switches**: enable Root access in BlueStacks (Settings → Advanced), restart BlueStacks, and check `adb shell su -c id` → `uid=0(root)`. See Step 3. The error prints what `adb shell id`, `su -c id` and `adb root` replied: `su: not found` means root is off; a non-root `uid=` means root was not granted; with several devices pass `--serial`. |
-| There is no Root access switch in BlueStacks (only Android Debug Bridge) | Newer BlueStacks 5.22 builds (5.22.150+, e.g. 5.22.232) removed the root switch, and ADB alone is not root. Use **LDPlayer 9** (Settings → Others → Root permission; see "Another emulator") or install an older BlueStacks build that still has the switch (tested: **5.22.71.1006**) and turn off auto-update. |
+| There is no Root access switch in BlueStacks (only Android Debug Bridge) | The switch is hidden in many 5.22 builds. On builds up to 5.22.130 root still works through the hidden per-instance key `bst.instance.<Name>.enable_root_access="1"` in `bluestacks.conf` (see "BlueStacks without the root switch"). On 5.22.150+ that key no longer gives a working `su`: use LDPlayer 9 or install older BlueStacks (tested: 5.22.71.1006) and turn off auto-update. |
 | `Game Sword x Staff not found (zjcs)` | Pass `--package com.zjcs.android.us` (or the package for your game region). |
 | `PlayerItemData class not found` | The dump is incomplete; run `python relic_tool.py all` again (the tool already retries with `--full` once). |
 | `stars were read for only X/Y relics` | The inventory is not loaded: open the **Relics** screen in game, wait for the list and stars, run again. If more than one emulator or phone is connected, pass `--serial <id from "adb devices">` so the tool reads the right device. |
