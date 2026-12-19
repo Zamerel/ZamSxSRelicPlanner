@@ -1,5 +1,9 @@
 * text=auto eol=lf
 
+# Batch files must keep CRLF: cmd.exe is the only consumer and some versions
+# misparse LF-only scripts.
+*.bat text eol=crlf
+
 *.png binary
 *.webp binary
 *.zip binary
