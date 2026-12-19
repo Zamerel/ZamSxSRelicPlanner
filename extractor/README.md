@@ -1,169 +1,233 @@
 # SxS Relic Extractor
 
-Reads your **Sword x Staff** (`com.zjcs.android.us`) relics **from the game process memory only**.
-No save files, no UI, no network. Structures are located dynamically, so it keeps working
-after every game restart (ASLR) and on different emulators.
+Reads your **Sword x Staff** (`com.zjcs.android.us`) relics **from the running game's
+memory only** — no save files, no screenshots, no UI automation, no network. Structures
+are located dynamically, so it keeps working after a game or emulator restart (ASLR)
+and on different emulators.
 
-For every relic it extracts:
-`id`, English name, Chinese name, element, rarity, **stars (0–5)**, **shards (pieces)**,
-`hitcount`, `active`, quantity. Results are written to CSV and JSON, plus a small
-`_app.json` file that the relic planner imports.
+For every relic it extracts: `id`, English name, Chinese name, element, rarity,
+**stars (0–5)**, **shards (pieces)**, `hitcount`, `active` and quantity. Results are
+written to CSV and JSON, plus a small `_app.json` file that the relic planner imports.
+
+Tested with BlueStacks 5 on Windows 11. Linux and macOS launchers are included, but
+they need a rooted Android emulator or phone.
 
 ---
 
-## Requirements
+## What is in this package
+
+| File | Purpose |
+|---|---|
+| `relic_tool.py` | The extractor itself (one file, standard library only). |
+| `relic_data/compass_relics.js` | Relic catalog: English names, rarity, element. |
+| `relic_data/treasure_names.txt` | Chinese item names and the relic → shard mapping. |
+| `run_windows.bat` | Windows launcher (double-click). |
+| `run.sh` | Linux / macOS launcher. |
+| `README.md` | This file. |
+
+> **Keep the whole folder together.** `relic_tool.py` alone produces no relics: it needs
+> `relic_data/` next to it (or one level above it, or a folder given with `--data-dir`).
+
+Generated at runtime (safe to delete):
+
+- `relics_<PlayerId>.csv`, `relics_<PlayerId>.json` — full results,
+- `relics_<PlayerId>_app.json` — the file you import into the planner,
+- `relic_cache.json` — cache for the fast re-read (valid only in the same game session),
+- `memdump/` — raw memory dump, about 1.3 GB.
+
+---
+
+## What you need
 
 | Requirement | Details |
 |---|---|
-| **Python 3** | Plain Python 3.8+. Standard library only; `numpy` is optional and only makes parsing faster. |
-| **Root (`su`)** | Reading `/proc/<pid>/mem` requires root. **BlueStacks:** Settings → Advanced → Root. **Phone:** must be rooted. |
-| **ADB** | Auto-detected (BlueStacks, LDPlayer, MuMu, Nox, PATH). Can be set with `--adb`. |
-| **Game running** | BlueStacks/emulator with Sword x Staff launched. |
-| **Disk space** | A slim dump is about **1.3 GB on the PC**; `--full` is about **2.5–3 GB**. With the default stream mode nothing is written to the emulator. |
+| **Python 3** | Python **3.9 or newer** (3.11/3.12 recommended). Standard library only — nothing to `pip install`. `numpy` is optional and only speeds up parsing. |
+| **Emulator or phone** | BlueStacks 5 (tested), or LDPlayer / MuMu / Nox, or a rooted Android phone. |
+| **Root (`su`)** | Reading `/proc/<pid>/mem` requires root. BlueStacks: Settings → Advanced → Root access. On a phone: the phone must be rooted. |
+| **ADB** | Auto-detected in BlueStacks, LDPlayer, MuMu, Nox and `PATH`. Can be set with `--adb`. |
+| **Game running** | The emulator/phone must be on with Sword x Staff launched and logged in. |
+| **Disk space** | About **1.5 GB free on the PC** for a slim scan (`--full` needs ~3 GB). In the default stream mode nothing is written to the emulator. |
+| **Time** | The first run takes a few minutes (2–6 min on a typical PC). |
 
 ---
 
-## Quick start
+## Setup from scratch on a new Windows PC
 
-### Windows (easiest)
-1. Start BlueStacks with the game and enable **Root** in BlueStacks settings.
-2. **Open the Relics inventory in game** and wait until the relic list and star levels are visible — this loads the item data into memory.
-3. Double-click **`run_windows.bat`** (or run `python relic_tool.py all` in a terminal).
-4. Wait — the tool streams memory (a couple of minutes) and prints the result.
-5. Output files: **`relics_<PlayerId>.csv`**, **`.json`** and **`_app.json`** in this folder.
-   `relics_<PlayerId>_app.json` is the file the relic planner imports.
+Follow the steps in order. Nothing here needs a command line except the two checks
+marked "verify".
 
-### Linux / macOS
-```bash
-./run.sh
-# or
-python3 relic_tool.py all
+### Step 1 — Install Python 3
+
+1. Open <https://www.python.org/downloads/> and click **Download Python 3.x** (the
+   "Windows installer (64-bit)").
+2. Run the installer. On the first screen **tick "Add python.exe to PATH"**, then click
+   **Install Now**.
+3. Verify: press `Win`, type `cmd`, press Enter, and run:
+
+   ```
+   python --version
+   ```
+
+   You should see `Python 3.x.x`. If Windows opens the Microsoft Store instead, install
+   Python from python.org as described above (the launcher can also fall back to the
+   `py` launcher, which the installer sets up).
+
+### Step 2 — Install BlueStacks and the game
+
+1. Install **BlueStacks 5** from <https://www.bluestacks.com/> and finish its first-run
+   setup.
+2. Open the Play Store inside BlueStacks, sign in with a Google account, and install
+   **Sword x Staff**.
+3. Launch the game and log in to the account whose relics you want to read.
+
+### Step 3 — Enable root in BlueStacks
+
+1. In BlueStacks, click the **gear icon** (Settings) → **Advanced**.
+2. Turn on **Root access** (some versions call it "Android root access").
+3. Accept the restart prompt and start BlueStacks again.
+
+Root is off by default. The extractor prints `[+] root = OK` when it can use `su`.
+If it prints `[!] No root (su)`, repeat this step and restart the emulator.
+
+### Step 4 — Open the Relics screen in the game
+
+1. Start the game and wait until it is fully loaded (no loading spinner).
+2. Open your **Relics** inventory so the relic list and star levels are on screen.
+3. Leave the game on that screen. This is what loads the item data into memory.
+
+If the game is on a different screen, the tool may find only part of the inventory.
+
+### Step 5 — Unpack this package
+
+1. Put `SxS_Relic_Extractor.zip` on your **Desktop** or in **Documents**.
+2. Right-click it → **Extract All…** → **Extract**.
+3. Open the extracted folder `SxS_Relic_Extractor`. It must contain `relic_tool.py`,
+   `run_windows.bat` and the `relic_data` folder.
+
+Do not run the tool from inside the zip preview window, and do not put the folder in
+`C:\Program Files` — the tool writes its output files next to itself.
+
+### Step 6 — Run the extractor
+
+1. Double-click **`run_windows.bat`**.
+2. If Windows shows "Windows protected your PC", click **More info → Run anyway**.
+3. A console window opens and prints progress. The first lines look like this:
+
+   ```
+   [+] adb  = C:\Program Files\BlueStacks_nxt\HD-Adb.exe
+   [+] dev  = 127.0.0.1:5555
+   [+] root = OK
+   [+] game = com.zjcs.android.us
+   [+] pid = 3189
+   [+] slim dump: 30/479 regions, 1289.5 of 2925.6 MB
+   [+] streaming 1289.5 MB straight to ...\memdump ...
+   ```
+
+4. Wait until the window prints the **RESULT** block and `Done.` Do not close it while
+   the dump is running (2–6 minutes).
+
+If the window closes immediately, run the batch file from a terminal instead so you can
+read the error: open the folder, type `cmd` in the address bar and press Enter, then run
+`run_windows.bat`.
+
+### Step 7 — Check the result
+
+The RESULT block looks like this:
+
+```
+=== RESULT ===
+account: 700340600087  relics: 366
+stars : {0: 93, 1: 101, 2: 59, 3: 78, 4: 33, 5: 2}
+shards: relics with shards = 339  total pieces = 9765
+CSV : ...\relics_700340600087.csv
+JSON: ...\relics_700340600087.json
+APP : ...\relics_700340600087_app.json (import this file in the relic planner)
 ```
 
-### Manual / advanced
-```bash
-python relic_tool.py all                  # slim scan (default); streamed straight to the PC
-python relic_tool.py all --full           # every rw region (~2.5-3 GB, use if slim fails)
-python relic_tool.py all --gzip           # same, compressed on the device (less USB traffic)
-python relic_tool.py dump                 # dump only, into ./memdump
-python relic_tool.py extract              # parse an existing ./memdump
-python relic_tool.py extract --pid 700340600087
-python relic_tool.py fast                 # quick live read from cache
-python relic_tool.py fast --refresh       # ignore cache, force a full scan
-python relic_tool.py all --device-dump    # old mode: whole dump on the emulator, then adb pull
-```
+- `account` is your in-game Player ID; the numbers are per star level.
+- Compare `relics` with the owned count in the game (Relics → owned filter). They should
+  match; small differences usually mean the Relics screen was not open (see Step 4).
+- Three files appear in the folder: `.csv`, `.json` and `_app.json`.
+
+### Step 8 — Import into the relic planner
+
+1. Open <https://zamerel.github.io/ZamSxSRelicPlanner/>.
+2. Sign in with Discord if you want the collection saved to your account.
+3. Click **Load recognized relics** and choose `relics_<PlayerId>_app.json`.
+4. The preview shows the star and shard change for every relic. Untick anything you want
+   to keep as it is, then click **Apply changes**.
+
+Relics that are not in the file keep their current state, so importing twice is safe.
 
 ---
 
-## Performance notes
+## Another emulator or a rooted phone
 
-The pipeline has three separate costs:
+The steps are the same, with two differences:
 
-1. **Dumping** `rw-p` regions from `/proc/<pid>/mem` (device-side I/O),
-2. **Pulling** the dump over ADB (transfer),
-3. **Parsing** the dump (CPU).
+1. **Root** must be enabled in that emulator's settings (LDPlayer, MuMu and Nox all have
+   such an option; on a phone you need a rooted device with `su`).
+2. **ADB** must be reachable. The tool auto-detects the usual install paths; if it does
+   not, pass the path and the serial explicitly:
 
-Steps 1–2 are I/O-bound and are done by `dd`/`adb`, so the language of this script
-does not change them. For step 3 the parser was optimised algorithmically:
+   ```bat
+   python relic_tool.py all --adb "C:\LDPlayer\LDPlayer9\adb.exe" --serial 127.0.0.1:5555
+   ```
 
-- class lookup used to do one full pass over the dump per candidate string pointer
-  (25 passes); it now does a single pass and verifies candidates in place,
-- with `numpy` installed, pointer scans are vectorised (optional fast path).
+   For a phone over USB, install the Android **platform-tools** (which contain `adb`),
+   enable **USB debugging** in the phone's developer options, accept the RSA prompt, then:
 
-Measured on a 3.2 GB dump (this machine):
+   ```bat
+   python relic_tool.py all --adb adb --serial <id from "adb devices">
+   ```
 
-| Parse implementation | Time |
-|---|---|
-| original (one pass per pointer) | ~326 s |
-| single-pass candidate scan (no numpy) | ~194 s |
-| with optional `numpy` | ~108 s |
+On Linux/macOS use `./run.sh` (or `python3 relic_tool.py all`) instead of the `.bat` file.
 
-`fast` mode avoids steps 1–3 entirely on later reads: it fetches only the cached
-objects (~1 MB) and finishes in seconds.
+---
 
-After a game/emulator restart the cache is invalid, so the tool must read memory
-again. Streamed mode is the default for `all`: it reads `/proc/<pid>/mem` through
-one `adb exec-out` pipe and writes the regions straight to the PC, so the dump is
-**not copied to device storage and not pulled a second time**. `--gzip` compresses
-the stream with `gzip -1` on the device, which trades a little device CPU for less
-USB traffic.
+## Reading again later
 
-The whole process has ~3 GB of `rw-p` memory, but the extractor only needs the
-il2cpp metadata, the class objects and the Unity GC heap. The default **slim
-scan** keeps:
+The first run writes `relic_cache.json`. While the **same game process** is still
+running, a second read is much faster:
 
-- `global-metadata.dat` (the class-name strings),
-- unnamed regions of at least 4 MB (Unity heap: classes and item objects),
-- `[anon:Mem_*]` regions of at least 4 MB (il2cpp allocator),
-- the writable `libil2cpp.so` mapping.
+```bat
+run_windows.bat fast
+```
 
-On this game that is about **1.3 GB instead of 2.9 GB** (and ~2x faster).
-Dalvik/ashmem regions, graphics buffers and other file mappings are skipped.
-If the slim dump ever misses the live inventory (e.g. a game update changes the
-allocation pattern, or memory left over from an earlier login is bigger than the
-current one), the tool retries automatically with the full dump once; you can
-also force it with `--full`.
-
-The old `--device-dump` mode writes the whole dump to `/data/local/tmp` first and
-then pulls it. That needs ~3 GB free on the emulator, doubles the I/O, and has
-been observed to freeze BlueStacks — use it only as a fallback.
-
-If parsing still feels slow, install numpy with `pip install numpy` (optional).
-
-## Two reading modes
-
-### Full scan (`all` / `dump` + `extract`)
-Reads the memory regions that matter (slim mode, default) or every `rw-p` region
-(`--full`) and scans it. This is the source of truth and survives restarts.
-A slim scan is ~1.3 GB and takes a couple of minutes; `--full` is ~2.9 GB.
-
-### Fast read (`fast`) — cache
-Addresses are stable **within one game session** (same process). After a successful full
-extract the tool stores a cache (`relic_cache.json`):
-
-- process `pid`, `PlayerId`,
-- class addresses (`PlayerItemData`, `ItemParamTreasure`),
-- addresses of item objects.
-
-A later `fast` run then:
-1. checks the cache is still valid (same game process, class still named `PlayerItemData`,
-   objects still carry the right class pointer),
-2. reads only the small needed memory pages (~1 MB instead of ~1 GB),
-3. writes the same CSV/JSON.
-
-If anything does not match (game restarted, new items, wrong account, `--refresh`),
-it **automatically falls back to a full scan**. The fast mode is therefore a convenience,
-not a different data source.
-
-When to use which:
+This reads only the cached objects (about 1 MB instead of 1.3 GB) and typically finishes
+in seconds. If the game or emulator restarted, the cache is invalid and `fast` falls back
+to a full scan automatically. Use `fast --refresh` after new relics or shards appeared.
 
 | Situation | Mode |
 |---|---|
-| First run, or after a game/emulator restart | `all` (automatic fallback handles it anyway) |
-| Re-reading after an upgrade, same session | `fast` |
-| New relics/shards appeared and are missing | `fast --refresh` |
+| First run, or after a game/emulator restart | `all` |
+| Re-reading in the same session | `fast` |
+| New relics/shards and the cache is stale | `fast --refresh` |
 | You want maximum certainty | `all` |
 
 ---
 
-## Importing into the relic planner
+## Command reference
 
-Every run also writes **`relics_<PlayerId>_app.json`**:
-
-```json
-{"player_id": 700340600087, "owned": {"<relic id>": 3}, "shards": {"<relic id>": 15}}
+```bat
+rem slim scan (default), streamed to the PC
+python relic_tool.py all
+rem every rw region (~3 GB), if the slim scan fails
+python relic_tool.py all --full
+rem compress the stream on the device
+python relic_tool.py all --gzip
+python relic_tool.py all --pid 700340600087
+rem dump only, into .\memdump
+python relic_tool.py dump
+rem parse an existing .\memdump
+python relic_tool.py extract
+rem fast read from the cache
+python relic_tool.py fast
+rem ignore the cache, force a full scan
+python relic_tool.py fast --refresh
+rem old mode: dump on the emulator, then pull
+python relic_tool.py all --device-dump
 ```
-
-- `owned` maps every relic found on the account to its star count,
-- `shards` maps relic ids to owned shard pieces (only non-zero entries).
-
-Open the planner → **Load recognized relics** → pick that file. The preview shows
-the star and shard change for every relic; untick anything you want to keep, then
-**Apply changes**. Untouched relics keep their current state.
-
----
-
-## Options
 
 | Option | Default | Description |
 |---|---|---|
@@ -176,30 +240,23 @@ the star and shard change for every relic; untick anything you want to keep, the
 | `--refresh` | off | Ignore the cache and do a full scan (`fast` only). |
 | `--dump DIR` | `./memdump` | Folder for the memory dump. |
 | `--min-mb N` | `1` | Minimum size of a dumped region (MB). |
-| `--stream` | on | Stream memory straight to the PC: no device copy and no `adb pull`. |
+| `--stream` | on | Stream memory straight to the PC: no device copy, no `adb pull`. |
 | `--slim` | on | Dump only il2cpp/metadata/Unity-heap regions (~1.3 GB). |
-| `--full` | off | Dump every rw region (~2.5–3 GB); use if the slim scan fails. |
+| `--full` | off | Dump every rw region (~3 GB); use if the slim scan fails. |
 | `--device-dump` | off | Old mode: write the dump on the emulator and pull it (needs ~3 GB there, can freeze BlueStacks). |
 | `--gzip` | off | With the stream: compress it on the device (`gzip -1`). |
-
-Examples:
-```bat
-:: another emulator / custom adb
-python relic_tool.py all --adb "C:\LDPlayer\LDPlayer9\adb.exe" --serial 127.0.0.1:5555
-
-:: phone over USB
-python relic_tool.py all --adb adb --serial <ID_from_adb_devices>
-
-:: another game region
-python relic_tool.py all --package com.zjcs.android.xxx
-```
+| `--data-dir DIR` | script folder | Where `relic_data/` lives. |
 
 Launchers accept a mode as the first argument:
+
 ```bat
-run_windows.bat            :: = all
-run_windows.bat fast       :: = fast
+rem same as "all"
+run_windows.bat
+rem fast re-read from the cache
+run_windows.bat fast
 run_windows.bat fast --refresh
 ```
+
 ```bash
 ./run.sh                   # = all
 ./run.sh fast
@@ -209,65 +266,66 @@ run_windows.bat fast --refresh
 
 ## How it works (and why ASLR does not break it)
 
-1. Dumps `rw-p` regions of the process (`/proc/<pid>/mem`) through root/adb.
+1. Dumps the process's `rw-p` regions (`/proc/<pid>/mem`) through root/adb.
 2. Searches the dump for the string `"PlayerItemData"` (it lives in `global-metadata`).
 3. Follows the pointer to that string to rebuild the `Il2CppClass` address (`pointer - 0x10`).
 4. Finds objects whose first 8 bytes equal that class pointer.
-5. Reads `PlayerItemData` fields and the `ItemParamTreasure` object (stars).
+5. Reads the `PlayerItemData` fields and the `ItemParamTreasure` object (stars).
 
 Addresses are **never hardcoded**, so the ASLR shift on start does not matter.
 
-Shard mapping: shards are separate items named `...碎片` (e.g. `63001 零号力源碎片`
-is the shard of `61001 Prime Dynamo`). The quantity comes from the item's `Count` field;
-relic → shard association is done by the Chinese name.
+Shards are separate items named `...碎片` (e.g. `63001 零号力源碎片` is the shard of
+`61001 Prime Dynamo`). The quantity comes from the item's `Count` field; the relic →
+shard association is done by the Chinese name.
+
+### Why the slim scan is enough
+
+The whole process has ~3 GB of `rw-p` memory, but the extractor only needs the il2cpp
+metadata, the class objects and the Unity GC heap. The default **slim scan** keeps:
+
+- `global-metadata.dat` (the class-name strings),
+- unnamed regions of at least 4 MB (Unity heap: classes and item objects),
+- `[anon:Mem_*]` regions of at least 4 MB (il2cpp allocator),
+- the writable `libil2cpp.so` mapping.
+
+On this game that is about **1.3 GB instead of 2.9 GB** (and roughly twice as fast).
+Dalvik/ashmem regions, graphics buffers and other file mappings are skipped. If the slim
+dump ever misses the live inventory (e.g. a game update changes the allocation pattern,
+or memory left over from an earlier login is bigger than the current one), the tool
+retries automatically with the full dump once; you can also force it with `--full`.
+
+The old `--device-dump` mode writes the whole dump to `/data/local/tmp` first and then
+pulls it. That needs ~3 GB free on the emulator, doubles the I/O, and has been observed
+to freeze BlueStacks — use it only as a fallback.
 
 ---
 
 ## Troubleshooting
 
-- **"No root (su)"** → enable Root in BlueStacks (Settings → Advanced) and restart the emulator.
-- **"No ADB device found"** → make sure BlueStacks is running and ADB is enabled; or pass `--serial 127.0.0.1:5555`.
-- **"adb not found"** → pass `--adb "C:\Program Files\BlueStacks_nxt\HD-Adb.exe"` or add adb to PATH.
-- **"Game Sword x Staff not found (zjcs)"** → pass `--package com.zjcs.android.us` (or the one for your region).
-- **"PlayerItemData class not found"** → the dump is incomplete; run `python relic_tool.py all` again.
-- **Empty result / wrong account** → add `--pid <your PlayerId>`. The game can keep item objects from an earlier login in memory; the tool picks the account with the most loaded objects and retries with a full dump if that account has almost no relics.
-- **Fast read keeps falling back** → the game was restarted or new items appeared; that is expected. Use `--refresh` to rebuild the cache.
-- **Not enough space** → a slim dump needs ~1.3 GB on the PC (full: ~3 GB); the emulator needs none in the default stream mode. Free space on the PC (or use `--dump` on another drive).
-- **"stars were read for only X/Y relics" / "only N PlayerItemData objects"** → the inventory is not loaded. Open the **Relics** screen in game, wait for the list and star levels, then run again.
-- **"PlayerItemData class not found" with slim mode** → the tool retries with `--full` automatically; you can also run `python relic_tool.py all --full`.
-- **BlueStacks froze / closed during the dump** → the old `--device-dump` mode filled the emulator disk. Restart the emulator; the next `all` run cleans the leftover `/data/local/tmp/sxs_memdump` automatically and streams instead.
-- **New relics after a game update** → the catalog in `relic_data/` is a snapshot; newer IDs may lack names/shards.
+| Symptom | Fix |
+|---|---|
+| `python` is not recognized | Reinstall Python and tick "Add python.exe to PATH", or use `run_windows.bat` (it falls back to the `py` launcher). |
+| The window opens and closes instantly | Run `run_windows.bat` from `cmd` (see Step 6) so the error stays visible. |
+| `adb not found` | Pass `--adb "C:\Program Files\BlueStacks_nxt\HD-Adb.exe"`, or install Android platform-tools and add them to `PATH`. |
+| `No ADB device found` | Start BlueStacks first; check `adb devices`; try `adb connect 127.0.0.1:5555`; pass `--serial`. |
+| `No root (su)` | Enable Root access in BlueStacks (Settings → Advanced) and restart the emulator. |
+| `Game Sword x Staff not found (zjcs)` | Pass `--package com.zjcs.android.us` (or the package for your game region). |
+| `PlayerItemData class not found` | The dump is incomplete; run `python relic_tool.py all` again (the tool already retries with `--full` once). |
+| `stars were read for only X/Y relics` | The inventory is not loaded: open the **Relics** screen in game, wait for the list and stars, run again. |
+| Empty result / wrong account | Add `--pid <your PlayerId>`. The game can keep item objects from an earlier login in memory; the tool picks the account with the most loaded objects and retries with a full dump if that account has almost no relics. |
+| `fast` keeps falling back | The game was restarted or new items appeared — that is expected. Use `--refresh` to rebuild the cache. |
+| Not enough space | A slim dump needs ~1.5 GB on the PC (full: ~3 GB). Free space, or point `--dump` to another drive. The emulator needs no space in stream mode. |
+| BlueStacks froze or closed during the dump | The old `--device-dump` mode filled the emulator disk. Restart the emulator; the next `all` run cleans the leftover `/data/local/tmp/sxs_memdump` automatically and streams instead. |
+| Antivirus blocks `HD-Adb.exe` | Allow it, or use the `adb` from Android platform-tools with `--adb`. |
+| New relics after a game update | The catalog in `relic_data/` is a snapshot; newer IDs may lack names or shard mapping. |
 
 ---
 
-## Package contents
+## Safety and terms of service
 
-```
-SxS_Relic_Extractor/
-├─ relic_tool.py          # main script
-├─ relic_data/
-│  ├─ compass_relics.js   # relic catalog (EN names, rarity, element)
-│  └─ treasure_names.txt  # Chinese names + shard mapping
-├─ run_windows.bat        # Windows launcher
-├─ run.sh                 # Linux/macOS launcher
-└─ README.md
-```
-
-> **Important:** share the **whole folder** (including `relic_data/`). The `.py` file alone
-> is not enough — without the catalog no relics are produced.
-
-In the [planner repository](https://github.com/Zamerel/ZamSxSRelicPlanner) the script
-lives in `extractor/` with its own `relic_data/` copy, the same layout as the zip.
-A catalog kept one level up is found too, and `--data-dir` overrides both.
-
-Generated at runtime (safe to delete):
-- `relics_<PlayerId>.csv` / `.json` — results,
-- `relic_cache.json` — fast-read cache (only valid for the session that created it),
-- `memdump/` — raw memory dump (~1.5 GB).
-
----
-
-## Safety / terms of service
-
-- The tool **only reads** memory — it does not modify the game and sends no data anywhere.
-- It requires root; reading another process's memory may violate the game's terms of service. Use at your own risk.
+- The tool **only reads** memory: it does not modify the game, does not automate the UI
+  and sends no data anywhere.
+- It requires root; reading another process's memory may violate the game's terms of
+  service. Use at your own risk.
+- The dump contains a copy of the game's memory. Delete `memdump/` when you are done
+  with it.
