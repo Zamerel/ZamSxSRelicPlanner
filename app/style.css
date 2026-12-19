@@ -48,6 +48,7 @@
     .advisor-col button:hover { background: color-mix(in srgb, CanvasText 10%, Canvas); }
     .advisor-col li.best button { background: #d5d85f; color: #1d211b; font-weight: 700; border-radius: 6px; }
     .advisor-col small { opacity: .7; font-weight: 400; white-space: nowrap; }
+    .advisor-destiny-name small { display: block; white-space: normal; }
     #count { margin: 12px 0 18px; font-weight: 600; }
     #list { display: grid; gap: 22px; }
     .quality-section { --quality: #5b9fdf; }

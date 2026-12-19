@@ -75,6 +75,11 @@ MODEL (assumptions marked A):
       E[value]   = ((E[cycle] - 1) * V_other / (1 - p) + V_relic) / E[cycle]
   (V_other = sum of prob * value over every outcome except the same-rarity relic). The
   ranking assumes all pulls of that rarity go to the series on top.
+* Destiny Fruit: using one in a relic's region can drop that whole relic, with a chance
+  by rarity: Rare 1.6%, Epic 0.5%, Legendary 0.15% per use. A full relic is worth
+  FRAGMENTS[quality] * its fragment value (a duplicate is fragments of that same relic).
+  The suggested region is the one with the highest expected value for one fruit, summed
+  over the three rarities present there. Relics without a region cannot be targeted.
 """
 
 from __future__ import annotations
@@ -97,6 +102,8 @@ PITY_LIMIT = 10
 AWAKEN_FROM = 5          # 5 -> 6 stars is the awaken step (paid with universal fragments)
 AWAKEN_COST_MULT = 2     # awaken costs 2 * conv universal fragments
 RF_PER_UNIVERSAL = 3     # A: 3 relic fragments (of a >= 5 star relic) -> 1 universal fragment
+# Destiny Fruit drop chance of a whole relic per use, by relic quality (Rare/Epic/Legendary).
+DESTINY_CHANCES = {"Blue": 0.016, "Purple": 0.005, "Orange": 0.0015}
 # set bonus condition -> stars every relic of the set needs (0 = merely owned)
 SET_THRESHOLDS = {"FullCollected": 0, "FullThreeStar": 3, "FullMaxStar": 6}
 
@@ -300,6 +307,7 @@ class Relic:
     series: str
     power: tuple[float, ...]  # index = stars 0..6
     stat_lines: dict[str, float] = field(default_factory=dict)  # stat key -> line-units at 0 stars
+    region: str = ""  # region whose Destiny Fruit can drop this relic ("" = cannot be targeted)
 
 
 @dataclass(frozen=True)
@@ -339,6 +347,7 @@ def build_relics(
                 series=" — ".join(x for x in (row.get("map_name"), row.get("pool_name")) if x),
                 power=tuple(value * factor for value in base),
                 stat_lines=lines,
+                region=str(row.get("region_name") or ""),
             )
         )
     return relics
@@ -632,6 +641,44 @@ def pull_ev(values: dict[str, float | None], pull_quality: str) -> tuple[float, 
     return with_pity, no_pity
 
 
+def destiny_fruit_options(
+    series_relics: dict[str, list[Relic]], values: dict[str, float]
+) -> list[dict]:
+    """Regions ranked by expected power from one Destiny Fruit use (best first).
+
+    A use in a relic's region can drop that whole relic with the chance for its rarity
+    (DESTINY_CHANCES). A whole relic is worth FRAGMENTS[quality] * its fragment value
+    (a duplicate is fragments of the same relic). Each region's value sums the chances
+    of the rarities it has. Relics without a region cannot be targeted."""
+    groups: dict[tuple[str, str], list[Relic]] = defaultdict(list)
+    for pool_id, group in series_relics.items():
+        for relic in group:
+            if relic.region:
+                groups[(relic.region, pool_id)].append(relic)
+    options: list[dict] = []
+    for (region, pool_id), members in groups.items():
+        ev = 0.0
+        for quality, chance in DESTINY_CHANCES.items():
+            same = [relic for relic in members if relic.quality == quality]
+            if not same:
+                continue
+            per_fragment = sum(values.get(relic.id, 0.0) for relic in same) / len(same)
+            ev += chance * FRAGMENTS[quality] * per_fragment
+        options.append(
+            {
+                "region": region,
+                "series_id": pool_id,
+                "series": members[0].series,
+                "ev": ev,
+            }
+        )
+    options.sort(key=lambda option: option["ev"], reverse=True)
+    best = options[0]["ev"] if options else 0.0
+    for option in options:
+        option["index"] = 100 * option["ev"] / best if best else 0.0
+    return options
+
+
 # --------------------------------------------------------------------------- recommend
 
 def _setup(
@@ -665,8 +712,9 @@ def recommend(
     `weights` maps a stat key to its weight; missing keys count as 1.0.
     `shards` optionally maps relic id -> owned fragments of that relic.
 
-    {"by_rarity": {"Rare": [option, ...best first], ...}, "universal_value": float,
-     "warnings": [...]}; option["index"] = 100 * ev / best ev of that rarity."""
+    {"by_rarity": {"Rare": [option, ...best first], ...},
+     "destiny_fruit": [region option, ...best first], "universal_value": float,
+     "warnings": [...]}; option["index"] = 100 * ev / best ev of that group."""
     relics, sets, _, warnings = _setup(rows, data, set_records, weights)
 
     series_relics: dict[str, list[Relic]] = defaultdict(list)
@@ -704,7 +752,12 @@ def recommend(
         best = options[0]["ev"] if options else 0.0
         for option in options:
             option["index"] = 100 * option["ev"] / best if best else 0.0
-    return {"by_rarity": by_rarity, "universal_value": universal, "warnings": warnings}
+    return {
+        "by_rarity": by_rarity,
+        "destiny_fruit": destiny_fruit_options(series_relics, values),
+        "universal_value": universal,
+        "warnings": warnings,
+    }
 
 
 def _round(value: float) -> float:
@@ -734,6 +787,7 @@ def advisor_payload(
             "awaken_cost_mult": AWAKEN_COST_MULT,
             "rf_per_universal": RF_PER_UNIVERSAL,
             "pity_limit": PITY_LIMIT,
+            "destiny_chances": DESTINY_CHANCES,
         },
         "relics": [
             {
@@ -745,6 +799,7 @@ def advisor_payload(
                 "o": bool(relic.pool_id) and (max_pool is None or int(relic.pool_id) <= max_pool),
                 "p": [_round(x) for x in relic.power],
                 "s": {key: _round(value) for key, value in relic.stat_lines.items()},
+                "region": relic.region,
             }
             for relic in relics
         ],
@@ -886,6 +941,12 @@ def main() -> None:
             continue
         for rank, option in enumerate(options[: args.top], 1):
             print(f"  {rank}. {option['series'][:44]:<44} {option['index']:>6.1f}")
+    destiny = result.get("destiny_fruit", [])
+    if destiny:
+        print("\nDestiny Fruit (suggested region)")
+        for rank, option in enumerate(destiny[: args.top], 1):
+            label = f"{option['region']} — {option['series']}"
+            print(f"  {rank}. {label[:48]:<48} {option['index']:>6.1f}")
     for warning in result["warnings"]:
         print(f"\nNote: {warning}")
 

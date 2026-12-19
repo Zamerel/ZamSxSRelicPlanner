@@ -130,6 +130,35 @@ function createAdvisor(payload) {
     return [((length - 1) * vOther / (1 - pRelic) + vRelic) / length, noPity];
   }
 
+  // Regions ranked by expected power of one Destiny Fruit use (best first).
+  // A use in a relic's region can drop that whole relic with the chance for its rarity.
+  // A whole relic is worth FRAGMENTS[quality] * its fragment value; duplicates are fragments
+  // of that same relic. Relics without a region cannot be targeted.
+  function destinyFruitOptions(values) {
+    const groups = new Map();
+    for (const r of payload.relics) {
+      if (!r.o || !r.region) continue;
+      const key = `${r.pool}\u0000${r.region}`;
+      if (!groups.has(key)) groups.set(key, { region: r.region, pool: r.pool, members: [] });
+      groups.get(key).members.push(r);
+    }
+    const options = [];
+    for (const entry of groups.values()) {
+      let ev = 0;
+      for (const [quality, chance] of Object.entries(cfg.destiny_chances || {})) {
+        const same = entry.members.filter(r => r.q === quality);
+        if (!same.length) continue;
+        const perFragment = same.reduce((sum, r) => sum + (values.get(r.id) || 0), 0) / same.length;
+        ev += chance * conv(quality) * perFragment;
+      }
+      options.push({ region: entry.region, series_id: entry.pool, series: entry.members[0].series, ev });
+    }
+    options.sort((a, b) => b.ev - a.ev);
+    const best = options.length ? options[0].ev : 0;
+    for (const option of options) option.index = best ? 100 * option.ev / best : 0;
+    return options;
+  }
+
   // Best series for each pull rarity: { Rare: [option, ...best first], ... }
   function recommend(owned, weights, shards) {
     shards = shards || {};
@@ -170,7 +199,12 @@ function createAdvisor(payload) {
       const best = options.length ? options[0].ev : 0;
       for (const option of options) option.index = best ? 100 * option.ev / best : 0;
     }
-    return { by_rarity: byRarity, universal_value: universal, warnings: payload.warnings };
+    return {
+      by_rarity: byRarity,
+      destiny_fruit: destinyFruitOptions(values),
+      universal_value: universal,
+      warnings: payload.warnings,
+    };
   }
 
   return { recommend };

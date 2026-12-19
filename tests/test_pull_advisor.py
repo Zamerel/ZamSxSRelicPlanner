@@ -156,6 +156,39 @@ def test_pity_cycle_length() -> None:
     assert 1 < pa.pity_cycle_length(0.05) < 10
 
 
+def test_destiny_fruit_suggests_best_region() -> None:
+    rows = []
+    for rid, quality in ((1, "Blue"), (2, "Purple"), (3, "Orange")):
+        row = make_row(rid, quality, 1, 1)
+        row["region_name"] = "Map I"
+        rows.append(row)
+    other = make_row(4, "Blue", 1, 1)
+    other["region_name"] = "Map II"
+    rows.append(other)
+    rows.append(make_row(5, "Purple", 1, 1))  # no region: cannot be targeted
+    out_of_scope = make_row(6, "Blue", 2, 1)
+    out_of_scope["region_name"] = "Map III"
+    rows.append(out_of_scope)
+    data = make_data([r["raw"] for r in rows])
+
+    result = pa.recommend(rows, data, {}, max_pool=1)
+    options = result["destiny_fruit"]
+    assert [o["region"] for o in options] == ["Map I", "Map II"]
+    # unowned relics: one fragment is worth 1, so a whole relic is FRAGMENTS[quality]
+    expected = 0.016 * 20 + 0.005 * 30 + 0.0015 * 40
+    assert abs(options[0]["ev"] - expected) < 1e-12 and options[0]["index"] == 100.0
+    assert abs(options[1]["ev"] - 0.016 * 20) < 1e-12
+    assert abs(options[1]["index"] - 100 * 0.016 * 20 / expected) < 1e-9
+    assert all(o["series_id"] == "1" for o in options)
+
+
+def test_destiny_fruit_ignores_series_without_relics() -> None:
+    rows = [make_row(1, "Blue", 0, 1)]
+    rows[0]["region_name"] = "Map I"
+    data = make_data([r["raw"] for r in rows])
+    assert pa.recommend(rows, data, {})["destiny_fruit"] == []
+
+
 def test_power_and_fragment_values_without_sets() -> None:
     rows = [make_row(1, "Blue", 1, 1), make_row(2, "Gold", 1, 2)]
     relics, values, universal = model(rows, [], {"1": 2})
@@ -460,12 +493,15 @@ def test_js_engine_matches_python() -> None:
     for pool in range(1, 5):
         for quality in pa.QUALITIES:
             ids = []
-            for _ in range(4):
+            for slot in range(4):
                 rid += 1
                 ids.append(rid)
-                rows.append(make_row(rid, quality, pool, rng.choice((1, 2))))
+                row = make_row(rid, quality, pool, rng.choice((1, 2)))
+                row["region_name"] = f"Pool {pool} Region {slot}"
+                rows.append(row)
             sets.append(make_set(rid, ids, quality, rng.randint(50, 400), rng.randint(50, 400), rng.randint(50, 400)))
     rows.append(make_row(900, "Gold", 99, 2))  # a series out of scope (not pullable)
+    rows[-1]["region_name"] = "Out of scope region"
     sets.append(make_set(900, [900, 1, 2, 3], "Gold", 300, 300, 300))
     data = make_data([r["raw"] for r in rows])
     payload = pa.advisor_payload(rows, data, sets, max_pool=4)
@@ -491,6 +527,11 @@ def test_js_engine_matches_python() -> None:
                 assert abs(mine["ev"] - theirs["ev"]) <= 1e-6 * (1 + theirs["ev"]), (rarity, mine, theirs)
                 assert abs(mine["index"] - theirs["index"]) < 1e-4
                 assert mine["owned"] == theirs["relics"][rarity]["owned"]
+        assert len(got["destiny_fruit"]) == len(expected["destiny_fruit"])
+        for mine, theirs in zip(got["destiny_fruit"], expected["destiny_fruit"], strict=True):
+            assert mine["region"] == theirs["region"] and mine["series_id"] == theirs["series_id"]
+            assert abs(mine["ev"] - theirs["ev"]) <= 1e-6 * (1 + theirs["ev"])
+            assert abs(mine["index"] - theirs["index"]) < 1e-4
 
 
 def test_js_engine_matches_python_with_fragments() -> None:
@@ -504,10 +545,12 @@ def test_js_engine_matches_python_with_fragments() -> None:
     for pool in range(1, 4):
         for quality in pa.QUALITIES:
             ids = []
-            for _ in range(4):
+            for slot in range(4):
                 rid += 1
                 ids.append(rid)
-                rows.append(make_row(rid, quality, pool, rng.choice((1, 2))))
+                row = make_row(rid, quality, pool, rng.choice((1, 2)))
+                row["region_name"] = f"Pool {pool} Region {slot}"
+                rows.append(row)
             sets.append(make_set(rid, ids, quality, rng.randint(50, 400), rng.randint(50, 400), rng.randint(50, 400)))
     data = make_data([r["raw"] for r in rows])
     payload = pa.advisor_payload(rows, data, sets)
@@ -531,6 +574,11 @@ def test_js_engine_matches_python_with_fragments() -> None:
             assert len(got["by_rarity"][rarity]) == len(options)
             for mine, theirs in zip(got["by_rarity"][rarity], options, strict=True):
                 assert abs(mine["ev"] - theirs["ev"]) <= 1e-6 * (1 + theirs["ev"]), (rarity, mine, theirs)
+        assert len(got["destiny_fruit"]) == len(expected["destiny_fruit"])
+        for mine, theirs in zip(got["destiny_fruit"], expected["destiny_fruit"], strict=True):
+            assert mine["region"] == theirs["region"] and mine["series_id"] == theirs["series_id"]
+            assert abs(mine["ev"] - theirs["ev"]) <= 1e-6 * (1 + theirs["ev"])
+            assert abs(mine["index"] - theirs["index"]) < 1e-4
 
 
 def main() -> int:

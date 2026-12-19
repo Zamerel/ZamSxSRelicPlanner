@@ -68,8 +68,9 @@ docker compose up --build
    also matches map and region names.
 3. Click **Add** on a relic, use **+ / −** for stars (0–6), or **Remove**. Owned relics
    also show a **Shards** field with the number of shard pieces you have for that relic.
-4. Open **Pull advisor** for the five best series per pull rarity. Scores are **estimated**
-   from the model's assumptions (not an official game calculation).
+4. Open **Pull advisor** for the five best series per pull rarity, plus the best regions
+   for **Destiny Fruit**. Scores are **estimated** from the model's assumptions (not an
+   official game calculation).
 5. Add relics from a screenshot with **Choose screenshot**, **Paste screenshot** or
    Ctrl+V. Pick the element first; screenshots are recognized in parallel with retries.
 6. Or import a whole snapshot from the memory extractor with **Load recognized relics**
@@ -94,8 +95,10 @@ universal fragments for the awakening step (3 shards = 1 universal fragment).
 
 The model assumes +20% base power per star, a larger awaken step inferred from the
 game's star tables, 3:1 relic-fragment-to-universal-fragment conversion and the
-published pull rates with pity. See `pull_advisor.py` for the full model and the
-`MODEL (assumptions marked A)` notes at the top of that file.
+published pull rates with pity. Destiny Fruit chances are Rare 1.6%, Epic 0.5% and
+Legendary 0.15% per use for the whole relic assigned to that region. See
+`pull_advisor.py` for the full model and the `MODEL (assumptions marked A)` notes at
+the top of that file.
 
 ## Importing a game snapshot
 

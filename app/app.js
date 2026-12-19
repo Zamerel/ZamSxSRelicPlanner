@@ -1300,15 +1300,21 @@
         const best = allowed.length ? allowed[0].ev : 0;
         return [rarity, allowed.map(o => ({ ...o, index: best ? 100 * o.ev / best : 0 }))];
       }));
-      advisorNote.textContent = 'Best series for each pull rarity, updated with your collection, owned shards and stat weights (index = estimated score based on the advisor model; best series of that rarity = 100; owned/total relics of that rarity in the series). Click a series to open it. '
+      const destinyAllowed = (result.destiny_fruit || []).filter(o => isSeriesUnlocked(o.series_id));
+      const destinyBest = destinyAllowed.length ? destinyAllowed[0].ev : 0;
+      const destiny = destinyAllowed.map(o => ({ ...o, index: destinyBest ? 100 * o.ev / destinyBest : 0 }));
+      advisorNote.textContent = 'Best series for each pull rarity and best regions for Destiny Fruit, updated with your collection, owned shards and stat weights (index = estimated score based on the advisor model; best series of that rarity / best region = 100; owned/total relics of that rarity in the series; Destiny Fruit drop chances: Rare 1.6%, Epic 0.5%, Legendary 0.15%). Click a series to open it. '
         + result.warnings.join(' ')
         + (unlockedCount < unlockOrder.length ? ' Locked series are excluded.' : '');
+      const destinyItems = destiny.length && destiny[0].ev > 0
+        ? destiny.slice(0, 5).map((o, i) => `<li${i === 0 ? ' class="best"' : ''}><button type="button" data-advisor-series="${esc(o.series_id)}" title="${esc(o.series)}"><span class="advisor-destiny-name">${esc(o.region)}<small>${esc(o.series)}</small></span><span>${o.index.toFixed(1)}</span></button></li>`).join('')
+        : '<li><button type="button" disabled>Nothing to gain</button></li>';
       advisorTable.innerHTML = Object.entries(byRarity).map(([rarity, options]) => {
         const items = options.length && options[0].ev > 0
           ? options.slice(0, 5).map((o, i) => `<li${i === 0 ? ' class="best"' : ''}><button type="button" data-advisor-series="${esc(o.series_id)}"><span>${esc(o.series)}</span><span>${o.index.toFixed(1)} <small>${o.owned}/${o.total}</small></span></button></li>`).join('')
           : '<li><button type="button" disabled>Nothing to gain</button></li>';
         return `<div class="advisor-col"><h3>${esc(rarity)} pulls</h3><ol>${items}</ol></div>`;
-      }).join('');
+      }).join('') + `<div class="advisor-col advisor-destiny"><h3>Destiny Fruit</h3><ol>${destinyItems}</ol></div>`;
     }
     advisorBox.addEventListener('toggle', renderAdvisor);
     advisorTable.addEventListener('click', event => {

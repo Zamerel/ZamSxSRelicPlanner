@@ -186,6 +186,11 @@ The card's stat line follows the selected star count: the page uses
   `owned/total` relics of that rarity in the series.
 - If no series has a positive expected value for a rarity, the column shows
   **“Nothing to gain.”**
+- A **Destiny Fruit** column shows up to five regions, best first, ranked by the expected
+  value of one fruit use: the chances to drop a whole relic assigned to that region are
+  Rare 1.6%, Epic 0.5% and Legendary 0.15%, and each whole relic is worth its fragment
+  conversion in the same model. The row shows the region, its series and the index (best
+  region = 100). Regions of blocked series are filtered out.
 - Clicking a series switches the page to Series mode and opens that series.
 - Blocked series are filtered out of the advisor.
 - The ranking updates live when the collection or the stat weights change.
@@ -398,6 +403,11 @@ independently verified game facts.
 14. The ranking assumes all pulls of a rarity go to the series currently ranked first.
 15. Only series with relics obtainable by pulls in scope appear in the ranking; relics without a
     series never appear, and a set needing an unobtainable relic is out of reach.
+16. A relic with a region can drop whole from Destiny Fruit used in that region with chance
+    Rare 1.6%, Epic 0.5% or Legendary 0.15% (by its quality); a whole relic, including a
+    duplicate, is worth `FRAGMENTS[quality]` times its fragment value. A region's score sums
+    those expected values over the rarities assigned to it; relics without a region cannot be
+    targeted.
 
 ## 6. Screenshot recognition
 
