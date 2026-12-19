@@ -158,14 +158,76 @@ def run(adb, serial, *args, timeout=120):
     return subprocess.run(cmd, capture_output=True, timeout=timeout)
 
 
+# How to run a command as root on the device; chosen by check_root().
+# ["su", "-c"] on BlueStacks / LDPlayer / MuMu / rooted phones. Empty when
+# adb shell is already root (adbd started as root, e.g. via "adb root").
+ROOT_CMD = ["su", "-c"]
+
+
+def _shell(adb, serial, *cmd):
+    r = run(adb, serial, "shell", *cmd, timeout=30)
+    return (r.stdout + r.stderr).decode("utf-8", "replace").strip()
+
+
+def _is_root_id(out):
+    return re.search(r"\buid=0\b", out) is not None
+
+
 def check_root(adb, serial):
-    r = run(adb, serial, "shell", "su", "-c", "id", timeout=30)
-    out = (r.stdout + r.stderr).decode("utf-8", "replace")
-    if "uid=0" not in out:
-        sys.exit("[!] No root (su).\n"
-                 "    BlueStacks: Settings > Advanced > Root (enable and restart).\n"
-                 "    Phone: must be rooted.\n"
-                 "    'su -c id' replied: %s" % out.strip()[:200])
+    """Make sure device commands can run as root and pick the working method.
+
+    ADB access alone is not root: emulators have a separate root setting and
+    most of them expose root through `su`. A few start adbd as root instead
+    (plain shell is root, or `adb root` switches it).
+    """
+    global ROOT_CMD
+
+    shell_id = _shell(adb, serial, "id")
+    if _is_root_id(shell_id):
+        ROOT_CMD = []
+        return
+
+    attempts = (["su", "-c"], ["/system/xbin/su", "-c"],
+                ["/system/bin/su", "-c"], ["su", "0"])
+    first_reply = "no output"
+    for prefix in attempts:
+        out = _shell(adb, serial, *prefix, "id")
+        if _is_root_id(out):
+            ROOT_CMD = prefix
+            if prefix != ["su", "-c"]:
+                print("[i] using root command: %s" % " ".join(prefix))
+            return
+        if first_reply == "no output" and out:
+            first_reply = out
+
+    r = run(adb, serial, "root", timeout=30)
+    adb_root_reply = (r.stdout + r.stderr).decode("utf-8", "replace").strip()
+    time.sleep(1.0)
+    reconnect(adb, serial)
+    if _is_root_id(_shell(adb, serial, "id")):
+        ROOT_CMD = []
+        print("[i] adb shell is running as root (adb root)")
+        return
+
+    sys.exit(
+        "[!] No root (su).\n"
+        "    ADB works, but commands cannot be run as root on the device.\n"
+        "    'adb shell id' replied: %s\n"
+        "    'su -c id' replied: %s\n"
+        "    'adb root' replied: %s\n"
+        "\n"
+        "    Root is a separate setting from ADB / USB debugging:\n"
+        "      BlueStacks 5: Settings > Advanced > Root access -> ON, then\n"
+        "                    Restart BlueStacks when asked (ADB alone is not root).\n"
+        "      LDPlayer:     Settings > Other settings > ROOT permission -> ON, reboot.\n"
+        "      MuMu / Nox:   enable root in the emulator settings, then restart it.\n"
+        "      Phone:        the phone must be rooted (su/Magisk); a stock phone\n"
+        "                    cannot read another app's memory.\n"
+        "\n"
+        "    After enabling root, check in a terminal:\n"
+        "      adb shell su -c id    should print: uid=0(root) ..."
+        % (shell_id[:200] or "(no output)", first_reply[:200],
+           adb_root_reply[:200] or "(no output)"))
 
 
 def detect_package(adb, serial, explicit):
@@ -199,7 +261,7 @@ def resolve_connection(args):
 
 
 def get_pid(args):
-    out = run(args.adb, args.serial, "shell", "su", "-c",
+    out = run(args.adb, args.serial, "shell", *ROOT_CMD,
               "pidof %s" % args.package, timeout=30).stdout.decode().strip()
     if not out:
         sys.exit("[!] Game is not running (pidof %s empty). Start it first."
@@ -311,7 +373,7 @@ def _stream_dump(adb, serial, pid, regs, local, use_gzip, timeout):
     remote = "sh /data/local/tmp/sxs_stream.sh"
     if use_gzip:
         remote += " | gzip -1"
-    cmd = [adb] + (["-s", serial] if serial else []) + ["exec-out", "su", "-c", remote]
+    cmd = [adb] + (["-s", serial] if serial else []) + ["exec-out", *ROOT_CMD, remote]
     total_mb = sum(r[1] for r in regs) / 1048576.0
     print("[+] streaming %.1f MB straight to %s%s ..."
           % (total_mb, local, " (gzip -1 on device)" if use_gzip else ""))
@@ -343,7 +405,7 @@ def _stream_dump(adb, serial, pid, regs, local, use_gzip, timeout):
             code = proc.wait()
     if code != 0:
         raise SystemExit("[!] device stream failed (exit %s)" % code)
-    run(adb, serial, "shell", "su", "-c", "rm -f /data/local/tmp/sxs_stream.sh", timeout=30)
+    run(adb, serial, "shell", *ROOT_CMD, "rm -f /data/local/tmp/sxs_stream.sh", timeout=30)
     print("[+] streamed %d regions" % len(entries))
     return local
 
@@ -411,7 +473,7 @@ def do_dump(args):
 
     # A crashed/frozen run can leave a multi-GB dump on the emulator and fill
     # its disk. Clear leftovers before doing anything else.
-    run(adb, serial, "shell", "su", "-c",
+    run(adb, serial, "shell", *ROOT_CMD,
         "rm -rf %s /data/local/tmp/sxs_dump.sh /data/local/tmp/sxs_stream.sh" % DEV_DIR,
         timeout=120)
 
@@ -419,7 +481,7 @@ def do_dump(args):
     args._process_pid = pid
     print("[+] pid =", pid)
 
-    maps = run(adb, serial, "exec-out", "su", "-c",
+    maps = run(adb, serial, "exec-out", *ROOT_CMD,
                "cat /proc/%d/maps" % pid, timeout=60).stdout.decode("utf-8", "replace")
     regs = []
     for line in maps.splitlines():
@@ -484,7 +546,7 @@ def do_dump(args):
     os.remove(tmp)
 
     print("[+] dumping memory on device (this may take a while)...")
-    r = run(adb, serial, "shell", "su", "-c", "sh /data/local/tmp/sxs_dump.sh",
+    r = run(adb, serial, "shell", *ROOT_CMD, "sh /data/local/tmp/sxs_dump.sh",
             timeout=args.dump_timeout)
     print("   ", r.stdout.decode("utf-8", "replace").strip()[-200:])
 
@@ -495,7 +557,7 @@ def do_dump(args):
     # before touching the device again and retry the pull if it was cut off.
     reconnect(adb, serial)
     # dd can leave the dump readable by root only; make sure the adb shell user can pull it.
-    run(adb, serial, "shell", "su", "-c", "chmod -R a+rX %s" % DEV_DIR, timeout=120)
+    run(adb, serial, "shell", *ROOT_CMD, "chmod -R a+rX %s" % DEV_DIR, timeout=120)
     print("[+] pulling dump to", local)
     found = None
     for attempt in range(1, 4):
@@ -521,7 +583,7 @@ def do_dump(args):
                  % (local, DEV_DIR, DEV_DIR, local, local))
     local = found
     print("[+] dump ready:", local)
-    run(adb, serial, "shell", "su", "-c", "rm -rf %s" % DEV_DIR, timeout=30)
+    run(adb, serial, "shell", *ROOT_CMD, "rm -rf %s" % DEV_DIR, timeout=30)
     return local
 
 
@@ -811,7 +873,7 @@ def make_adb_device_read(adb, serial, pid):
         cmd = [adb]
         if serial:
             cmd += ["-s", serial]
-        cmd += ["exec-out", "su", "-c",
+        cmd += ["exec-out", *ROOT_CMD,
                 "dd if=/proc/%d/mem bs=4096 skip=%d count=%d 2>/dev/null"
                 % (pid, page_addr // PAGE, npages)]
         r = subprocess.run(cmd, capture_output=True, timeout=120)

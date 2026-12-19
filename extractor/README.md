@@ -33,7 +33,7 @@ Generated at runtime (safe to delete):
 - `relics_<PlayerId>.csv`, `relics_<PlayerId>.json` — full results,
 - `relics_<PlayerId>_app.json` — the file you import into the planner,
 - `relic_cache.json` — cache for the fast re-read (valid only in the same game session),
-- `memdump/` — raw memory dump, about 1.3 GB.
+- `memdump/` — raw memory dump, about 1.3–2 GB (the size follows the game's memory).
 
 ---
 
@@ -43,10 +43,10 @@ Generated at runtime (safe to delete):
 |---|---|
 | **Python 3** | Python **3.9 or newer** (3.11/3.12 recommended). Standard library only — nothing to `pip install`. `numpy` is optional and only speeds up parsing. |
 | **Emulator or phone** | BlueStacks 5 (tested), or LDPlayer / MuMu / Nox, or a rooted Android phone. |
-| **Root (`su`)** | Reading `/proc/<pid>/mem` requires root. BlueStacks: Settings → Advanced → Root access. On a phone: the phone must be rooted. |
+| **Root (`su`)** | Reading `/proc/<pid>/mem` requires root. Root is **separate from ADB**: enabling ADB / USB debugging is not enough. BlueStacks: Settings → Advanced → Root access. On a phone: the phone must be rooted. |
 | **ADB** | Auto-detected in BlueStacks, LDPlayer, MuMu, Nox and `PATH`. Can be set with `--adb`. |
 | **Game running** | The emulator/phone must be on with Sword x Staff launched and logged in. |
-| **Disk space** | About **1.5 GB free on the PC** for a slim scan (`--full` needs ~3 GB). In the default stream mode nothing is written to the emulator. |
+| **Disk space** | About **2 GB free on the PC** for a slim scan (3 GB to be safe; `--full` needs ~3.5 GB). In the default stream mode nothing is written to the emulator. |
 | **Time** | The first run takes a few minutes (2–6 min on a typical PC). |
 
 ---
@@ -82,12 +82,26 @@ marked "verify".
 
 ### Step 3 — Enable root in BlueStacks
 
+**ADB and root are two separate switches.** ADB (Android Debug Bridge) only lets
+the PC talk to the emulator; it does **not** give root. You need both enabled.
+
 1. In BlueStacks, click the **gear icon** (Settings) → **Advanced**.
 2. Turn on **Root access** (some versions call it "Android root access").
-3. Accept the restart prompt and start BlueStacks again.
+   Leave **Android Debug Bridge** on as well.
+3. Accept the restart prompt. **Restart the whole BlueStacks player** (not only the
+   game) — the root switch does not apply to an instance that was already running.
 
 Root is off by default. The extractor prints `[+] root = OK` when it can use `su`.
-If it prints `[!] No root (su)`, repeat this step and restart the emulator.
+You can check by hand in `cmd` (use your BlueStacks install path):
+
+```bat
+"C:\Program Files\BlueStacks_nxt\HD-Adb.exe" shell id
+"C:\Program Files\BlueStacks_nxt\HD-Adb.exe" shell su -c id
+```
+
+The first command must show `uid=2000(shell)` (this is normal) and the second
+must show `uid=0(root)`. If the second prints `su: not found` or `Permission
+denied`, root is not active — repeat this step and restart BlueStacks.
 
 ### Step 4 — Open the Relics screen in the game
 
@@ -194,7 +208,7 @@ running, a second read is much faster:
 run_windows.bat fast
 ```
 
-This reads only the cached objects (about 1 MB instead of 1.3 GB) and typically finishes
+This reads only the cached objects (about 1 MB instead of ~2 GB) and typically finishes
 in seconds. If the game or emulator restarted, the cache is invalid and `fast` falls back
 to a full scan automatically. Use `fast --refresh` after new relics or shards appeared.
 
@@ -212,7 +226,7 @@ to a full scan automatically. Use `fast --refresh` after new relics or shards ap
 ```bat
 rem slim scan (default), streamed to the PC
 python relic_tool.py all
-rem every rw region (~3 GB), if the slim scan fails
+rem every rw region (~3.5 GB), if the slim scan fails
 python relic_tool.py all --full
 rem compress the stream on the device
 python relic_tool.py all --gzip
@@ -241,9 +255,9 @@ python relic_tool.py all --device-dump
 | `--dump DIR` | `./memdump` | Folder for the memory dump. |
 | `--min-mb N` | `1` | Minimum size of a dumped region (MB). |
 | `--stream` | on | Stream memory straight to the PC: no device copy, no `adb pull`. |
-| `--slim` | on | Dump only il2cpp/metadata/Unity-heap regions (~1.3 GB). |
-| `--full` | off | Dump every rw region (~3 GB); use if the slim scan fails. |
-| `--device-dump` | off | Old mode: write the dump on the emulator and pull it (needs ~3 GB there, can freeze BlueStacks). |
+| `--slim` | on | Dump only il2cpp/metadata/Unity-heap regions (1.3–2 GB). |
+| `--full` | off | Dump every rw region (~3.5 GB); use if the slim scan fails. |
+| `--device-dump` | off | Old mode: write the dump on the emulator and pull it (needs ~3.5 GB there, can freeze BlueStacks). |
 | `--gzip` | off | With the stream: compress it on the device (`gzip -1`). |
 | `--data-dir DIR` | script folder | Where `relic_data/` lives. |
 
@@ -280,7 +294,7 @@ shard association is done by the Chinese name.
 
 ### Why the slim scan is enough
 
-The whole process has ~3 GB of `rw-p` memory, but the extractor only needs the il2cpp
+The whole process has ~3.5 GB of `rw-p` memory, but the extractor only needs the il2cpp
 metadata, the class objects and the Unity GC heap. The default **slim scan** keeps:
 
 - `global-metadata.dat` (the class-name strings),
@@ -288,14 +302,15 @@ metadata, the class objects and the Unity GC heap. The default **slim scan** kee
 - `[anon:Mem_*]` regions of at least 4 MB (il2cpp allocator),
 - the writable `libil2cpp.so` mapping.
 
-On this game that is about **1.3 GB instead of 2.9 GB** (and roughly twice as fast).
+On this game that is about **1.3–2 GB instead of 3–3.5 GB** (and roughly twice as fast);
+the exact size grows with game updates.
 Dalvik/ashmem regions, graphics buffers and other file mappings are skipped. If the slim
 dump ever misses the live inventory (e.g. a game update changes the allocation pattern,
 or memory left over from an earlier login is bigger than the current one), the tool
 retries automatically with the full dump once; you can also force it with `--full`.
 
 The old `--device-dump` mode writes the whole dump to `/data/local/tmp` first and then
-pulls it. That needs ~3 GB free on the emulator, doubles the I/O, and has been observed
+pulls it. That needs ~3.5 GB free on the emulator, doubles the I/O, and has been observed
 to freeze BlueStacks — use it only as a fallback.
 
 ---
@@ -308,13 +323,13 @@ to freeze BlueStacks — use it only as a fallback.
 | The window opens and closes instantly | Run `run_windows.bat` from `cmd` (see Step 6) so the error stays visible. |
 | `adb not found` | Pass `--adb "C:\Program Files\BlueStacks_nxt\HD-Adb.exe"`, or install Android platform-tools and add them to `PATH`. |
 | `No ADB device found` | Start BlueStacks first; check `adb devices`; try `adb connect 127.0.0.1:5555`; pass `--serial`. |
-| `No root (su)` | Enable Root access in BlueStacks (Settings → Advanced) and restart the emulator. |
+| `No root (su)` | ADB works but root is not active. **ADB and root are separate switches**: enable Root access in BlueStacks (Settings → Advanced), restart BlueStacks, and check `adb shell su -c id` → `uid=0(root)`. See Step 3. The error prints what `adb shell id`, `su -c id` and `adb root` replied: `su: not found` means root is off; a non-root `uid=` means root was not granted; with several devices pass `--serial`. |
 | `Game Sword x Staff not found (zjcs)` | Pass `--package com.zjcs.android.us` (or the package for your game region). |
 | `PlayerItemData class not found` | The dump is incomplete; run `python relic_tool.py all` again (the tool already retries with `--full` once). |
-| `stars were read for only X/Y relics` | The inventory is not loaded: open the **Relics** screen in game, wait for the list and stars, run again. |
+| `stars were read for only X/Y relics` | The inventory is not loaded: open the **Relics** screen in game, wait for the list and stars, run again. If more than one emulator or phone is connected, pass `--serial <id from "adb devices">` so the tool reads the right device. |
 | Empty result / wrong account | Add `--pid <your PlayerId>`. The game can keep item objects from an earlier login in memory; the tool picks the account with the most loaded objects and retries with a full dump if that account has almost no relics. |
 | `fast` keeps falling back | The game was restarted or new items appeared — that is expected. Use `--refresh` to rebuild the cache. |
-| Not enough space | A slim dump needs ~1.5 GB on the PC (full: ~3 GB). Free space, or point `--dump` to another drive. The emulator needs no space in stream mode. |
+| Not enough space | A slim dump needs ~2 GB on the PC (full: ~3.5 GB). Free space, or point `--dump` to another drive. The emulator needs no space in stream mode. |
 | BlueStacks froze or closed during the dump | The old `--device-dump` mode filled the emulator disk. Restart the emulator; the next `all` run cleans the leftover `/data/local/tmp/sxs_memdump` automatically and streams instead. |
 | Antivirus blocks `HD-Adb.exe` | Allow it, or use the `adb` from Android platform-tools with `--adb`. |
 | New relics after a game update | The catalog in `relic_data/` is a snapshot; newer IDs may lack names or shard mapping. |
