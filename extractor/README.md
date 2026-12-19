@@ -6,8 +6,10 @@ are located dynamically, so it keeps working after a game or emulator restart (A
 and on different emulators.
 
 For every relic it extracts: `id`, English name, Chinese name, element, rarity,
-**stars (0–5)**, **shards (pieces)**, `hitcount`, `active` and quantity. Results are
-written to CSV and JSON, plus a small `_app.json` file that the relic planner imports.
+`region` (the Destiny Exploration region that drops its shards, when the relic has
+one), **stars (0–5)**, **shards (pieces)**, `hitcount`, `active` and quantity.
+Results are written to CSV and JSON, plus a small `_app.json` file that the relic
+planner imports.
 
 Tested with BlueStacks 5 on Windows 11. Linux and macOS launchers are included, but
 they need a rooted Android emulator or phone.
@@ -19,7 +21,7 @@ they need a rooted Android emulator or phone.
 | File | Purpose |
 |---|---|
 | `relic_tool.py` | The extractor itself (one file, standard library only). |
-| `relic_data/compass_relics.js` | Relic catalog: English names, rarity, element. |
+| `relic_data/compass_relics.js` | Relic catalog: English names, rarity, element, shard region. |
 | `relic_data/treasure_names.txt` | Chinese item names and the relic → shard mapping. |
 | `run_windows.bat` | Windows launcher (double-click). |
 | `run.sh` | Linux / macOS launcher. |
@@ -199,6 +201,9 @@ APP : ...\relics_700340600087_app.json (import this file in the relic planner)
 - Compare `relics` with the owned count in the game (Relics → owned filter). They should
   match; small differences usually mean the Relics screen was not open (see Step 4).
 - Three files appear in the folder: `.csv`, `.json` and `_app.json`.
+- The `region` column in the CSV/JSON names the region whose **Destiny Exploration**
+  drops the relic's shards (for example `Verdantglade XII`); it is blank for relics
+  without a regional drop (Mythic/Divine and event relics).
 
 ### Step 8 — Import into the relic planner
 

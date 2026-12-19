@@ -4,7 +4,7 @@
 [![Deploy to GitHub Pages](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/deploy-pages.yml)
 [![Deploy Cloud Run API](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/deploy-cloud-run.yml/badge.svg)](https://github.com/zamerel/ZamSxSRelicPlanner/actions/workflows/deploy-cloud-run.yml)
 
-An **unofficial** companion planner for Sword x Staff players: browse 1,379 relics,
+An **unofficial** companion planner for Sword x Staff players: browse 1,393 relics,
 track your collection, stars and shards, import owned relics from a screenshot or a
 game snapshot, and get data-driven pull recommendations.
 
@@ -63,7 +63,9 @@ docker compose up --build
 1. Open the live site (or the local URL above). Sign in with Discord on the hosted site
    to sync your collection; without signing in it stays in your browser.
 2. Browse by **series** or **element**, switch between **Owned** and **Unowned**, and use
-   **Unlocked through** to lock later series.
+   **Unlocked through** to lock later series. Each relic card lists its series, map and
+   (when it has one) the **Region** whose Destiny Exploration drops its shards; search
+   also matches map and region names.
 3. Click **Add** on a relic, use **+ / −** for stars (0–6), or **Remove**. Owned relics
    also show a **Shards** field with the number of shard pieces you have for that relic.
 4. Open **Pull advisor** for the five best series per pull rarity. Scores are **estimated**

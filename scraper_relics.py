@@ -88,6 +88,22 @@ def name_for(mapping: dict, key: object) -> str:
     return value if isinstance(value, str) else value.get("n", "")
 
 
+def region_name_for(regions: dict, reg: object) -> str:
+    """Resolves a relic's ``reg`` ([map_id, region_id] or legacy id) to a name."""
+    if not reg or not isinstance(regions, dict):
+        return ""
+    if isinstance(reg, list):
+        if len(reg) == 2:
+            composite = regions.get(f"{reg[0]}_{reg[1]}")
+            if composite is not None:
+                return name_for(regions, f"{reg[0]}_{reg[1]}")
+        return ", ".join(name for name in (region_name_for(regions, part) for part in reg) if name)
+    value = regions.get(str(reg), regions.get(reg, ""))
+    if isinstance(value, str):
+        return value
+    return value.get("n", "") if isinstance(value, dict) else ""
+
+
 def row_at(table: dict, identifier: int, level: int) -> dict:
     """Returns the row for the level or the nearest boundary row."""
     rows = table.get(str(identifier), table.get(identifier, {}))
@@ -209,6 +225,7 @@ def normalise(data: dict, level: int, stars: int) -> list[dict]:
     sets = {item["id"]: item for item in data.get("sets", [])}
     pools = data.get("pools", {})
     maps = data.get("maps", {})
+    regions = data.get("regions", {})
     rows: list[dict] = []
 
     for relic in data.get("relics", []):
@@ -229,6 +246,8 @@ def normalise(data: dict, level: int, stars: int) -> list[dict]:
                 "pool_id": relic.get("pool", ""),
                 "pool_name": pool.get("n", ""),
                 "map_name": name_for(maps, pool.get("map")),
+                "region_id": ", ".join(map(str, relic["reg"])) if isinstance(relic.get("reg"), list) else relic.get("reg", ""),
+                "region_name": region_name_for(regions, relic.get("reg")),
                 "calculated_stats": display_stats(stats),
                 "calculated_stats_by_star": {
                     star: display_stats(star_stats)

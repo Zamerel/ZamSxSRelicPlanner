@@ -927,9 +927,12 @@ def load_static(data_dir):
             r"\{id:" + BT + r"treasure_(\d+)" + BT +
             r",name:" + BT + r"([^" + BT + r"]*)" + BT +
             r",rarity:" + BT + r"([^" + BT + r"]*)" + BT +
-            r",element:" + BT + r"([^" + BT + r"]*)" + BT)
+            r",element:" + BT + r"([^" + BT + r"]*)" + BT +
+            r"(?:,region:" + BT + r"([^" + BT + r"]*)" + BT + r")?"
+        )
         for m in pat.finditer(js):
-            catalog[int(m.group(1))] = (m.group(2), m.group(3), m.group(4))
+            catalog[int(m.group(1))] = (
+                m.group(2), m.group(3), m.group(4), m.group(5) or "")
     cn = {}
     if os.path.exists(names_path):
         for line in open(names_path, encoding="utf-8"):
@@ -957,11 +960,11 @@ def build_rows(items, catalog, cn, relic_to_shard, my_pid):
         iid = it["id"]
         if iid not in catalog:
             continue
-        name, rarity, element = catalog[iid]
+        name, rarity, element, region = catalog[iid]
         sid = relic_to_shard.get(iid)
         rows.append(dict(
             id=iid, name=name, name_cn=cn.get(iid, ""),
-            element=element, rarity=rarity,
+            element=element, rarity=rarity, region=region,
             star=it.get("star"), shards=(qty.get(sid, 0) if sid else 0),
             shard_id=sid or "",
             hitcount=it.get("hit"), active=it.get("active"),

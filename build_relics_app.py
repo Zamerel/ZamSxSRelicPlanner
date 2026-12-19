@@ -94,7 +94,7 @@ def build_page(
     browser_data = [
         {key: relic.get(key, "") for key in (
             "id", "name", "quality", "element", "set_name", "pool_id", "pool_name",
-            "map_name", "calculated_stats", "calculated_stats_by_star",
+            "map_name", "region_name", "calculated_stats", "calculated_stats_by_star",
         )}
         for relic in relics
     ]

@@ -458,6 +458,7 @@
             <div class="row"><dt>Set</dt><dd>${esc(r.set_name || '—')}</dd></div>
             <div class="row"><dt>Series</dt><dd>${esc(r.pool_name || '—')}</dd></div>
             <div class="row"><dt>Map</dt><dd>${esc(r.map_name || '—')}</dd></div>
+            ${r.region_name ? `<div class="row"><dt>Region</dt><dd>${esc(r.region_name)}</dd></div>` : ''}
             ${shardTotal && !Object.hasOwn(owned, r.id) ? `<div class="row"><dt>Shards</dt><dd>${shardTotal}</dd></div>` : ''}
             </dl>
             <div class="stars" aria-label="${owned[r.id] || 0} of 6 stars">${owned[r.id] === 6 ? '✦' : `${'★'.repeat(owned[r.id] || 0)}${'☆'.repeat(5 - (owned[r.id] || 0))}`}</div>
@@ -479,7 +480,7 @@
           ? (chosenSeries === 'other' ? !r.pool_id : String(r.pool_id) === chosenSeries)
           : r.element === chosenElement)) &&
         (collectionView === 'owned' ? Object.hasOwn(owned, r.id) : !Object.hasOwn(owned, r.id)) &&
-        (!term || `${r.name} ${r.set_name} ${r.element} ${qualityLabel(r.quality)}`.toLocaleLowerCase().includes(term))
+        (!term || `${r.name} ${r.set_name} ${r.element} ${qualityLabel(r.quality)} ${r.map_name || ''} ${r.region_name || ''}`.toLocaleLowerCase().includes(term))
       );
       const ownedCount = relics.filter(r => Object.hasOwn(owned, r.id)).length;
       ownedTab.textContent = `Owned (${ownedCount})`;

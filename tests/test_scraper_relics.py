@@ -38,7 +38,7 @@ def sample_data() -> dict:
         },
         "pools": {"11": {"n": "Sylvan Relics", "map": 1}},
         "maps": {"1": {"n": "Verdantglade"}},
-        "regions": {"1": {"n": "Region One"}},
+        "regions": {"1": "Region One", "1_2": "Verdantglade II"},
         "sets": [{"id": 9, "n": "Set Nine"}],
         "relics": [
             {
@@ -48,7 +48,7 @@ def sample_data() -> dict:
                 "el": "Light",
                 "set": 9,
                 "pool": 11,
-                "reg": [1],
+                "reg": [1, 2],
                 "cv": 1,
                 "sc": 1,
                 "sp": ["atk"],
@@ -132,13 +132,22 @@ def test_normalise_builds_rows_and_stats_by_star() -> None:
     assert row["set_name"] == "Set Nine"
     assert row["pool_name"] == "Sylvan Relics"
     assert row["map_name"] == "Verdantglade"
-    # Removed unused record fields are not written.
-    assert "region_name" not in row and "region_id" not in row
+    assert row["region_id"] == "1, 2"
+    assert row["region_name"] == "Verdantglade II"
     # Burn has 3 triggers at level 16: 5000 // 3 = 1666 per trigger -> 4998 shown
     assert row["calculated_stats"] == "ATK +1,000; Crit Rate +50%; Burn +49.98%"
     assert set(row["calculated_stats_by_star"]) == {str(s) for s in range(7)}
     assert row["calculated_stats_by_star"]["3"].startswith("ATK +1,500")
     assert row["raw"] is data["relics"][0]
+
+
+def test_region_name_for_handles_missing_and_legacy_shapes() -> None:
+    regions = {"11_38": "Verdantglade XII", "7": {"n": "Legacy Region"}}
+    assert sr.region_name_for(regions, None) == ""
+    assert sr.region_name_for(regions, [11, 38]) == "Verdantglade XII"
+    assert sr.region_name_for(regions, 7) == "Legacy Region"
+    assert sr.region_name_for(regions, [7]) == "Legacy Region"
+    assert sr.region_name_for(regions, [11, 999]) == ""
 
 
 def test_set_bonus_records() -> None:
