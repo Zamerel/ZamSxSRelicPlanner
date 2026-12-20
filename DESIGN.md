@@ -188,8 +188,10 @@ The card's stat line follows the selected star count: the page uses
   **“Nothing to gain.”**
 - A **Destiny Fruit** column shows up to five regions, best first, ranked by the expected
   value of one fruit use: the chances to drop a whole relic assigned to that region are
-  Rare 1.6%, Epic 0.5% and Legendary 0.15%, and each whole relic is worth its fragment
-  conversion in the same model. The row shows the region, its series and the index (best
+  Rare 1.6%, Epic 0.5% and Legendary 0.15%, and each whole relic is valued as the
+  sequential gain from adding its fragment conversion to that relic's current state
+  (crafting or upgrading it and crediting set bonuses only when they complete). The row
+  shows the region, its series and the index (best
   region = 100). Regions of blocked series are filtered out. Clicking a region opens a
   compact row of its relics: image, star count and main stat; unowned relics are greyed out.
 - Clicking a series switches the page to Series mode and opens that series.
@@ -321,7 +323,8 @@ The model uses “power” as a relative unit, not as an in-game damage number.
   DMG still counts like 5% Crit Rate).
 - Fragments belong to one relic. Crafting a relic costs that quality's conversion value.
 - Taking a relic from star `s` to `s + 1` costs `(s + 1) × conversion` for `s < 5`.
-- A duplicate relic is treated as its conversion value in fragments.
+- A duplicate relic adds its conversion value in fragments; an outcome that adds several
+  fragments at once is valued sequentially (section 5.5).
 - The **5 → 6** awaken step is paid with **universal fragments**: `2 × conversion`.
 - Universal fragments are assumed to come from converting fragments of relics at five stars or
   more, at **3 relic fragments → 1 universal fragment**. That makes an awaken cost six
@@ -344,7 +347,12 @@ The model uses “power” as a relative unit, not as an in-game damage number.
 
 - A set bonus is spread over the work still needed to earn it. The remaining cost is the sum,
   over the four relics, of the cost to reach the threshold.
-- A fragment of a relic that has not met the threshold receives that bonus rate.
+- In the marginal value of a single fragment, a relic that has not met the threshold
+  receives that bonus rate.
+- An outcome that adds several fragments at once (a pity relic, a duplicate or a Destiny
+  Fruit drop) credits a set bonus only when the outcome completes the threshold. Partial
+  progress is credited as the share of the remaining cost that the outcome removes, so a
+  full bonus is never multiplied by every fragment of a whole relic.
 - A set containing a relic that is neither owned nor obtainable from pulls in scope is worth
   nothing.
 - The three thresholds are the collected, three-star and awakened bonuses described in
@@ -352,13 +360,20 @@ The model uses “power” as a relative unit, not as an in-game damage number.
 
 ### 5.5 Fragments, duplicates and universal fragments
 
-- Fragment inventories are not tracked. A fragment is valued at its marginal rate: the power
-  gained by the relic's next step divided by the cost of that step, plus the unmet set-bonus
-  rates.
+- Fragment inventories are not tracked. A single fragment is valued at its marginal rate: the
+  power gained by the relic's next step divided by the cost of that step, plus the unmet
+  set-bonus rates.
+- Outcomes that add several fragments at once (a pity relic, a duplicate or a Destiny Fruit
+  drop) are valued sequentially on the relic's current state instead of multiplying the
+  marginal rate. Each upgrade consumes its step cost, credits its star power and any set
+  bonus that becomes complete, and only the leftover fragments are valued at the following
+  step. A shard's value therefore changes after an upgrade is reached, and the final set
+  bonus is not spread over every fragment that arrives with a whole relic.
 - A relic already at five or more stars has no further normal use for its own fragments in the
-  model, so its fragments are valued through universal-fragment conversion.
+  model, so its leftover fragments are valued through universal-fragment conversion.
 - The value of one universal fragment is the best awaken efficiency among owned relics below
-  six stars.
+  six stars. In the sequential outcome model the conversion rate excludes set-bonus rates;
+  set bonuses are credited by the outcome itself, so an awaken bonus is not counted twice.
 
 ### 5.6 Pity and pull tables
 
@@ -396,7 +411,8 @@ independently verified game facts.
 9. Only standard stats drive star growth; elemental damage and reward lines are excluded from
    the star-growth model.
 10. A set bonus is worth a fixed amount and requires all four relics at the relevant threshold.
-11. Fragment inventories are not tracked; fragments are valued at the marginal rate.
+11. Fragment inventories are not tracked. A single fragment is valued at its marginal rate;
+    an outcome that adds several fragments is valued sequentially on the current relic state.
 12. An outcome of a given quality hits every relic of that quality in the series with equal
     probability.
 13. Pity is per rarity and shared across series; the 10th pull since the last same-rarity relic
@@ -405,10 +421,11 @@ independently verified game facts.
 15. Only series with relics obtainable by pulls in scope appear in the ranking; relics without a
     series never appear, and a set needing an unobtainable relic is out of reach.
 16. A relic with a region can drop whole from Destiny Fruit used in that region with chance
-    Rare 1.6%, Epic 0.5% or Legendary 0.15% (by its quality); a whole relic, including a
-    duplicate, is worth `FRAGMENTS[quality]` times its fragment value. A region's score sums
-    those expected values over the rarities assigned to it; relics without a region cannot be
-    targeted.
+    Rare 1.6%, Epic 0.5% or Legendary 0.15% (by its quality). A whole relic, including a
+    duplicate, is valued as the sequential gain from adding `FRAGMENTS[quality]` fragments to
+    that relic's current state (crafting, star upgrades and set bonuses completed in order).
+    A region's score sums those expected values over the rarities assigned to it; relics
+    without a region cannot be targeted.
 
 ## 6. Screenshot recognition
 

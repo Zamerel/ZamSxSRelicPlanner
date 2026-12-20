@@ -88,15 +88,20 @@ weight from 0 to 10. Unassigned stats count as 1.0, and equal weights keep the d
 ranking. A weight of 0 ignores the group. Stat groups are stored in the browser only.
 
 Owned shards are part of the model: they pay the next crafting/star upgrades of that
-relic first, so only the remaining cost counts. Spare shards can be converted to
-universal fragments for the awakening step (3 shards = 1 universal fragment).
+relic first, so only the remaining cost counts. When an outcome adds several fragments
+at once (a pity relic, a duplicate or a Destiny Fruit drop), they are applied in
+sequence: each upgrade is paid and credited, and set bonuses count only when their
+threshold completes. Spare shards can be converted to universal fragments for the
+awakening step (3 shards = 1 universal fragment).
 
 ### Advisor assumptions
 
 The model assumes +20% base power per star, a larger awaken step inferred from the
 game's star tables, 3:1 relic-fragment-to-universal-fragment conversion and the
 published pull rates with pity. Destiny Fruit chances are Rare 1.6%, Epic 0.5% and
-Legendary 0.15% per use for the whole relic assigned to that region. See
+Legendary 0.15% per use for the whole relic assigned to that region; a whole relic is
+valued as the sequential gain from adding its fragments to the relic's current state,
+so its value changes after each upgrade. See
 `pull_advisor.py` for the full model and the `MODEL (assumptions marked A)` notes at
 the top of that file.
 

@@ -64,8 +64,15 @@ MODEL (assumptions marked A):
 * Value of one fragment of relic r (not yet >= 5 stars):
       v_r = power gained by the next step not already paid for by owned fragments
             / cost of that step  +  sum of unmet set rates
-  A: extra fragments are valued at this marginal rate; fragments already owned make
+  A: a single fragment is valued at this marginal rate; fragments already owned make
      the next steps cheaper (or skip them) but are not valued as an asset.
+  Outcomes that can add several fragments at once (pity relics, duplicates, Destiny
+  Fruit) are valued sequentially on the relic's current state instead of multiplying
+  the current rate: each upgrade consumes its step cost, credits its star power and
+  any set bonus that becomes complete, and only the leftover fragments are valued at
+  the following step. A shard's value therefore changes after reaching an upgrade.
+  Shards at 5+ stars convert to universal fragments (u / RF_PER_UNIVERSAL each, without
+  set-bonus rates because those are credited separately when a set advances).
 * A: an outcome "relic/fragments of quality q" hits every relic of that quality in the
      series with equal probability.
 * Pity is per rarity, shared by all series: the 10th pull of that rarity since the last
@@ -76,10 +83,13 @@ MODEL (assumptions marked A):
   (V_other = sum of prob * value over every outcome except the same-rarity relic). The
   ranking assumes all pulls of that rarity go to the series on top.
 * Destiny Fruit: using one in a relic's region can drop that whole relic, with a chance
-  by rarity: Rare 1.6%, Epic 0.5%, Legendary 0.15% per use. A full relic is worth
-  FRAGMENTS[quality] * its fragment value (a duplicate is fragments of that same relic).
-  The suggested region is the one with the highest expected value for one fruit, summed
-  over the three rarities present there. Relics without a region cannot be targeted.
+  by rarity: Rare 1.6%, Epic 0.5%, Legendary 0.15% per use. A whole relic is valued
+  as the sequential gain from adding FRAGMENTS[quality] fragments to that relic in its
+  current state (crafting it if unowned, upgrading stars if owned, and crediting set
+  bonuses only when their thresholds become complete), so duplicate value and set
+  progress can change after each upgrade. The suggested region is the one with the
+  highest expected value for one fruit, summed over the three rarities present there.
+  Relics without a region cannot be targeted.
 """
 
 from __future__ import annotations
@@ -609,6 +619,186 @@ def value_model(
     return values, universal
 
 
+def advance_relic(
+    quality: str, stars: int | None, shards: int, fragments: int = 0
+) -> tuple[int | None, int]:
+    """Relic (stars, leftover shards) after adding `fragments` and paying craft/star steps.
+
+    Stars stop at AWAKEN_FROM: the 5 -> 6 step uses universal fragments, not the relic's
+    own shards, so any leftover just remains convertible to universal fragments."""
+    remaining = max(0, int(shards or 0)) + max(0, int(fragments or 0))
+    conv = FRAGMENTS[quality]
+    star = stars
+    if star is None:
+        if remaining >= conv:
+            remaining -= conv
+            star = 0
+        else:
+            return None, remaining
+    while star < AWAKEN_FROM:
+        step = upgrade_cost(star, quality)
+        if step is None:  # pragma: no cover - stars < AWAKEN_FROM guarantees a cost
+            break
+        if remaining < step:
+            break
+        remaining -= step
+        star += 1
+    return star, remaining
+
+
+def relic_potential(relic: Relic, stars: int | None, shards: int, universal: float) -> float:
+    """Progress value of one relic state (stars, shards) at the current weights.
+
+    A shard is worth the next step's gain / its cost; after the step it switches to the
+    following step. Partial craft progress counts toward the 0-star relic. Shards at 5+
+    stars are valued through universal-fragment conversion."""
+    quality = relic.quality
+    conv = FRAGMENTS[quality]
+    remaining = max(0, int(shards or 0))
+    star = stars
+    if star is None:
+        if remaining < conv:
+            return relic.power[0] * remaining / conv
+        remaining -= conv
+        star = 0
+    value = relic.power[star]
+    while star < AWAKEN_FROM:
+        step = upgrade_cost(star, quality)
+        if step is None:  # pragma: no cover - stars < AWAKEN_FROM guarantees a cost
+            break
+        gain = max(0.0, relic.power[star + 1] - relic.power[star])
+        if remaining >= step:
+            value += gain
+            remaining -= step
+            star += 1
+        else:
+            return value + gain * remaining / step
+    return value + remaining * universal / RF_PER_UNIVERSAL
+
+
+def universal_fragment_value(
+    relics: list[Relic], owned: dict[str, int], shards: dict[str, int] | None = None
+) -> float:
+    """Best power per universal fragment from awakening owned relics, without set bonuses.
+
+    The sequential outcome model credits set bonuses itself when an outcome advances a set,
+    so using the full universal value (which includes the awaken set rate) would count that
+    bonus twice."""
+    shards = shards or {}
+    best = 0.0
+    for relic in relics:
+        stars = owned.get(relic.id)
+        if stars is None or stars >= MAX_STARS:
+            continue
+        gain = max(0.0, relic.power[MAX_STARS] - relic.power[AWAKEN_FROM])
+        spare = max(0, shards.get(relic.id, 0) - cost_to_reach(relic.quality, stars, AWAKEN_FROM, 0))
+        uf_remaining = awaken_cost(relic.quality) - spare / RF_PER_UNIVERSAL
+        if uf_remaining <= 0:
+            continue
+        best = max(best, gain / uf_remaining)
+    return best
+
+
+class OutcomeModel:
+    """Sequential gain from adding fragments (or a whole relic) to a relic right now.
+
+    `universal` is the power of one universal fragment without set-bonus rates; set bonuses
+    are credited by `gain` when the outcome advances a threshold."""
+
+    def __init__(
+        self,
+        relics: list[Relic],
+        sets: list[RelicSet],
+        owned: dict[str, int],
+        obtainable: set[str],
+        shards: dict[str, int],
+        universal: float,
+    ):
+        self.owned = owned
+        self.shards = shards
+        self.universal = universal
+        self.by_id = {relic.id: relic for relic in relics}
+        self.links: dict[
+            str, list[tuple[list[Relic], list[tuple[int, float, float, dict[str, float]]]]]
+        ] = defaultdict(list)
+        self.cache: dict[tuple[str, int], float] = {}
+        for relic_set in sets:
+            resolved = [self.by_id.get(i) for i in relic_set.relic_ids]
+            if not resolved or any(member is None for member in resolved):
+                continue
+            members = [member for member in resolved if member is not None]
+            if not all(m.id in owned or m.id in obtainable for m in members):
+                continue
+            conditions: list[tuple[int, float, float, dict[str, float]]] = []
+            for key, required in SET_THRESHOLDS.items():
+                power = relic_set.bonus_power.get(key, 0.0)
+                if power <= 0 or all(meets(owned.get(m.id), required) for m in members):
+                    continue
+                before = {
+                    m.id: float(cost_to_reach(m.quality, owned.get(m.id), required, shards.get(m.id, 0)))
+                    for m in members
+                }
+                conditions.append((required, power, sum(before.values()), before))
+            if conditions:
+                for member in members:
+                    self.links[member.id].append((members, conditions))
+
+    def gain(self, relic: Relic, fragments: int) -> float:
+        """Power gained by adding `fragments` (FRAGMENTS[q] = a whole relic) to this relic."""
+        key = (relic.id, fragments)
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
+        stars = self.owned.get(relic.id)
+        shards = self.shards.get(relic.id, 0)
+        after_stars, after_shards = advance_relic(relic.quality, stars, shards, fragments)
+        gain = relic_potential(relic, after_stars, after_shards, self.universal) - relic_potential(
+            relic, stars, shards, self.universal
+        )
+        for members, conditions in self.links.get(relic.id, []):
+            for required, power, base_total, before in conditions:
+                after_cost = float(
+                    cost_to_reach(relic.quality, after_stars, required, after_shards)
+                )
+                after_total = base_total - before.get(relic.id, 0.0) + after_cost
+                all_after = meets(after_stars, required) and all(
+                    meets(
+                        after_stars if member.id == relic.id else self.owned.get(member.id),
+                        required,
+                    )
+                    for member in members
+                )
+                if all_after:
+                    gain += power
+                elif base_total > 0 and after_total < base_total:
+                    gain += power * (base_total - after_total) / base_total
+        self.cache[key] = gain
+        return gain
+
+
+def pull_ev_outcomes(
+    by_quality: dict[str, list[Relic]], pull_quality: str, outcomes: OutcomeModel
+) -> tuple[float, float]:
+    """Expected power per pull using sequential gains for each outcome chunk."""
+    p_relic = 0.0
+    v_relic = 0.0
+    v_other = 0.0
+    for percent, quality, fragments in PULL_TABLES[pull_quality]:
+        prob = percent / 100
+        items = by_quality.get(quality, [])
+        add = FRAGMENTS[quality] if fragments is None else fragments
+        value = sum(outcomes.gain(r, add) for r in items) / len(items) if items else 0.0
+        if fragments is None and quality == pull_quality:
+            p_relic = prob
+            v_relic = value
+        else:
+            v_other += prob * value
+    no_pity = v_other + p_relic * v_relic
+    length = pity_cycle_length(p_relic)
+    with_pity = ((length - 1) * v_other / (1 - p_relic) + v_relic) / length
+    return with_pity, no_pity
+
+
 def quality_values(relics: list[Relic], values: dict[str, float]) -> dict[str, float | None]:
     """Average value of one fragment per quality inside one series (None = no such relics)."""
     grouped: dict[str, list[float]] = defaultdict(list)
@@ -642,14 +832,15 @@ def pull_ev(values: dict[str, float | None], pull_quality: str) -> tuple[float, 
 
 
 def destiny_fruit_options(
-    series_relics: dict[str, list[Relic]], values: dict[str, float]
+    series_relics: dict[str, list[Relic]], outcomes: OutcomeModel
 ) -> list[dict]:
     """Regions ranked by expected power from one Destiny Fruit use (best first).
 
     A use in a relic's region can drop that whole relic with the chance for its rarity
-    (DESTINY_CHANCES). A whole relic is worth FRAGMENTS[quality] * its fragment value
-    (a duplicate is fragments of the same relic). Each region's value sums the chances
-    of the rarities it has. Relics without a region cannot be targeted."""
+    (DESTINY_CHANCES). A whole relic is valued by applying FRAGMENTS[quality] to the
+    relic's current state (crafting, upgrades and set bonuses unlocked in sequence).
+    Each region's value sums the chances of the rarities it has. Relics without a
+    region cannot be targeted."""
     groups: dict[tuple[str, str], list[Relic]] = defaultdict(list)
     for pool_id, group in series_relics.items():
         for relic in group:
@@ -662,8 +853,8 @@ def destiny_fruit_options(
             same = [relic for relic in members if relic.quality == quality]
             if not same:
                 continue
-            per_fragment = sum(values.get(relic.id, 0.0) for relic in same) / len(same)
-            ev += chance * FRAGMENTS[quality] * per_fragment
+            whole = sum(outcomes.gain(relic, FRAGMENTS[quality]) for relic in same) / len(same)
+            ev += chance * whole
         options.append(
             {
                 "region": region,
@@ -722,13 +913,18 @@ def recommend(
         if relic.pool_id and (max_pool is None or int(relic.pool_id) <= max_pool):
             series_relics[relic.pool_id].append(relic)
     obtainable = {relic.id for group in series_relics.values() for relic in group}
-    values, universal = value_model(relics, sets, owned, obtainable, shards=shards)
+    _, universal = value_model(relics, sets, owned, obtainable, shards=shards)
+    outcomes = OutcomeModel(
+        relics, sets, owned, obtainable, shards or {}, universal_fragment_value(relics, owned, shards)
+    )
 
     by_rarity: dict[str, list[dict]] = {QUALITY_NAMES[q]: [] for q in QUALITIES}
     for pool_id, group in series_relics.items():
-        per_quality = quality_values(group, values)
+        by_quality = {
+            quality: [relic for relic in group if relic.quality == quality] for quality in QUALITIES
+        }
         for quality in QUALITIES:
-            ev, ev_no_pity = pull_ev(per_quality, quality)
+            ev, ev_no_pity = pull_ev_outcomes(by_quality, quality, outcomes)
             by_rarity[QUALITY_NAMES[quality]].append(
                 {
                     "series_id": pool_id,
@@ -754,7 +950,7 @@ def recommend(
             option["index"] = 100 * option["ev"] / best if best else 0.0
     return {
         "by_rarity": by_rarity,
-        "destiny_fruit": destiny_fruit_options(series_relics, values),
+        "destiny_fruit": destiny_fruit_options(series_relics, outcomes),
         "universal_value": universal,
         "warnings": warnings,
     }

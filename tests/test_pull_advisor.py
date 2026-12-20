@@ -189,6 +189,63 @@ def test_destiny_fruit_ignores_series_without_relics() -> None:
     assert pa.recommend(rows, data, {})["destiny_fruit"] == []
 
 
+def test_outcome_gain_uses_sequential_upgrade_steps() -> None:
+    rows = [make_row(1, "Blue", 1, 1)]
+    relics, _, _ = model(rows, [], {"1": 2}, shards={"1": 56})
+    relic = relics["1"]
+    outcomes = pa.OutcomeModel(list(relics.values()), [], {"1": 2}, {"1"}, {"1": 56}, 0.0)
+    p = relic.power
+    # 20 new fragments finish 2 -> 3 stars (60) and leave 16 toward 3 -> 4 (80)
+    expected = (p[3] + 16 / 80 * (p[4] - p[3])) - (p[2] + 56 / 60 * (p[3] - p[2]))
+    assert abs(outcomes.gain(relic, pa.FRAGMENTS["Blue"]) - expected) < 1e-12
+    # once the upgrade is reached, the next shards are worth the following step
+    at_step = pa.OutcomeModel(list(relics.values()), [], {"1": 2}, {"1"}, {"1": 60}, 0.0)
+    assert at_step.gain(relic, 10) < outcomes.gain(relic, 10)
+
+
+def test_outcome_gain_counts_a_set_bonus_only_when_completed() -> None:
+    rows = [make_row(i, "Blue", 1, 1) for i in (1, 2, 3, 4)]
+    sets = [make_set(9, [1, 2, 3, 4], "Blue", collected=0, three=2000, awaken=0)]
+    data = make_data([r["raw"] for r in rows])
+    growth, _ = pa.star_growth(data, rows)
+    scale, _ = pa.stat_scale(data, rows, sets)
+    relics = {r.id: r for r in pa.build_relics(rows, growth, data, scale)}
+    built = pa.build_sets(sets, scale)[0]
+    owned = {"1": 3, "2": 3, "3": 3, "4": 2}
+    shards = {"4": 56}
+    outcomes = pa.OutcomeModel(
+        list(relics.values()), built, owned, set(relics), shards, 0.0
+    )
+    relic = relics["4"]
+    p = relic.power
+    star_gain = (p[3] + 16 / 80 * (p[4] - p[3])) - (p[2] + 56 / 60 * (p[3] - p[2]))
+    bonus = built[0].bonus_power["FullThreeStar"]
+    # the whole relic completes 3 stars for the last set member: the bonus is earned once
+    assert abs(outcomes.gain(relic, pa.FRAGMENTS["Blue"]) - (star_gain + bonus)) < 1e-12
+
+
+def test_outcome_gain_does_not_double_count_awaken_set_bonus() -> None:
+    rows = [make_row(i, "Blue", 1, 1) for i in (1, 2, 3, 4)]
+    sets = [make_set(9, [1, 2, 3, 4], "Blue", collected=0, three=0, awaken=2000)]
+    data = make_data([r["raw"] for r in rows])
+    growth, _ = pa.star_growth(data, rows)
+    scale, _ = pa.stat_scale(data, rows, sets)
+    relics = {r.id: r for r in pa.build_relics(rows, growth, data, scale)}
+    built = pa.build_sets(sets, scale)[0]
+    owned = {"1": 5, "2": 5, "3": 5, "4": 5}
+    pure = pa.universal_fragment_value(list(relics.values()), owned)
+    outcomes = pa.OutcomeModel(list(relics.values()), built, owned, set(relics), {}, pure)
+    relic = relics["4"]
+    star_gain = pa.FRAGMENTS["Blue"] * pure / pa.RF_PER_UNIVERSAL
+    bonus = built[0].bonus_power["FullMaxStar"]
+    remaining = sum(
+        pa.cost_to_reach(member.quality, owned[member.id], 6, 0) for member in relics.values()
+    )
+    expected = star_gain + bonus * pa.FRAGMENTS["Blue"] / remaining
+    assert abs(outcomes.gain(relic, pa.FRAGMENTS["Blue"]) - expected) < 1e-12
+    assert outcomes.gain(relic, pa.FRAGMENTS["Blue"]) < star_gain + bonus
+
+
 def test_power_and_fragment_values_without_sets() -> None:
     rows = [make_row(1, "Blue", 1, 1), make_row(2, "Gold", 1, 2)]
     relics, values, universal = model(rows, [], {"1": 2})
