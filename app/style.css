@@ -153,6 +153,11 @@
     @media (max-width: 600px) { .preview-row { grid-template-columns: auto 40px 1fr; } .preview-controls { grid-column: 2 / 4; justify-content: flex-start; } .screenshot-item-header { grid-template-columns: 1fr; } .screenshot-thumb { width: 100%; height: 140px; } }
   
 .stat-weights { margin: 10px 0 14px; padding: 10px 12px; border: 1px solid #2b3038; border-radius: 10px; background: #181b20; color: #f3f4f6; }
+.pull-counts { margin: 0 0 14px; padding: 10px 12px; border: 1px solid #2b3038; border-radius: 10px; background: #181b20; color: #f3f4f6; }
+.pull-count-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.pull-count { display: grid; gap: 4px; padding: 8px; border: 1px solid #2b3038; border-radius: 8px; background: #1c1f26; color: #aeb6c2; font-size: .8rem; font-weight: 500; }
+.pull-count-fields { display: flex; gap: 6px; align-items: center; }
+.pull-count select, .pull-count input { width: 100%; min-width: 0; padding: 5px 8px; font: inherit; font-size: .82rem; color: #f3f4f6; background: #14171c; border: 1px solid #3c4350; border-radius: 6px; }
 .stat-weights-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .stat-weights-header h3 { margin: 0; font-size: .95rem; }
 .stat-weights-note { margin: 4px 0 8px; color: #aeb6c2; font-size: .82rem; }

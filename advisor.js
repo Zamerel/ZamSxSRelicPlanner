@@ -3,8 +3,43 @@
 // Model and assumptions: see the docstring of pull_advisor.py.
 function createAdvisor(payload) {
   const cfg = payload.config;
-  const byId = new Map(payload.relics.map(r => [r.id, r]));
+  const relics = payload.relics;
+  relics.forEach((r, index) => { r.i = index; });
+  const byId = new Map(relics.map(r => [r.id, r]));
   const conv = quality => cfg.fragments[quality];
+  const pullCountMax = Number(cfg.pull_count_max) || 500;
+  const pullCountKeys = cfg.qualities.map(q => cfg.quality_names[q]).concat('DestinyFruit');
+  function clampPullCount(value) {
+    const number = Math.trunc(Number(value));
+    if (!Number.isFinite(number)) return 1;
+    return Math.max(1, Math.min(pullCountMax, number));
+  }
+  // Planned counts per pull rarity and DestinyFruit (default 1); accepts an int, rarity
+  // names, quality names or "DestinyFruit". Mirrors normalize_pulls in pull_advisor.py.
+  function normalizePulls(pulls) {
+    const counts = {};
+    for (const key of pullCountKeys) counts[key] = 1;
+    if (pulls === null || pulls === undefined) return counts;
+    if (typeof pulls === 'number') {
+      const value = clampPullCount(pulls);
+      for (const key of pullCountKeys) counts[key] = value;
+      return counts;
+    }
+    if (typeof pulls !== 'object' || Array.isArray(pulls)) return counts;
+    const aliases = {};
+    for (const q of cfg.qualities) {
+      aliases[cfg.quality_names[q]] = cfg.quality_names[q];
+      aliases[q] = cfg.quality_names[q];
+    }
+    aliases.DestinyFruit = 'DestinyFruit';
+    aliases['Destiny Fruit'] = 'DestinyFruit';
+    aliases.Destiny = 'DestinyFruit';
+    for (const [key, value] of Object.entries(pulls)) {
+      const canonical = aliases[key];
+      if (canonical) counts[canonical] = clampPullCount(value);
+    }
+    return counts;
+  }
   const upgradeCost = (stars, quality) => (stars < cfg.awaken_from ? (stars + 1) * conv(quality) : null);
   const awakenCost = quality => cfg.awaken_cost_mult * conv(quality);
   const meets = (stars, required) => stars !== undefined && stars >= required;
@@ -27,6 +62,18 @@ function createAdvisor(payload) {
     return relic.p[stars] * (total > 0 ? weighted / total : 1);
   }
 
+  // Shared per-recommend power lookup (relic power at each star at the user's weights).
+  function powerLookup(weights) {
+    const cache = new Array(relics.length);
+    return (r, stars) => {
+      let arr = cache[r.i];
+      if (!arr) { arr = []; cache[r.i] = arr; }
+      let value = arr[stars];
+      if (value === undefined) { value = relicPower(r, stars, weights); arr[stars] = value; }
+      return value;
+    };
+  }
+
   // Set-bonus power at the user's weights (parts are stored at weight 1).
   function setPower(parts, weights) {
     let total = 0;
@@ -38,13 +85,15 @@ function createAdvisor(payload) {
 
   // Remaining cost in relic-fragment equivalents to bring a relic to `required` stars.
   // Owned shards of that relic pay the earliest steps first.
+  // Step costs are (s + 1) * conv (awaken 5 -> 6 is 2 * conv universal * rf_per_universal
+  // = 6 * conv), so 0 -> s costs conv * s * (s + 1) / 2 and crafting adds conv.
   function costToReach(quality, stars, required, shards) {
+    const convSize = conv(quality);
     let cost = 0;
-    if (stars === undefined) { cost = conv(quality); stars = 0; }
-    while (stars < required) {
-      const step = upgradeCost(stars, quality);
-      cost += step !== null ? step : awakenCost(quality) * cfg.rf_per_universal;
-      stars += 1;
+    if (stars === undefined || stars < required) {
+      const target = required * (required + 1) / 2;
+      const current = stars === undefined ? 0 : stars * (stars + 1) / 2;
+      cost = convSize * (target - current + (stars === undefined ? 1 : 0));
     }
     return Math.max(0, cost - Math.max(0, Number(shards) || 0));
   }
@@ -155,41 +204,31 @@ function createAdvisor(payload) {
   // A shard is worth the next step's gain / its cost; after the step it switches to the
   // following step. Set bonuses are credited only when their thresholds complete.
   // `universal` excludes set-bonus rates because those are credited separately here.
-  function createOutcomeModel(owned, weights, shards, universal) {
-    const links = new Map();
+  // `ownedStars` is indexed by r.i; `shards` is a mutable Float64Array of the same shape.
+  function createOutcomeModel(ownedStars, weights, baseShards, universal, powerAt) {
+    const shards = new Float64Array(baseShards);
+    const links = new Array(relics.length);
+    const thresholdEntries = Object.entries(cfg.thresholds);
     for (const set of payload.sets) {
       const members = set.ids.map(id => byId.get(id));
       if (!members.length || members.includes(undefined)) continue;
-      if (!members.every(m => owned[m.id] !== undefined || m.o)) continue;
+      if (!members.every(m => ownedStars[m.i] !== undefined || m.o)) continue;
       const conditions = [];
-      for (const [key, required] of Object.entries(cfg.thresholds)) {
+      for (let s = 0; s < thresholdEntries.length; s++) {
+        const [key, required] = thresholdEntries[s];
         const power = setPower(set.b[key], weights);
-        if (power <= 0 || members.every(m => meets(owned[m.id], required))) continue;
-        const before = new Map();
-        let total = 0;
-        for (const m of members) {
-          const cost = costToReach(m.q, owned[m.id], required, shards[m.id] || 0);
-          before.set(m.id, cost);
-          total += cost;
-        }
-        conditions.push({ required, power, total, before });
+        if (power <= 0 || members.every(m => meets(ownedStars[m.i], required))) continue;
+        conditions.push({ required, slot: s, power, total: 0, totalVersion: 0 });
       }
       if (!conditions.length) continue;
       for (const m of members) {
-        if (!links.has(m.id)) links.set(m.id, []);
-        links.get(m.id).push({ members, conditions });
+        if (!links[m.i]) links[m.i] = [];
+        links[m.i].push({ members, conditions });
       }
     }
-    const powerCache = new Map();
-    function powerAt(r, stars) {
-      let arr = powerCache.get(r.id);
-      if (!arr) { arr = []; powerCache.set(r.id, arr); }
-      if (arr[stars] === undefined) arr[stars] = relicPower(r, stars, weights);
-      return arr[stars];
-    }
-    function potential(r, stars, shards) {
+    function potential(r, stars, shardCount) {
       const c = conv(r.q);
-      let total = Math.max(0, Number(shards) || 0);
+      let total = Math.max(0, Number(shardCount) || 0);
       let s = stars;
       if (s === undefined) {
         if (total < c) return powerAt(r, 0) * total / c;
@@ -204,29 +243,66 @@ function createAdvisor(payload) {
       }
       return value + total * universal / cfg.rf_per_universal;
     }
-    const cache = new Map();
-    function gain(r, fragments) {
-      const key = `${r.id}\u0000${fragments}`;
-      if (cache.has(key)) return cache.get(key);
-      const s0 = owned[r.id];
-      const f0 = shards[r.id] || 0;
-      const after = advanceState(r.q, s0, f0, fragments);
-      let value = potential(r, after.stars, after.shards) - potential(r, s0, f0);
-      for (const link of links.get(r.id) || []) {
-        for (const cond of link.conditions) {
-          const afterCost = costToReach(r.q, after.stars, cond.required, after.shards);
-          const afterTotal = cond.total - (cond.before.get(r.id) || 0) + afterCost;
-          const allAfter = meets(after.stars, cond.required) && link.members.every(m =>
-            m.id === r.id ? true : meets(owned[m.id], cond.required));
-          if (allAfter) value += cond.power;
-          else if (cond.total > 0 && afterTotal < cond.total)
-            value += cond.power * (cond.total - afterTotal) / cond.total;
-        }
+    let stateVersion = 1;
+    const costCache = new Array(relics.length);
+    const beforePotential = new Array(relics.length);
+    function costTo(r, required, slotIndex) {
+      const i = r.i;
+      let entry = costCache[i];
+      if (entry === undefined || entry[0] !== stateVersion) {
+        entry = [stateVersion, undefined, undefined, undefined];
+        costCache[i] = entry;
       }
-      cache.set(key, value);
+      let value = entry[slotIndex + 1];
+      if (value === undefined) {
+        value = costToReach(r.q, ownedStars[i], required, shards[i]);
+        entry[slotIndex + 1] = value;
+      }
       return value;
     }
-    return { gain };
+    function potentialBefore(r) {
+      const i = r.i;
+      let entry = beforePotential[i];
+      if (entry === undefined || entry[0] !== stateVersion) {
+        entry = [stateVersion, potential(r, ownedStars[i], shards[i])];
+        beforePotential[i] = entry;
+      }
+      return entry[1];
+    }
+    function resetCache() {
+      stateVersion += 1;
+    }
+    function gain(r, fragments) {
+      const i = r.i;
+      const after = advanceState(r.q, ownedStars[i], shards[i], fragments);
+      let value = potential(r, after.stars, after.shards) - potentialBefore(r);
+      const rLinks = links[i];
+      if (rLinks) {
+        for (const link of rLinks) {
+          const members = link.members;
+          for (const cond of link.conditions) {
+            if (members.every(m => meets(ownedStars[m.i], cond.required))) continue; // completed by an earlier simulated pull
+            if (cond.totalVersion !== stateVersion) {
+              let total = 0;
+              for (const m of members) total += costTo(m, cond.required, cond.slot);
+              cond.total = total;
+              cond.totalVersion = stateVersion;
+            }
+            const baseTotal = cond.total;
+            const beforeCost = costTo(r, cond.required, cond.slot);
+            const afterCost = costToReach(r.q, after.stars, cond.required, after.shards);
+            const afterTotal = baseTotal - beforeCost + afterCost;
+            const allAfter = meets(after.stars, cond.required) && members.every(m =>
+              meets(m === r ? after.stars : ownedStars[m.i], cond.required));
+            if (allAfter) value += cond.power;
+            else if (baseTotal > 0 && afterTotal < baseTotal)
+              value += cond.power * (baseTotal - afterTotal) / baseTotal;
+          }
+        }
+      }
+      return value;
+    }
+    return { gain, resetCache, shards };
   }
 
   // Expected power per pull of `pullQuality`: [with pity, without pity], using
@@ -237,9 +313,9 @@ function createAdvisor(payload) {
       const prob = percent / 100;
       const add = fragments === null ? conv(quality) : fragments;
       const items = byQuality[quality] || [];
-      const value = items.length
-        ? items.reduce((sum, r) => sum + outcomes.gain(r, add), 0) / items.length
-        : 0;
+      let sum = 0;
+      for (let i = 0; i < items.length; i++) sum += outcomes.gain(items[i], add);
+      const value = items.length ? sum / items.length : 0;
       if (fragments === null && quality === pullQuality) {
         pRelic = prob;
         vRelic = value;
@@ -252,12 +328,120 @@ function createAdvisor(payload) {
     return [((length - 1) * vOther / (1 - pRelic) + vRelic) / length, noPity];
   }
 
-  // Regions ranked by expected power of one Destiny Fruit use (best first).
+  // One pull's effective [probability, quality, fragments] with steady-state pity.
+  // Mirrors effective_pull_rows in pull_advisor.py.
+  function effectivePullRows(pullQuality) {
+    const table = cfg.pull_tables[pullQuality];
+    let pRelic = 0;
+    for (const [percent, quality, fragments] of table) {
+      if (fragments === null && quality === pullQuality) pRelic += percent / 100;
+    }
+    let guarantee = 0;
+    if (pRelic > 0) {
+      const cycle = (1 - Math.pow(1 - pRelic, cfg.pity_limit)) / pRelic;
+      guarantee = Math.pow(1 - pRelic, cfg.pity_limit - 1) / cycle;
+    }
+    const natural = 1 - guarantee;
+    return table.map(([percent, quality, fragments]) => {
+      let prob = natural * percent / 100;
+      if (fragments === null && quality === pullQuality) prob += guarantee;
+      return [prob, quality, fragments === null ? conv(quality) : fragments];
+    });
+  }
+
+  // Natural pull outcomes without pity: [probability, quality, fragments].
+  function naturalPullRows(pullQuality) {
+    return cfg.pull_tables[pullQuality].map(([percent, quality, fragments]) => [
+      percent / 100, quality, fragments === null ? conv(quality) : fragments,
+    ]);
+  }
+
+  // Expected power over `pulls` pulls of `pullQuality` in one series, sequentially
+  // simulating the expected state. Mirrors simulate_pull_total in pull_advisor.py.
+  function simulatePullTotal(byQuality, pullQuality, pulls, outcomes) {
+    if (pulls <= 1) return pullEvOutcomes(byQuality, pullQuality, outcomes);
+    const effective = effectivePullRows(pullQuality);
+    const natural = naturalPullRows(pullQuality);
+    const rows = effective.length;
+    const values = new Array(rows);
+    let total = 0;
+    let totalNatural = 0;
+    for (let t = 0; t < pulls; t++) {
+      for (let k = 0; k < rows; k++) {
+        const quality = effective[k][1];
+        const add = effective[k][2];
+        const items = byQuality[quality] || [];
+        let sum = 0;
+        for (let j = 0; j < items.length; j++) sum += outcomes.gain(items[j], add);
+        values[k] = items.length ? sum / items.length : 0;
+      }
+      for (let k = 0; k < rows; k++) {
+        total += effective[k][0] * values[k];
+        totalNatural += natural[k][0] * values[k];
+      }
+      // All gains for this pull are computed; now advance the expected state.
+      for (let k = 0; k < rows; k++) {
+        const prob = effective[k][0];
+        const quality = effective[k][1];
+        const add = effective[k][2];
+        const items = byQuality[quality] || [];
+        if (!items.length || prob <= 0) continue;
+        const per = prob * add / items.length;
+        for (let j = 0; j < items.length; j++) outcomes.shards[items[j].i] += per;
+      }
+      outcomes.resetCache();
+    }
+    return [total, totalNatural];
+  }
+
+  function destinyOneUse(members, outcomes) {
+    const byQuality = {};
+    for (const q of cfg.qualities) byQuality[q] = members.filter(r => r.q === q);
+    let ev = 0;
+    for (const [quality, chance] of Object.entries(cfg.destiny_chances || {})) {
+      const same = byQuality[quality] || [];
+      if (!same.length) continue;
+      let sum = 0;
+      for (let i = 0; i < same.length; i++) sum += outcomes.gain(same[i], conv(quality));
+      ev += chance * (sum / same.length);
+    }
+    return ev;
+  }
+
+  // Expected power over `uses` Destiny Fruit uses in one region, sequentially simulating
+  // the expected state. Mirrors simulate_destiny_total in pull_advisor.py.
+  function simulateDestinyTotal(members, uses, outcomes) {
+    if (uses <= 1) return destinyOneUse(members, outcomes);
+    const byQuality = {};
+    for (const q of cfg.qualities) byQuality[q] = members.filter(r => r.q === q);
+    const chances = Object.entries(cfg.destiny_chances || {});
+    let total = 0;
+    for (let t = 0; t < uses; t++) {
+      for (const [quality, chance] of chances) {
+        const same = byQuality[quality] || [];
+        if (!same.length) continue;
+        let sum = 0;
+        for (let i = 0; i < same.length; i++) sum += outcomes.gain(same[i], conv(quality));
+        total += chance * (sum / same.length);
+      }
+      for (const [quality, chance] of chances) {
+        const same = byQuality[quality] || [];
+        if (!same.length || !(chance > 0)) continue;
+        const per = chance * conv(quality) / same.length;
+        for (let i = 0; i < same.length; i++) outcomes.shards[same[i].i] += per;
+      }
+      outcomes.resetCache();
+    }
+    return total;
+  }
+
+  // Regions ranked by expected power of Destiny Fruit uses (best first).
   // A use in a relic's region can drop that whole relic with the chance for its rarity.
   // A whole relic is valued by applying FRAGMENTS[quality] to its current state
   // (crafting, upgrades and set bonuses unlocked sequentially). Relics without a region
-  // cannot be targeted.
-  function destinyFruitOptions(outcomes) {
+  // cannot be targeted. With multiple uses each region is simulated sequentially with a
+  // fresh outcome model from outcomeFactory (its `shards` are mutated).
+  function destinyFruitOptions(outcomes, uses = 1, outcomeFactory = null) {
     const groups = new Map();
     for (const r of payload.relics) {
       if (!r.o || !r.region) continue;
@@ -267,14 +451,16 @@ function createAdvisor(payload) {
     }
     const options = [];
     for (const entry of groups.values()) {
-      let ev = 0;
-      for (const [quality, chance] of Object.entries(cfg.destiny_chances || {})) {
-        const same = entry.members.filter(r => r.q === quality);
-        if (!same.length) continue;
-        const whole = same.reduce((sum, r) => sum + outcomes.gain(r, conv(quality)), 0) / same.length;
-        ev += chance * whole;
+      let ev;
+      if (uses <= 1) {
+        ev = destinyOneUse(entry.members, outcomes);
+      } else {
+        if (!outcomeFactory) throw new Error('outcomeFactory is required for multiple Destiny Fruit uses');
+        ev = simulateDestinyTotal(entry.members, uses, outcomeFactory());
       }
-      options.push({ region: entry.region, series_id: entry.pool, series: entry.members[0].series, ev });
+      options.push({
+        region: entry.region, series_id: entry.pool, series: entry.members[0].series, ev, pulls: uses,
+      });
     }
     options.sort((a, b) => b.ev - a.ev);
     const best = options.length ? options[0].ev : 0;
@@ -283,10 +469,17 @@ function createAdvisor(payload) {
   }
 
   // Best series for each pull rarity: { Rare: [option, ...best first], ... }
-  function recommend(owned, weights, shards) {
+  // `pulls` sets planned counts per rarity and/or DestinyFruit (default 1).
+  function recommend(owned, weights, shards, pulls) {
     shards = shards || {};
+    const counts = normalizePulls(pulls);
+    const ownedStars = relics.map(r => owned[r.id]);
+    const baseShards = new Float64Array(relics.length);
+    for (let i = 0; i < relics.length; i++) baseShards[i] = Number(shards[relics[i].id]) || 0;
     const { universal, pureUniversal } = valueModel(owned, weights, shards);
-    const outcomes = createOutcomeModel(owned, weights, shards, pureUniversal);
+    const powerAt = powerLookup(weights);
+    const outcomes = createOutcomeModel(ownedStars, weights, baseShards, pureUniversal, powerAt);
+    const freshOutcomes = () => createOutcomeModel(ownedStars, weights, baseShards, pureUniversal, powerAt);
     const series = new Map();
     for (const r of payload.relics) {
       if (!r.o) continue;
@@ -298,15 +491,20 @@ function createAdvisor(payload) {
       const byQuality = {};
       for (const q of cfg.qualities) byQuality[q] = group.filter(r => r.q === q);
       for (const q of cfg.qualities) {
-        const [ev, evNoPity] = pullEvOutcomes(byQuality, q, outcomes);
+        const rarity = cfg.quality_names[q];
+        const count = counts[rarity];
+        const [ev, evNoPity] = count <= 1
+          ? pullEvOutcomes(byQuality, q, outcomes)
+          : simulatePullTotal(byQuality, q, count, freshOutcomes());
         const same = byQuality[q];
-        byRarity[cfg.quality_names[q]].push({
+        byRarity[rarity].push({
           series_id: pool,
           series: group[0].series,
           quality: q,
-          rarity: cfg.quality_names[q],
+          rarity,
           ev,
           ev_no_pity: evNoPity,
+          pulls: count,
           total: same.length,
           owned: same.filter(r => owned[r.id] !== undefined).length,
           maxed: same.filter(r => owned[r.id] >= cfg.max_stars).length,
@@ -320,8 +518,9 @@ function createAdvisor(payload) {
     }
     return {
       by_rarity: byRarity,
-      destiny_fruit: destinyFruitOptions(outcomes),
+      destiny_fruit: destinyFruitOptions(outcomes, counts.DestinyFruit, freshOutcomes),
       universal_value: universal,
+      pulls: counts,
       warnings: payload.warnings,
     };
   }

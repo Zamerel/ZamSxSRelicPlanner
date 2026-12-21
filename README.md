@@ -69,8 +69,9 @@ docker compose up --build
 3. Click **Add** on a relic, use **+ / −** for stars (0–6), or **Remove**. Owned relics
    also show a **Shards** field with the number of shard pieces you have for that relic.
 4. Open **Pull advisor** for the five best series per pull rarity, plus the best regions
-   for **Destiny Fruit** (click a region to see its relics). Scores are **estimated**
-   from the model's assumptions (not an official game calculation).
+   for **Destiny Fruit** (click a region to see its relics). Use **Planned pulls** to
+   compare 1, 10, 100 or a custom number of pulls/uses for each rarity. Scores are
+   **estimated** from the model's assumptions (not an official game calculation).
 5. Add relics from a screenshot with **Choose screenshot**, **Paste screenshot** or
    Ctrl+V. Pick the element first; screenshots are recognized in parallel with retries.
 6. Or import a whole snapshot from the memory extractor with **Load recognized relics**
@@ -80,8 +81,16 @@ docker compose up --build
 
 The **Pull advisor** shows the five best series for each pull rarity based on your
 collection. It works offline and updates live. Recommendations use **level 16** relic
-stats and are an **estimated score** of expected value per pull (not an official game
-calculation).
+stats and are an **estimated score** of expected power for the planned pulls (not an
+official game calculation).
+
+Open **Planned pulls** inside the advisor to choose a separate pull count for Rare, Epic,
+Legendary and Mythic, plus a number of **Destiny Fruit** uses. Each selector offers
+**1**, **10**, **100** and **Custom** (clamped to 1–500); the default is 1. Counts above 1
+simulate every pull sequentially on the changing expected relic state, so later pulls
+can be worth less and the ranking can shift. Scores show the total expected power over
+all planned pulls or uses (the index is relative to the best allowed series for that
+count). Planned counts are stored in the browser only.
 
 Open **Stat weights** inside the advisor to group relic stats and give each group a
 weight from 0 to 10. Unassigned stats count as 1.0, and equal weights keep the default
@@ -98,7 +107,10 @@ awakening step (3 shards = 1 universal fragment).
 
 The model assumes +20% base power per star, a larger awaken step inferred from the
 game's star tables, 3:1 relic-fragment-to-universal-fragment conversion and the
-published pull rates with pity. Destiny Fruit chances are Rare 1.6%, Epic 0.5% and
+published pull rates with pity. In a multi-pull plan, each pull uses the steady-state
+pity distribution (guaranteed same-rarity relic when the 10-pull cycle would reset) and
+advances the expected state, so it is an approximation that tracks expected fragments
+rather than individual pull history. Destiny Fruit chances are Rare 1.6%, Epic 0.5% and
 Legendary 0.15% per use for the whole relic assigned to that region; a whole relic is
 valued as the sequential gain from adding its fragments to the relic's current state,
 so its value changes after each upgrade. See

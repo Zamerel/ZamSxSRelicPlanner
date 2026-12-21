@@ -187,16 +187,26 @@ The card's stat line follows the selected star count: the page uses
 - If no series has a positive expected value for a rarity, the column shows
   **“Nothing to gain.”**
 - A **Destiny Fruit** column shows up to five regions, best first, ranked by the expected
-  value of one fruit use: the chances to drop a whole relic assigned to that region are
-  Rare 1.6%, Epic 0.5% and Legendary 0.15%, and each whole relic is valued as the
+  value of the planned fruit uses: the chances to drop a whole relic assigned to that region
+  are Rare 1.6%, Epic 0.5% and Legendary 0.15%, and each whole relic is valued as the
   sequential gain from adding its fragment conversion to that relic's current state
-  (crafting or upgrading it and crediting set bonuses only when they complete). The row
-  shows the region, its series and the index (best
-  region = 100). Regions of blocked series are filtered out. Clicking a region opens a
-  compact row of its relics: image, star count and main stat; unowned relics are greyed out.
+  (crafting or upgrading it and crediting set bonuses only when they complete). With more
+  than one use the uses are simulated sequentially on the expected state. The row shows the
+  region, its series and the index (best region = 100). Regions of blocked series are
+  filtered out. Clicking a region opens a compact row of its relics: image, star count and
+  main stat; unowned relics are greyed out.
 - Clicking a series switches the page to Series mode and opens that series.
 - Blocked series are filtered out of the advisor.
-- The ranking updates live when the collection or the stat weights change.
+- The ranking updates live when the collection, the stat weights or the planned pull
+  counts change.
+- **Planned pulls** is a section inside the advisor with one control per pull rarity
+  (Rare, Epic, Legendary, Mythic) and one for Destiny Fruit uses. Each has presets **1**,
+  **10**, **100** and **Custom**; a custom count is clamped to **1–500** (the payload's
+  `pull_count_max`). Counts default to 1 and are stored in `localStorage` under
+  `purrwikimania-pull-counts-v1`. Column headings show the selected count, and option
+  tooltips show expected power for that many pulls/uses. For a count above 1 the model
+  simulates the planned pulls sequentially (section 5.6), so scores are totals over the
+  plan and the index is relative to the best allowed series for the same count.
 - The advisor computation runs in the page; it does not need a server request after the page
   has loaded. If the build could not find the advisor source data, the panel explains that the
   advisor is unavailable and how to rebuild it.
@@ -270,14 +280,15 @@ screenshot warning; matches can still be changed or deselected before applying.
   collection is only in that browser and screenshot import is disabled.
 
 The collection payload includes the owned map and the unlocked count. It does not include stat
-groups or stat weights; those are browser settings.
+groups, stat weights or planned pull counts; those are browser settings.
 
 ## 5. Pull advisor model
 
 ### 5.1 Question the model answers
 
-Pulls are treated as free and non-exchangeable, so the model does not ask “what should I buy?”
-It asks: **for rarity R, which series gives the most expected power per pull right now?**
+Pull plans are treated as free and non-exchangeable, so the model does not ask “what should
+I buy?” It asks: **for rarity R, which series gives the most expected power for my planned
+pulls (default one pull) right now?**
 
 The advisor ranks series separately for each pull rarity. The ranking is based on the owned
 collection and on the set bonuses that are still reachable. It assumes that all pulls of that
@@ -292,6 +303,7 @@ actually pull.
 - Decoded set bonuses (`outputs/set-bonuses.json`).
 - The owned map from the page.
 - The user's stat groups and weights from `localStorage`.
+- The user's planned pull counts per rarity and Destiny Fruit uses from `localStorage`.
 
 `build_relics_app.py` imports `pull_advisor.py`, builds a compact payload and inlines it into the
 page. The payload contains the stat catalog, each relic's stat lines at the reference level and
@@ -375,7 +387,33 @@ The model uses “power” as a relative unit, not as an in-game damage number.
   six stars. In the sequential outcome model the conversion rate excludes set-bonus rates;
   set bonuses are credited by the outcome itself, so an awaken bonus is not counted twice.
 
-### 5.6 Pity and pull tables
+### 5.6 Planned pulls
+
+Each pull rarity has its own planned count, and Destiny Fruit has its own planned use
+count. Counts are clamped to `1..PULL_COUNT_MAX` (500); the cap keeps the in-page
+simulation responsive and is an approximation, not a game limit.
+
+For a count of 1 the existing single-pull expected value is used. For a count above 1
+the pulls (or Destiny Fruit uses) are simulated one at a time on the expected state:
+
+- each step is valued on the current expected relic state using sequential gains;
+- every whole-relic or fragment outcome is then added to the expected state, with a
+  whole relic distributed evenly over the series relics (or region relics, for Destiny
+  Fruit) of its quality;
+- outcome caches are cleared after each state update, so later pulls see upgraded relics
+  and newly completed set bonuses;
+- the reported `ev` is the total expected power over all planned pulls, not an average,
+  and the index compares these totals. Diminishing returns can therefore change the
+  ranking compared with a single pull.
+
+The pity counter's position is not tracked. Each simulated pull uses the steady-state
+distribution: with probability `(1 - p)^(PITY_LIMIT - 1) / E[cycle length]` it is the
+guaranteed same-rarity whole relic instead of a natural outcome, where `p` is the
+natural same-rarity whole-relic chance. This reproduces the single-pull with-pity value
+when the state is constant. `ev_no_pity` tracks the natural expectation on the same
+state path.
+
+### 5.7 Pity and pull tables
 
 Pity is modeled per pull rarity and shared by all series:
 
@@ -392,7 +430,7 @@ The expected value calculation accounts for the pity cycle. The model's pull tab
 | Legendary (`Orange`) | 72% Legendary ×5, 12% Legendary relic, 15% Mythic ×5, 1% Mythic relic |
 | Mythic (`Gold`) | 85% Mythic ×5, 15% Mythic relic |
 
-### 5.7 Explicit model assumptions
+### 5.8 Explicit model assumptions
 
 These are the assumptions the model itself marks or relies on. They should not be read as
 independently verified game facts.
@@ -426,6 +464,9 @@ independently verified game facts.
     that relic's current state (crafting, star upgrades and set bonuses completed in order).
     A region's score sums those expected values over the rarities assigned to it; relics
     without a region cannot be targeted.
+17. Planned counts above 1 simulate the expected state pull by pull (steady-state pity,
+    expected fragment distribution) rather than tracking pity counters or pull history;
+    counts are capped at 500 and each rarity/Destiny Fruit count is independent.
 
 ## 6. Screenshot recognition
 
@@ -509,7 +550,7 @@ assets inlined or referenced by the build script.
 |---|---|
 | `scraper_relics.py` | Fetches the Purrwikimania relic data, normalizes it, calculates per-star stats, writes JSON/CSV and the full source snapshot, and writes decoded set bonuses. |
 | `build_relics_app.py` | Builds the local page and the Pages page; embeds browser data, element icons, unlock order, advisor payload and API origin. |
-| `app/index.template.html` | Page structure, dialogs, advisor panel, stat-weight editor and data placeholders. |
+| `app/index.template.html` | Page structure, dialogs, advisor panel, stat-weight editor, planned-pull controls and data placeholders. |
 | `app/style.css` | Responsive page styling and states. |
 | `app/app.js` | Filters, collection, stat groups, unlock logic, screenshot queue, review dialogs, sync and advisor rendering. |
 | `pull_advisor.py` | Python pull-advisor model; also produces the compact payload (base power, stat lines, set-bonus parts and stat catalog) used by the page. |
@@ -550,10 +591,12 @@ is not committed.
 ### 7.4 Runtime
 
 1. The browser loads the generated page and parses the embedded relic data and advisor data.
-2. It restores the collection, unlock count, stat groups and stat weights from `localStorage`.
+2. It restores the collection, unlock count, stat groups and weights, and planned pull
+   counts from `localStorage`.
 3. It calls `/api/auth/me` and `/api/collection` only if a backend is available.
-4. It renders the filters, cards, stat-weight editor and advisor. The advisor is recomputed
-   locally whenever the collection or the stat weights change.
+4. It renders the filters, cards, stat-weight editor, planned-pull controls and advisor.
+   The advisor is recomputed locally whenever the collection, stat weights or planned
+   pull counts change.
 5. Collection changes are saved to `localStorage` and, when server sync is active, posted to the
    API. Stat groups are never posted.
 6. Screenshot recognition posts an image to the API; the API runs the importer in a subprocess
@@ -661,8 +704,8 @@ These are observable choices in the repository, with their practical consequence
    missing or invalid count the same way for compatibility with older clients.
 4. A user who imports a screenshot has selected the correct element; the importer matches only
    within that element.
-5. Stat groups and weights are browser settings local to one browser. The server collection is
-   the source of truth only for owned relics, stars and the unlocked count.
+5. Stat groups, weights and planned pull counts are browser settings local to one browser. The
+   server collection is the source of truth only for owned relics, stars and the unlocked count.
 6. The default stat grouping is one **All stats** group at weight 1.0, so the ranking starts from
    the quality-only model. Stat weights are a user preference, not a game fact.
 7. Reward/HangUp stats are excluded from the stat catalog because they cannot be obtained by

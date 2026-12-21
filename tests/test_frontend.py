@@ -132,6 +132,8 @@ def test_built_page_substitutes_templates_and_embeds_current_app(
     assert "createSafeStorage" in html
     assert "aria-disabled" in html
     assert "estimated score" in html
+    assert 'id="pull-counts"' in html
+    assert "Planned pulls" in html
     if shutil.which("node"):
         scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
         assert scripts, "expected an inline script block"

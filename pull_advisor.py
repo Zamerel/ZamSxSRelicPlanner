@@ -82,6 +82,17 @@ MODEL (assumptions marked A):
       E[value]   = ((E[cycle] - 1) * V_other / (1 - p) + V_relic) / E[cycle]
   (V_other = sum of prob * value over every outcome except the same-rarity relic). The
   ranking assumes all pulls of that rarity go to the series on top.
+* Planned pull count (default 1, presets 10/100, custom up to PULL_COUNT_MAX): for N > 1
+  the series is simulated pull by pull on its expected state. Each pull is valued with the
+  sequential gain above at the current state, then the state advances by that pull's
+  expected fragments (each outcome distributed evenly over the series relics of its
+  quality). The pity counter is not tracked, so every pull uses its steady-state mixture:
+  with probability (1 - p)^(PITY_LIMIT - 1) / E[cycle] it is the guaranteed same-rarity
+  relic instead of a natural outcome. `ev` for N pulls is the sum of the per-pull
+  expected power (not N x the first pull), so marginal value can drop as relics upgrade
+  and set bonuses complete; `ev_no_pity` is the natural (no guarantee) expectation on the
+  same state path. Approximation: fragments/shard state is tracked in expectation, not as
+  a distribution, and the universal-fragment value stays fixed during the simulation.
 * Destiny Fruit: using one in a relic's region can drop that whole relic, with a chance
   by rarity: Rare 1.6%, Epic 0.5%, Legendary 0.15% per use. A whole relic is valued
   as the sequential gain from adding FRAGMENTS[quality] fragments to that relic in its
@@ -89,7 +100,8 @@ MODEL (assumptions marked A):
   bonuses only when their thresholds become complete), so duplicate value and set
   progress can change after each upgrade. The suggested region is the one with the
   highest expected value for one fruit, summed over the three rarities present there.
-  Relics without a region cannot be targeted.
+  With multiple planned uses the region's expected state is simulated use by use with the
+  same whole-relic chance per use. Relics without a region cannot be targeted.
 """
 
 from __future__ import annotations
@@ -97,9 +109,11 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter, defaultdict
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import median
+from typing import Any
 
 from scraper_relics import DEFAULT_LEVEL, calculated_stats, row_at
 
@@ -109,6 +123,7 @@ QUALITY_NAMES = {"Blue": "Rare", "Purple": "Epic", "Orange": "Legendary", "Gold"
 FRAGMENTS = {"Blue": 20, "Purple": 30, "Orange": 40, "Gold": 60}
 MAX_STARS = 6
 PITY_LIMIT = 10
+PULL_COUNT_MAX = 500     # cap for planned pulls/uses (keeps the in-page simulation responsive)
 AWAKEN_FROM = 5          # 5 -> 6 stars is the awaken step (paid with universal fragments)
 AWAKEN_COST_MULT = 2     # awaken costs 2 * conv universal fragments
 RF_PER_UNIVERSAL = 3     # A: 3 relic fragments (of a >= 5 star relic) -> 1 universal fragment
@@ -172,6 +187,20 @@ def cost_to_reach(quality: str, stars: int | None, required: int, shards: int = 
         cost += step if step is not None else awaken_cost(quality) * RF_PER_UNIVERSAL
         stars += 1
     return max(0, cost - max(0, int(shards or 0)))
+
+
+def cost_to_reach_float(
+    quality: str, stars: int | None, required: int, shards: int | float = 0
+) -> float:
+    """Like `cost_to_reach`, but keeps fractional simulated shards."""
+    conv = FRAGMENTS[quality]
+    if stars is not None and stars >= required:
+        cost = 0.0
+    else:
+        target = required * (required + 1) / 2
+        current = 0.0 if stars is None else stars * (stars + 1) / 2
+        cost = conv * (target - current + (1 if stars is None else 0))
+    return max(0.0, cost - max(0.0, float(shards or 0)))
 
 
 def meets(stars: int | None, required: int) -> bool:
@@ -620,13 +649,13 @@ def value_model(
 
 
 def advance_relic(
-    quality: str, stars: int | None, shards: int, fragments: int = 0
-) -> tuple[int | None, int]:
+    quality: str, stars: int | None, shards: int | float, fragments: int | float = 0
+) -> tuple[int | None, float]:
     """Relic (stars, leftover shards) after adding `fragments` and paying craft/star steps.
 
     Stars stop at AWAKEN_FROM: the 5 -> 6 step uses universal fragments, not the relic's
     own shards, so any leftover just remains convertible to universal fragments."""
-    remaining = max(0, int(shards or 0)) + max(0, int(fragments or 0))
+    remaining = max(0.0, float(shards or 0)) + max(0.0, float(fragments or 0))
     conv = FRAGMENTS[quality]
     star = stars
     if star is None:
@@ -646,7 +675,9 @@ def advance_relic(
     return star, remaining
 
 
-def relic_potential(relic: Relic, stars: int | None, shards: int, universal: float) -> float:
+def relic_potential(
+    relic: Relic, stars: int | None, shards: int | float, universal: float
+) -> float:
     """Progress value of one relic state (stars, shards) at the current weights.
 
     A shard is worth the next step's gain / its cost; after the step it switches to the
@@ -654,7 +685,7 @@ def relic_potential(relic: Relic, stars: int | None, shards: int, universal: flo
     stars are valued through universal-fragment conversion."""
     quality = relic.quality
     conv = FRAGMENTS[quality]
-    remaining = max(0, int(shards or 0))
+    remaining = max(0.0, float(shards or 0))
     star = stars
     if star is None:
         if remaining < conv:
@@ -711,7 +742,7 @@ class OutcomeModel:
         sets: list[RelicSet],
         owned: dict[str, int],
         obtainable: set[str],
-        shards: dict[str, int],
+        shards: dict[str, Any],
         universal: float,
     ):
         self.owned = owned
@@ -719,9 +750,11 @@ class OutcomeModel:
         self.universal = universal
         self.by_id = {relic.id: relic for relic in relics}
         self.links: dict[
-            str, list[tuple[list[Relic], list[tuple[int, float, float, dict[str, float]]]]]
+            str, list[tuple[list[Relic], list[tuple[int, float]]]]
         ] = defaultdict(list)
-        self.cache: dict[tuple[str, int], float] = {}
+        self.cache: dict[tuple[str, int | float], float] = {}
+        self.cost_cache: dict[tuple[str, int], float] = {}
+        self.potential_cache: dict[str, float] = {}
         for relic_set in sets:
             resolved = [self.by_id.get(i) for i in relic_set.relic_ids]
             if not resolved or any(member is None for member in resolved):
@@ -729,21 +762,48 @@ class OutcomeModel:
             members = [member for member in resolved if member is not None]
             if not all(m.id in owned or m.id in obtainable for m in members):
                 continue
-            conditions: list[tuple[int, float, float, dict[str, float]]] = []
+            conditions: list[tuple[int, float]] = []
             for key, required in SET_THRESHOLDS.items():
                 power = relic_set.bonus_power.get(key, 0.0)
                 if power <= 0 or all(meets(owned.get(m.id), required) for m in members):
                     continue
-                before = {
-                    m.id: float(cost_to_reach(m.quality, owned.get(m.id), required, shards.get(m.id, 0)))
-                    for m in members
-                }
-                conditions.append((required, power, sum(before.values()), before))
+                conditions.append((required, power))
             if conditions:
                 for member in members:
                     self.links[member.id].append((members, conditions))
 
-    def gain(self, relic: Relic, fragments: int) -> float:
+    def reset_cache(self) -> None:
+        """Forget cached gains after the mutable owned/shards state changes."""
+        self.cache.clear()
+        self.cost_cache.clear()
+        self.potential_cache.clear()
+
+    def cost(self, member: Relic, required: int) -> float:
+        """Remaining cost of a set member at the current state (cached until reset)."""
+        key = (member.id, required)
+        cached = self.cost_cache.get(key)
+        if cached is not None:
+            return cached
+        value = cost_to_reach_float(
+            member.quality, self.owned.get(member.id), required, self.shards.get(member.id, 0)
+        )
+        self.cost_cache[key] = value
+        return value
+
+    def potential_before(self, relic: Relic) -> float:
+        """Current progress value of a relic (cached until reset)."""
+        cached = self.potential_cache.get(relic.id)
+        if cached is None:
+            cached = relic_potential(
+                relic,
+                self.owned.get(relic.id),
+                self.shards.get(relic.id, 0),
+                self.universal,
+            )
+            self.potential_cache[relic.id] = cached
+        return cached
+
+    def gain(self, relic: Relic, fragments: int | float) -> float:
         """Power gained by adding `fragments` (FRAGMENTS[q] = a whole relic) to this relic."""
         key = (relic.id, fragments)
         cached = self.cache.get(key)
@@ -752,15 +812,19 @@ class OutcomeModel:
         stars = self.owned.get(relic.id)
         shards = self.shards.get(relic.id, 0)
         after_stars, after_shards = advance_relic(relic.quality, stars, shards, fragments)
-        gain = relic_potential(relic, after_stars, after_shards, self.universal) - relic_potential(
-            relic, stars, shards, self.universal
+        gain = relic_potential(relic, after_stars, after_shards, self.universal) - self.potential_before(
+            relic
         )
         for members, conditions in self.links.get(relic.id, []):
-            for required, power, base_total, before in conditions:
-                after_cost = float(
-                    cost_to_reach(relic.quality, after_stars, required, after_shards)
+            for required, power in conditions:
+                if all(meets(self.owned.get(member.id), required) for member in members):
+                    continue  # completed by an earlier simulated pull
+                base_total = sum(self.cost(member, required) for member in members)
+                before_cost = self.cost(relic, required)
+                after_cost = cost_to_reach_float(
+                    relic.quality, after_stars, required, after_shards
                 )
-                after_total = base_total - before.get(relic.id, 0.0) + after_cost
+                after_total = base_total - before_cost + after_cost
                 all_after = meets(after_stars, required) and all(
                     meets(
                         after_stars if member.id == relic.id else self.owned.get(member.id),
@@ -799,6 +863,127 @@ def pull_ev_outcomes(
     return with_pity, no_pity
 
 
+def _clamp_pull_count(value: int | float | str | None) -> int:
+    try:
+        number = int(float(value))  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 1
+    return max(1, min(PULL_COUNT_MAX, number))
+
+
+def normalize_pulls(pulls: int | float | str | Mapping[str, Any] | None = None) -> dict[str, int]:
+    """Planned counts per pull rarity (Rare..Mythic) and DestinyFruit, default 1.
+
+    Accepts an int (same count everywhere), rarity names, quality names (Blue..Gold)
+    or "DestinyFruit"; counts are clamped to 1..PULL_COUNT_MAX.
+    """
+    counts = {QUALITY_NAMES[q]: 1 for q in QUALITIES}
+    counts["DestinyFruit"] = 1
+    if pulls is None:
+        return counts
+    if isinstance(pulls, (int, float)) and not isinstance(pulls, bool):
+        value = _clamp_pull_count(pulls)
+        return {key: value for key in counts}
+    if not isinstance(pulls, dict):
+        return counts
+    aliases: dict[str, str] = {QUALITY_NAMES[q]: QUALITY_NAMES[q] for q in QUALITIES}
+    aliases.update({q: QUALITY_NAMES[q] for q in QUALITIES})
+    aliases.update(
+        {"DestinyFruit": "DestinyFruit", "Destiny Fruit": "DestinyFruit", "Destiny": "DestinyFruit"}
+    )
+    for key, value in pulls.items():
+        canonical = aliases.get(str(key))
+        if canonical is not None:
+            counts[canonical] = _clamp_pull_count(value)
+    return counts
+
+
+def effective_pull_rows(pull_quality: str) -> list[tuple[float, str, int]]:
+    """One pull's effective (probability, quality, fragments) with steady-state pity.
+
+    The pity counter's starting position is not tracked, so every pull uses its
+    steady-state distribution: with probability g = (1 - p)^(PITY_LIMIT - 1) / E[cycle]
+    it is the guaranteed same-rarity relic instead of a natural outcome. This matches the
+    single-pull pity formula exactly when the state does not change.
+    """
+    table = PULL_TABLES[pull_quality]
+    p_relic = sum(
+        percent / 100
+        for percent, quality, fragments in table
+        if fragments is None and quality == pull_quality
+    )
+    if p_relic > 0:
+        guarantee = (1 - p_relic) ** (PITY_LIMIT - 1) / pity_cycle_length(p_relic)
+    else:
+        guarantee = 0.0
+    natural = 1.0 - guarantee
+    rows: list[tuple[float, str, int]] = []
+    for percent, quality, fragments in table:
+        prob = natural * percent / 100
+        if fragments is None and quality == pull_quality:
+            prob += guarantee
+        add = FRAGMENTS[quality] if fragments is None else fragments
+        rows.append((prob, quality, add))
+    return rows
+
+
+def natural_pull_rows(pull_quality: str) -> list[tuple[float, str, int]]:
+    """Natural pull outcomes without pity: (probability, quality, fragments)."""
+    return [
+        (percent / 100, quality, FRAGMENTS[quality] if fragments is None else fragments)
+        for percent, quality, fragments in PULL_TABLES[pull_quality]
+    ]
+
+
+def simulate_pull_total(
+    by_quality: dict[str, list[Relic]],
+    pull_quality: str,
+    pulls: int,
+    outcomes: OutcomeModel,
+) -> tuple[float, float]:
+    """Expected power from `pulls` pulls of `pull_quality` in one series.
+
+    The pull outcomes and the relic/shard state are simulated sequentially: every pull
+    is valued on the current expected state, then the state advances by that pull's
+    expected fragments (whole relics and fragment bundles distributed evenly over the
+    series relics of their quality). `outcomes.shards` is mutated. The second value is
+    the natural expectation (no pity guarantee) on the same state path.
+    """
+    if pulls <= 1:
+        return pull_ev_outcomes(by_quality, pull_quality, outcomes)
+    effective = effective_pull_rows(pull_quality)
+    natural = natural_pull_rows(pull_quality)
+    items_by_quality = {quality: by_quality.get(quality, []) for quality in QUALITIES}
+    total = 0.0
+    total_natural = 0.0
+    for _ in range(pulls):
+        values: dict[tuple[str, int], float] = {}
+        for _, quality, add in effective:
+            key = (quality, add)
+            if key in values:
+                continue
+            items = items_by_quality[quality]
+            values[key] = (
+                sum(outcomes.gain(relic, add) for relic in items) / len(items) if items else 0.0
+            )
+        for prob, quality, add in effective:
+            total += prob * values[(quality, add)]
+        for prob, quality, add in natural:
+            total_natural += prob * values[(quality, add)]
+        additions: dict[str, float] = defaultdict(float)
+        for prob, quality, add in effective:
+            items = items_by_quality[quality]
+            if not items or prob <= 0:
+                continue
+            per_relic = prob * add / len(items)
+            for relic in items:
+                additions[relic.id] += per_relic
+        for relic_id, delta in additions.items():
+            outcomes.shards[relic_id] = float(outcomes.shards.get(relic_id, 0) or 0) + delta
+        outcomes.reset_cache()
+    return total, total_natural
+
+
 def quality_values(relics: list[Relic], values: dict[str, float]) -> dict[str, float | None]:
     """Average value of one fragment per quality inside one series (None = no such relics)."""
     grouped: dict[str, list[float]] = defaultdict(list)
@@ -831,16 +1016,69 @@ def pull_ev(values: dict[str, float | None], pull_quality: str) -> tuple[float, 
     return with_pity, no_pity
 
 
+def destiny_one_use(members: list[Relic], outcomes: OutcomeModel) -> float:
+    """Expected power from one Destiny Fruit use in a region."""
+    by_quality = {
+        quality: [relic for relic in members if relic.quality == quality] for quality in QUALITIES
+    }
+    ev = 0.0
+    for quality, chance in DESTINY_CHANCES.items():
+        same = by_quality[quality]
+        if not same:
+            continue
+        whole = sum(outcomes.gain(relic, FRAGMENTS[quality]) for relic in same) / len(same)
+        ev += chance * whole
+    return ev
+
+
+def simulate_destiny_total(members: list[Relic], uses: int, outcomes: OutcomeModel) -> float:
+    """Expected power from `uses` Destiny Fruit uses in one region, sequentially simulated.
+
+    Every use is valued on the current expected state, then the state advances by that
+    use's expected fragments (a whole relic distributed evenly over the region's relics
+    of its quality). `outcomes.shards` is mutated."""
+    if uses <= 1:
+        return destiny_one_use(members, outcomes)
+    by_quality = {
+        quality: [relic for relic in members if relic.quality == quality] for quality in QUALITIES
+    }
+    total = 0.0
+    for _ in range(uses):
+        for quality, chance in DESTINY_CHANCES.items():
+            same = by_quality[quality]
+            if not same:
+                continue
+            whole = sum(outcomes.gain(relic, FRAGMENTS[quality]) for relic in same) / len(same)
+            total += chance * whole
+        additions: dict[str, float] = defaultdict(float)
+        for quality, chance in DESTINY_CHANCES.items():
+            same = by_quality[quality]
+            if not same or chance <= 0:
+                continue
+            per_relic = chance * FRAGMENTS[quality] / len(same)
+            for relic in same:
+                additions[relic.id] += per_relic
+        for relic_id, delta in additions.items():
+            outcomes.shards[relic_id] = float(outcomes.shards.get(relic_id, 0) or 0) + delta
+        outcomes.reset_cache()
+    return total
+
+
 def destiny_fruit_options(
-    series_relics: dict[str, list[Relic]], outcomes: OutcomeModel
+    series_relics: dict[str, list[Relic]],
+    outcomes: OutcomeModel,
+    *,
+    uses: int = 1,
+    outcome_factory: Callable[[], OutcomeModel] | None = None,
 ) -> list[dict]:
-    """Regions ranked by expected power from one Destiny Fruit use (best first).
+    """Regions ranked by expected power from Destiny Fruit uses (best first).
 
     A use in a relic's region can drop that whole relic with the chance for its rarity
     (DESTINY_CHANCES). A whole relic is valued by applying FRAGMENTS[quality] to the
     relic's current state (crafting, upgrades and set bonuses unlocked in sequence).
     Each region's value sums the chances of the rarities it has. Relics without a
-    region cannot be targeted."""
+    region cannot be targeted. With `uses` > 1 each region is simulated sequentially
+    with a fresh state from `outcome_factory` (its `shards` are mutated)."""
     groups: dict[tuple[str, str], list[Relic]] = defaultdict(list)
     for pool_id, group in series_relics.items():
         for relic in group:
@@ -848,19 +1086,19 @@ def destiny_fruit_options(
                 groups[(relic.region, pool_id)].append(relic)
     options: list[dict] = []
     for (region, pool_id), members in groups.items():
-        ev = 0.0
-        for quality, chance in DESTINY_CHANCES.items():
-            same = [relic for relic in members if relic.quality == quality]
-            if not same:
-                continue
-            whole = sum(outcomes.gain(relic, FRAGMENTS[quality]) for relic in same) / len(same)
-            ev += chance * whole
+        if uses <= 1:
+            ev = destiny_one_use(members, outcomes)
+        else:
+            if outcome_factory is None:
+                raise ValueError("outcome_factory is required for multiple Destiny Fruit uses")
+            ev = simulate_destiny_total(members, uses, outcome_factory())
         options.append(
             {
                 "region": region,
                 "series_id": pool_id,
                 "series": members[0].series,
                 "ev": ev,
+                "pulls": uses,
             }
         )
     options.sort(key=lambda option: option["ev"], reverse=True)
@@ -897,16 +1135,23 @@ def recommend(
     max_pool: int | None = None,
     weights: dict[str, float] | None = None,
     shards: dict[str, int] | None = None,
+    pulls: int | Mapping[str, Any] | None = None,
 ) -> dict:
     """Best series per pull rarity (relics without a series are not part of any series).
 
     `weights` maps a stat key to its weight; missing keys count as 1.0.
     `shards` optionally maps relic id -> owned fragments of that relic.
+    `pulls` optionally sets the planned pull count per rarity and/or Destiny Fruit uses
+    (int or dict keyed by rarity name / quality / "DestinyFruit"; default 1, max
+    PULL_COUNT_MAX). Counts > 1 simulate the pulls sequentially on the expected state, so
+    `ev` is the expected power over all planned pulls and the ranking can change.
 
     {"by_rarity": {"Rare": [option, ...best first], ...},
      "destiny_fruit": [region option, ...best first], "universal_value": float,
-     "warnings": [...]}; option["index"] = 100 * ev / best ev of that group."""
+     "pulls": {"Rare": int, ..., "DestinyFruit": int}, "warnings": [...]};
+    option["index"] = 100 * ev / best ev of that group, option["pulls"] = count."""
     relics, sets, _, warnings = _setup(rows, data, set_records, weights)
+    counts = normalize_pulls(pulls)
 
     series_relics: dict[str, list[Relic]] = defaultdict(list)
     for relic in relics:
@@ -914,9 +1159,13 @@ def recommend(
             series_relics[relic.pool_id].append(relic)
     obtainable = {relic.id for group in series_relics.values() for relic in group}
     _, universal = value_model(relics, sets, owned, obtainable, shards=shards)
-    outcomes = OutcomeModel(
-        relics, sets, owned, obtainable, shards or {}, universal_fragment_value(relics, owned, shards)
-    )
+    pure_universal = universal_fragment_value(relics, owned, shards)
+    outcomes = OutcomeModel(relics, sets, owned, obtainable, shards or {}, pure_universal)
+
+    def fresh_outcomes() -> OutcomeModel:
+        return OutcomeModel(
+            relics, sets, owned, obtainable, dict(shards or {}), pure_universal
+        )
 
     by_rarity: dict[str, list[dict]] = {QUALITY_NAMES[q]: [] for q in QUALITIES}
     for pool_id, group in series_relics.items():
@@ -924,15 +1173,23 @@ def recommend(
             quality: [relic for relic in group if relic.quality == quality] for quality in QUALITIES
         }
         for quality in QUALITIES:
-            ev, ev_no_pity = pull_ev_outcomes(by_quality, quality, outcomes)
-            by_rarity[QUALITY_NAMES[quality]].append(
+            rarity = QUALITY_NAMES[quality]
+            count = counts[rarity]
+            if count <= 1:
+                ev, ev_no_pity = pull_ev_outcomes(by_quality, quality, outcomes)
+            else:
+                ev, ev_no_pity = simulate_pull_total(
+                    by_quality, quality, count, fresh_outcomes()
+                )
+            by_rarity[rarity].append(
                 {
                     "series_id": pool_id,
                     "series": group[0].series,
                     "quality": quality,
-                    "rarity": QUALITY_NAMES[quality],
+                    "rarity": rarity,
                     "ev": ev,
                     "ev_no_pity": ev_no_pity,
+                    "pulls": count,
                     "relics": {
                         QUALITY_NAMES[q]: {
                             "total": sum(r.quality == q for r in group),
@@ -950,8 +1207,14 @@ def recommend(
             option["index"] = 100 * option["ev"] / best if best else 0.0
     return {
         "by_rarity": by_rarity,
-        "destiny_fruit": destiny_fruit_options(series_relics, outcomes),
+        "destiny_fruit": destiny_fruit_options(
+            series_relics,
+            outcomes,
+            uses=counts["DestinyFruit"],
+            outcome_factory=fresh_outcomes,
+        ),
         "universal_value": universal,
+        "pulls": counts,
         "warnings": warnings,
     }
 
@@ -983,6 +1246,7 @@ def advisor_payload(
             "awaken_cost_mult": AWAKEN_COST_MULT,
             "rf_per_universal": RF_PER_UNIVERSAL,
             "pity_limit": PITY_LIMIT,
+            "pull_count_max": PULL_COUNT_MAX,
             "destiny_chances": DESTINY_CHANCES,
         },
         "relics": [
@@ -1095,6 +1359,14 @@ def main() -> None:
         metavar="KEY=WEIGHT",
         help="stat weight, e.g. CritRatePercent=2 (repeatable; unassigned stats count as 1)",
     )
+    parser.add_argument(
+        "--pulls",
+        action="append",
+        default=[],
+        metavar="RARITY=N",
+        help="planned pulls for one rarity (Rare/Epic/Legendary/Mythic/Blue..Gold) "
+        "or DestinyFruit=N (repeatable; default 1, max 500)",
+    )
     args = parser.parse_args()
     weights = {}
     for item in args.stat_weight:
@@ -1102,6 +1374,15 @@ def main() -> None:
         if not key or not value:
             parser.error(f"invalid --stat-weight {item!r}; expected KEY=WEIGHT")
         weights[key] = float(value)
+    pulls: dict[str, int] = {}
+    for item in args.pulls:
+        key, _, value = item.partition("=")
+        try:
+            pulls[key.strip()] = int(value)
+        except ValueError:
+            parser.error(f"invalid --pulls {item!r}; expected RARITY=N")
+        if not key.strip():
+            parser.error(f"invalid --pulls {item!r}; expected RARITY=N")
 
     rows, data, owned, set_records = load_inputs(args.output)
     if args.stars:
@@ -1128,10 +1409,14 @@ def main() -> None:
         for rarity, r in set_report(rows, data, set_records).items():
             print(f"{rarity:<10}{r['collected']:>11.1%}{r['three']:>12.1%}{r['awaken']:>10.1%}{r['all_in']:>31.1%}")
         print()
-    result = recommend(rows, data, owned, set_records, max_pool=args.max_pool, weights=weights)
+    result = recommend(
+        rows, data, owned, set_records, max_pool=args.max_pool, weights=weights, pulls=pulls or None
+    )
     print(f"Owned relics: {len(owned)}. Index: best series for that rarity = 100.")
     for rarity, options in result["by_rarity"].items():
-        print(f"\n{rarity} pulls")
+        count = result["pulls"][rarity]
+        planned = f" (planned: {count})" if count > 1 else ""
+        print(f"\n{rarity} pulls{planned}")
         if not options or options[0]["ev"] == 0:
             print("  nothing to gain in this rarity")
             continue
@@ -1139,7 +1424,9 @@ def main() -> None:
             print(f"  {rank}. {option['series'][:44]:<44} {option['index']:>6.1f}")
     destiny = result.get("destiny_fruit", [])
     if destiny:
-        print("\nDestiny Fruit (suggested region)")
+        uses = result["pulls"]["DestinyFruit"]
+        planned = f" (planned: {uses} uses)" if uses > 1 else ""
+        print(f"\nDestiny Fruit (suggested region){planned}")
         for rank, option in enumerate(destiny[: args.top], 1):
             label = f"{option['region']} — {option['series']}"
             print(f"  {rank}. {label[:48]:<48} {option['index']:>6.1f}")

@@ -1118,6 +1118,103 @@
     const statGroupsBox = document.getElementById('stat-groups');
     const statAssignmentsBox = document.getElementById('stat-assignments');
     let nextStatGroupId = 1;
+    const pullCountsBox = document.getElementById('pull-counts');
+    const pullCountControls = document.getElementById('pull-count-controls');
+    const pullCountsKey = 'purrwikimania-pull-counts-v1';
+    const pullCountMax = Number(advisorData?.config?.pull_count_max) || 500;
+    const pullCountItems = [
+      { key: 'Rare', label: 'Rare pulls' },
+      { key: 'Epic', label: 'Epic pulls' },
+      { key: 'Legendary', label: 'Legendary pulls' },
+      { key: 'Mythic', label: 'Mythic pulls' },
+      { key: 'DestinyFruit', label: 'Destiny Fruit uses' },
+    ];
+    const pullCountPresets = [1, 10, 100];
+    let advisorCacheKey = null;
+    let advisorCacheResult = null;
+
+    function clampPullCount(value) {
+      const number = Math.trunc(Number(value));
+      return Number.isFinite(number) ? Math.max(1, Math.min(pullCountMax, number)) : 1;
+    }
+    function defaultPullCounts() {
+      return Object.fromEntries(pullCountItems.map(item => [item.key, 1]));
+    }
+    function normalizePullCounts(raw) {
+      const counts = defaultPullCounts();
+      const source = raw && typeof raw === 'object' && raw.counts && typeof raw.counts === 'object'
+        && !Array.isArray(raw.counts) ? raw.counts : raw;
+      if (source && typeof source === 'object' && !Array.isArray(source)) {
+        for (const item of pullCountItems) {
+          if (Object.prototype.hasOwnProperty.call(source, item.key)) counts[item.key] = clampPullCount(source[item.key]);
+        }
+      }
+      return counts;
+    }
+    let pullCounts = normalizePullCounts(readStoredObject(pullCountsKey, null));
+    function savePullCounts() {
+      writeStored(pullCountsKey, JSON.stringify({ version: 1, counts: pullCounts }));
+    }
+    function renderPullCounts() {
+      if (!advisor) {
+        pullCountsBox.hidden = true;
+        return;
+      }
+      pullCountsBox.hidden = false;
+      if (!pullCountControls.dataset.ready) {
+        pullCountControls.innerHTML = pullCountItems.map(item => {
+          const options = pullCountPresets.map(preset => `<option value="${preset}">${preset}</option>`).join('')
+            + '<option value="custom">Custom</option>';
+          return `<label class="pull-count"><span>${esc(item.label)}</span><span class="pull-count-fields">`
+            + `<select data-pull-preset="${esc(item.key)}" aria-label="${esc(item.label)} preset">${options}</select>`
+            + `<input type="number" min="1" max="${pullCountMax}" step="1" data-pull-custom="${esc(item.key)}" aria-label="Custom ${esc(item.label.toLowerCase())}" hidden>`
+            + '</span></label>';
+        }).join('');
+        pullCountControls.dataset.ready = '1';
+      }
+      for (const item of pullCountItems) {
+        const count = pullCounts[item.key];
+        const preset = pullCountPresets.includes(count) ? String(count) : 'custom';
+        const select = pullCountControls.querySelector(`[data-pull-preset="${item.key}"]`);
+        if (select) select.value = preset;
+        const input = pullCountControls.querySelector(`[data-pull-custom="${item.key}"]`);
+        if (input) {
+          input.max = String(pullCountMax);
+          input.hidden = preset !== 'custom';
+          if (document.activeElement !== input) input.value = String(count);
+        }
+      }
+    }
+    pullCountControls.addEventListener('change', event => {
+      const select = event.target.closest('[data-pull-preset]');
+      if (select) {
+        const key = select.dataset.pullPreset;
+        if (select.value === 'custom') {
+          const input = pullCountControls.querySelector(`[data-pull-custom="${key}"]`);
+          if (input) {
+            input.hidden = false;
+            input.value = String(pullCounts[key]);
+            input.focus();
+            input.select();
+          }
+          return;
+        }
+        pullCounts[key] = clampPullCount(select.value);
+        savePullCounts();
+        renderPullCounts();
+        renderAdvisor();
+        return;
+      }
+      const input = event.target.closest('[data-pull-custom]');
+      if (!input) return;
+      const key = input.dataset.pullCustom;
+      const value = clampPullCount(input.value);
+      input.value = String(value);
+      pullCounts[key] = value;
+      savePullCounts();
+      renderPullCounts();
+      renderAdvisor();
+    });
 
     function defaultStatGroups() {
       return statCatalog.length ? [{
@@ -1325,13 +1422,25 @@
       destinyRelics.hidden = false;
     }
 
+    function advisorResult() {
+      const weights = statWeights();
+      const counts = { ...pullCounts };
+      const key = JSON.stringify([owned, shards, weights, counts]);
+      if (advisorCacheKey === key && advisorCacheResult) return advisorCacheResult;
+      const result = advisor.recommend(owned, weights, shards, counts);
+      advisorCacheKey = key;
+      advisorCacheResult = result;
+      return result;
+    }
+
     function renderAdvisor() {
       if (!advisor) {
         advisorNote.textContent = 'Pull advisor unavailable: run scraper_relics.py (needs outputs/relics-source.json) and rebuild the page.';
         return;
       }
       if (!advisorBox.open) return;
-      const result = advisor.recommend(owned, statWeights(), shards);
+      const result = advisorResult();
+      const counts = result.pulls || pullCounts;
       const byRarity = Object.fromEntries(Object.entries(result.by_rarity).map(([rarity, options]) => {
         const allowed = options.filter(o => isSeriesUnlocked(o.series_id));
         const best = allowed.length ? allowed[0].ev : 0;
@@ -1343,25 +1452,28 @@
       if (selectedRegion && !destiny.some(o => o.region === selectedRegion.region && String(o.series_id) === String(selectedRegion.seriesId))) {
         selectedRegion = null;
       }
-      advisorNote.textContent = 'Best series for each pull rarity and best regions for Destiny Fruit, updated with your collection, owned shards and stat weights (index = estimated score based on the advisor model; best series of that rarity / best region = 100; owned/total relics of that rarity in the series; Destiny Fruit drop chances: Rare 1.6%, Epic 0.5%, Legendary 0.15%). Click a region to show its relics, or a series to open it. '
+      advisorNote.textContent = 'Best series for each pull rarity and best regions for Destiny Fruit, updated with your collection, owned shards, stat weights and planned pull counts (index = estimated score based on the advisor model; best series of that rarity / best region = 100; owned/total relics of that rarity in the series; Destiny Fruit drop chances: Rare 1.6%, Epic 0.5%, Legendary 0.15%). Counts above 1 simulate each pull sequentially on the expected relic state. Click a region to show its relics, or a series to open it. '
         + result.warnings.join(' ')
         + (unlockedCount < unlockOrder.length ? ' Locked series are excluded.' : '');
       const destinyItems = destiny.length && destiny[0].ev > 0
         ? destiny.slice(0, 5).map((o, i) => {
           const open = selectedRegion && o.region === selectedRegion.region && String(o.series_id) === String(selectedRegion.seriesId);
           const classes = `${i === 0 ? 'best ' : ''}${open ? 'selected' : ''}`.trim();
-          return `<li${classes ? ` class="${classes}"` : ''}><button type="button" data-advisor-region="${esc(o.region)}" data-advisor-region-series="${esc(o.series_id)}" aria-expanded="${Boolean(open)}" title="${esc(o.series)}"><span class="advisor-destiny-name">${esc(o.region)}<small>${esc(o.series)}</small></span><span>${o.index.toFixed(1)}</span></button></li>`;
+          return `<li${classes ? ` class="${classes}"` : ''}><button type="button" data-advisor-region="${esc(o.region)}" data-advisor-region-series="${esc(o.series_id)}" aria-expanded="${Boolean(open)}" title="${esc(o.series)} — expected power for ${o.pulls} use${o.pulls === 1 ? '' : 's'}: ${o.ev.toFixed(2)}"><span class="advisor-destiny-name">${esc(o.region)}<small>${esc(o.series)}</small></span><span>${o.index.toFixed(1)}</span></button></li>`;
         }).join('')
         : '<li><button type="button" disabled>Nothing to gain</button></li>';
       advisorTable.innerHTML = Object.entries(byRarity).map(([rarity, options]) => {
         const items = options.length && options[0].ev > 0
-          ? options.slice(0, 5).map((o, i) => `<li${i === 0 ? ' class="best"' : ''}><button type="button" data-advisor-series="${esc(o.series_id)}"><span>${esc(o.series)}</span><span>${o.index.toFixed(1)} <small>${o.owned}/${o.total}</small></span></button></li>`).join('')
+          ? options.slice(0, 5).map((o, i) => `<li${i === 0 ? ' class="best"' : ''}><button type="button" data-advisor-series="${esc(o.series_id)}" title="${esc(o.series)} — expected power for ${o.pulls} pull${o.pulls === 1 ? '' : 's'}: ${o.ev.toFixed(2)}"><span>${esc(o.series)}</span><span>${o.index.toFixed(1)} <small>${o.owned}/${o.total}</small></span></button></li>`).join('')
           : '<li><button type="button" disabled>Nothing to gain</button></li>';
-        return `<div class="advisor-col"><h3>${esc(rarity)} pulls</h3><ol>${items}</ol></div>`;
-      }).join('') + `<div class="advisor-col advisor-destiny"><h3>Destiny Fruit</h3><ol>${destinyItems}</ol></div>`;
+        return `<div class="advisor-col"><h3>${esc(rarity)} pulls · ${counts[rarity] ?? 1}</h3><ol>${items}</ol></div>`;
+      }).join('') + `<div class="advisor-col advisor-destiny"><h3>Destiny Fruit · ${counts.DestinyFruit ?? 1} use${(counts.DestinyFruit ?? 1) === 1 ? '' : 's'}</h3><ol>${destinyItems}</ol></div>`;
       renderDestinyRelics();
     }
-    advisorBox.addEventListener('toggle', renderAdvisor);
+    advisorBox.addEventListener('toggle', () => {
+      renderPullCounts();
+      renderAdvisor();
+    });
     advisorTable.addEventListener('click', event => {
       const regionButton = event.target.closest('[data-advisor-region]');
       if (regionButton) {
@@ -1382,6 +1494,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     renderStatWeights();
+    renderPullCounts();
     render();
     (async () => {
       await updateAccountUI();

@@ -638,6 +638,191 @@ def test_js_engine_matches_python_with_fragments() -> None:
             assert abs(mine["index"] - theirs["index"]) < 1e-4
 
 
+def test_normalize_pulls_aliases_and_clamp() -> None:
+    defaults = pa.normalize_pulls()
+    assert defaults == {"Rare": 1, "Epic": 1, "Legendary": 1, "Mythic": 1, "DestinyFruit": 1}
+    assert pa.normalize_pulls(10) == {key: 10 for key in defaults}
+    assert pa.normalize_pulls({"Blue": 3, "Purple": 4, "Orange": 5, "Gold": 6, "DestinyFruit": 7}) == {
+        "Rare": 3, "Epic": 4, "Legendary": 5, "Mythic": 6, "DestinyFruit": 7,
+    }
+    assert pa.normalize_pulls({"Rare": 0, "Epic": -5, "Legendary": 9999, "Destiny Fruit": 9}) == {
+        "Rare": 1, "Epic": 1, "Legendary": pa.PULL_COUNT_MAX, "Mythic": 1, "DestinyFruit": 9,
+    }
+    bad: dict[str, int | str] = {"Unknown": 50, "Mythic": "bad"}
+    assert pa.normalize_pulls(bad)["Rare"] == 1
+    assert pa.normalize_pulls(bad)["Mythic"] == 1
+
+
+def test_planned_pulls_simulate_sequential_diminishing_returns() -> None:
+    rows = [make_row(1, "Blue", 1, 1)]
+    data = make_data([r["raw"] for r in rows])
+    pull = pa.PULL_TABLES["Blue"]
+    assert pull  # the rare table also drops shards of other qualities (worth 0 here)
+    one = pa.recommend(rows, data, {}, pulls={"Rare": 1})["by_rarity"]["Rare"][0]
+    many = pa.recommend(rows, data, {}, pulls={"Rare": 50})["by_rarity"]["Rare"][0]
+    assert many["pulls"] == 50 and one["pulls"] == 1
+    # relics advance from unowned -> crafted -> upgraded, so later pulls gain less
+    assert many["ev"] > one["ev"]
+    assert many["ev"] < 50 * one["ev"]
+    assert many["ev_no_pity"] != many["ev"]
+    # packed options also carry their count
+    result = pa.recommend(rows, data, {})
+    assert result["pulls"] == {key: 1 for key in result["pulls"]}
+    assert result["by_rarity"]["Rare"][0]["pulls"] == 1
+
+
+def test_planned_pull_counts_are_independent_per_rarity() -> None:
+    rows, sets = [], []
+    rid = 0
+    for pool in (1, 2):
+        for quality in pa.QUALITIES:
+            ids = []
+            for _ in range(3):
+                rid += 1
+                ids.append(rid)
+                row = make_row(rid, quality, pool, 1)
+                row["region_name"] = f"Pool {pool} Region {rid}"
+                rows.append(row)
+            sets.append(make_set(rid, ids, quality, 100, 100, 100))
+    data = make_data([r["raw"] for r in rows])
+    owned = {str(r["id"]): 1 for r in rows[:8]}
+    base = pa.recommend(rows, data, owned, sets)
+    mixed = pa.recommend(
+        rows, data, owned, sets,
+        pulls={"Rare": 12, "Epic": 1, "Legendary": 7, "Mythic": 3, "DestinyFruit": 5},
+    )
+    assert mixed["pulls"] == {"Rare": 12, "Epic": 1, "Legendary": 7, "Mythic": 3, "DestinyFruit": 5}
+    assert [o["ev"] for o in mixed["by_rarity"]["Epic"]] == [o["ev"] for o in base["by_rarity"]["Epic"]]
+    assert {o["series_id"]: o["ev"] for o in mixed["by_rarity"]["Rare"]} != {
+        o["series_id"]: o["ev"] for o in base["by_rarity"]["Rare"]
+    }
+    assert {o["region"]: o["ev"] for o in mixed["destiny_fruit"]} != {
+        o["region"]: o["ev"] for o in base["destiny_fruit"]
+    }
+    assert all(o["pulls"] == 5 for o in mixed["destiny_fruit"])
+
+
+def test_planned_pulls_can_change_ranking() -> None:
+    rows = []
+    compositions = {
+        1: [("Orange", 1), ("Blue", 4), ("Blue", 4), ("Blue", 1)],
+        2: [("Purple", 1), ("Blue", 4), ("Blue", 6), ("Orange", 5)],
+    }
+    shards_by_position = {(1, "Orange", 1): 10, (2, "Orange", 5): 40}
+    rid = 0
+    owned, shards = {}, {}
+    for pool, items in compositions.items():
+        for quality, stars in items:
+            rid += 1
+            rows.append(make_row(rid, quality, pool, 1))
+            owned[str(rid)] = stars
+            if (pool, quality, stars) in shards_by_position:
+                shards[str(rid)] = shards_by_position[(pool, quality, stars)]
+    data = make_data([r["raw"] for r in rows])
+    single = pa.recommend(rows, data, owned, shards=shards, pulls={"Legendary": 1})
+    planned = pa.recommend(rows, data, owned, shards=shards, pulls={"Legendary": 30})
+    assert single["by_rarity"]["Legendary"][0]["series_id"] == "1"
+    assert planned["by_rarity"]["Legendary"][0]["series_id"] == "2"
+    assert planned["pulls"]["Legendary"] == 30
+
+
+def test_steady_state_pity_rows_match_single_pull_formula() -> None:
+    values: dict[str, float | None] = {"Blue": 1.0, "Purple": 2.0, "Orange": 3.0, "Gold": 4.0}
+    for quality in pa.QUALITIES:
+        effective = pa.effective_pull_rows(quality)
+        assert abs(sum(prob for prob, _, _ in effective) - 1.0) < 1e-12
+        natural = pa.natural_pull_rows(quality)
+        assert abs(sum(prob for prob, _, _ in natural) - 1.0) < 1e-12
+        ev_with, ev_without = pa.pull_ev(values, quality)
+        expected_natural = sum(
+            percent / 100 * (pa.FRAGMENTS[q] if fragments is None else fragments) * (values[q] or 0.0)
+            for percent, q, fragments in pa.PULL_TABLES[quality]
+        )
+        assert abs(ev_without - expected_natural) < 1e-12
+        effective_value = sum(
+            prob * (pa.FRAGMENTS[q] if fragments is None else fragments) * (values[q] or 0.0)
+            for prob, q, fragments in effective
+        )
+        assert abs(effective_value - ev_with) < 1e-9
+
+
+def test_planned_destiny_fruit_uses() -> None:
+    rows = []
+    for rid, quality, region in (
+        (1, "Blue", "Map A"), (2, "Blue", "Map A"),
+        (3, "Gold", "Map B"), (4, "Blue", "Map B"),
+    ):
+        row = make_row(rid, quality, 1, 1)
+        row["region_name"] = region
+        rows.append(row)
+    data = make_data([r["raw"] for r in rows])
+    one = pa.recommend(rows, data, {}, pulls={"DestinyFruit": 1})["destiny_fruit"]
+    many = pa.recommend(rows, data, {}, pulls={"DestinyFruit": 8})["destiny_fruit"]
+    by_region_one = {o["region"]: o["ev"] for o in one}
+    by_region_many = {o["region"]: o["ev"] for o in many}
+    assert set(by_region_one) == {"Map A", "Map B"}
+    assert all(o["pulls"] == 1 for o in one) and all(o["pulls"] == 8 for o in many)
+    for region in by_region_one:
+        assert by_region_many[region] > by_region_one[region]
+        assert by_region_many[region] < 8 * by_region_one[region]
+        assert by_region_many[region] > 0
+
+
+def test_js_engine_matches_python_for_planned_pulls() -> None:
+    """Planned counts per rarity and Destiny Fruit match between advisor.js and Python."""
+    if not shutil.which("node"):
+        print("skip test_js_engine_matches_python_for_planned_pulls (node not installed)")
+        return
+    rng = random.Random(13)
+    rows, sets = [], []
+    rid = 0
+    for pool in range(1, 4):
+        for quality in pa.QUALITIES:
+            ids = []
+            for slot in range(3):
+                rid += 1
+                ids.append(rid)
+                row = make_row(rid, quality, pool, rng.choice((1, 2)))
+                row["region_name"] = f"Pool {pool} Region {slot}"
+                rows.append(row)
+            sets.append(make_set(rid, ids, quality, rng.randint(50, 400), rng.randint(50, 400), rng.randint(50, 400)))
+    data = make_data([r["raw"] for r in rows])
+    payload = pa.advisor_payload(rows, data, sets)
+    script = (
+        "const {createAdvisor} = require(process.argv[1]);"
+        "const {payload, owned, weights, shards, pulls} = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+        "console.log(JSON.stringify(createAdvisor(payload).recommend(owned, weights, shards, pulls)));"
+    )
+    owned = {str(r["id"]): rng.randint(0, 6) for r in rows if rng.random() < 0.5}
+    shards = {str(r["id"]): rng.choice((0, 10, 40, 120, 240)) for r in rows if rng.random() < 0.6}
+    weights = {"atk": 2.0}
+    pulls = {"Rare": 12, "Epic": 1, "Legendary": 5, "Mythic": 9, "DestinyFruit": 6}
+    expected = pa.recommend(rows, data, owned, sets, weights=weights, shards=shards, pulls=pulls)
+    out = subprocess.run(
+        ["node", "-e", script, str(ROOT / "advisor.js")],
+        input=json.dumps({"payload": payload, "owned": owned, "weights": weights, "shards": shards, "pulls": pulls}),
+        capture_output=True, text=True, check=True,
+    ).stdout
+    got = json.loads(out)
+    assert got["pulls"] == expected["pulls"] == {
+        "Rare": 12, "Epic": 1, "Legendary": 5, "Mythic": 9, "DestinyFruit": 6,
+    }
+    for rarity, options in expected["by_rarity"].items():
+        assert len(got["by_rarity"][rarity]) == len(options)
+        for mine, theirs in zip(got["by_rarity"][rarity], options, strict=True):
+            assert mine["series_id"] == theirs["series_id"]
+            assert mine["pulls"] == theirs["pulls"]
+            assert abs(mine["ev"] - theirs["ev"]) <= 1e-6 * (1 + theirs["ev"]), (rarity, mine, theirs)
+            assert abs(mine["ev_no_pity"] - theirs["ev_no_pity"]) <= 1e-6 * (1 + theirs["ev_no_pity"])
+            assert abs(mine["index"] - theirs["index"]) < 1e-4
+    assert len(got["destiny_fruit"]) == len(expected["destiny_fruit"])
+    for mine, theirs in zip(got["destiny_fruit"], expected["destiny_fruit"], strict=True):
+        assert mine["region"] == theirs["region"] and mine["series_id"] == theirs["series_id"]
+        assert mine["pulls"] == theirs["pulls"]
+        assert abs(mine["ev"] - theirs["ev"]) <= 1e-6 * (1 + theirs["ev"])
+        assert abs(mine["index"] - theirs["index"]) < 1e-4
+
+
 def main() -> int:
     tests = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
     for test in tests:
